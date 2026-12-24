@@ -61,9 +61,10 @@ The \texttt{is-master-extras} container
 (\texttt{docker compose --profile master up -d} in
 \texttt{bachelor/labs/\_stack}) already carries \texttt{binwalk},
 \texttt{squashfs-tools}, \texttt{qemu-user-static}, \texttt{binutils},
-\texttt{file} and \texttt{strace}; drop images into
-\texttt{/labs/firmware} there. It does not carry the PyPI extractors,
-\texttt{radare2} or Ghidra.
+\texttt{file}, \texttt{strace}, \texttt{mtd-utils} and the PyPI
+\texttt{jefferson} and \texttt{ubi\_reader}; drop images into
+\texttt{/labs/firmware} there. It does not carry
+\texttt{uefi\_firmware}, \texttt{radare2} or Ghidra.
 
 Ghidra is a separate download (it is not in apt) and current releases
 (11.2 and later) need a \textbf{JDK~21}: \texttt{openjdk-21-jdk} on
@@ -89,10 +90,9 @@ what Debian~12 and Ubuntu 24.04 ship (2.3.x; so does
 get v2 back -- the PyPI package is a stale 2.1.0; build v2 from the
 ReFirmLabs source tag, or use the container. Binwalk~2 refuses to run
 extraction utilities as root: inside the container, or under
-\texttt{sudo}, add \texttt{--run-as=root} to every \texttt{-e}. The
-container's binwalk is installed without recommended packages, so
-\texttt{-E -J} writes no PNG there until you
-\texttt{apt-get install python3-matplotlib}.
+\texttt{sudo}, add \texttt{--run-as=root} to every \texttt{-e}. On a
+host, \texttt{-E -J} needs \texttt{python3-matplotlib} to write its
+PNG (the container has it).
 \end{notebox}
 
 \subsection*{Working tree}
@@ -157,7 +157,7 @@ DECIMAL    HEXADECIMAL   DESCRIPTION
 0          0x0           uImage header, ... CPU: ARM, ... OS: Linux
 64         0x40          LZMA compressed data
 1310720    0x140000      Squashfs filesystem, little endian, version 4.0,
-                         compression: xz, size: 6291456 bytes
+                         compression:xz, size: 6291456 bytes, ...
 \end{lstlisting}
 
 \textbf{What to look for:}
@@ -223,14 +223,15 @@ interesting daemons.
 
 \begin{lstlisting}[language=bash]
 # Config-side secrets:
-grep -rinE 'password|passwd|secret|token|api[_-]?key|priv' \
+grep -rinE 'pass|secret|token|api[_-]?key|priv' \
   rootfs/etc rootfs/www 2>/dev/null | head -40
 
 # Embedded keys / certs:
 find rootfs -name '*.pem' -o -name '*.key' -o -name 'authorized_keys'
 
 # Binary-side secrets in the web/admin daemon:
-strings -n 8 rootfs/usr/sbin/httpd | grep -iE 'pass|key|auth|admin|backdoor'
+strings -n 8 rootfs/usr/sbin/httpd | \
+  grep -iE 'pass|key|auth|admin|backdoor|telnet'
 # Crack any embedded hash offline (your own image only):
 # john --wordlist=rockyou.txt rootfs/etc/passwd
 \end{lstlisting}
@@ -239,8 +240,8 @@ strings -n 8 rootfs/usr/sbin/httpd | grep -iE 'pass|key|auth|admin|backdoor'
 string:
 
 \begin{lstlisting}
-rootfs/etc/config/system: option password 'admin'
-rootfs/www/cgi-bin/login.cgi: SUPER_PASS=Zte521
+rootfs/etc/config/system:2:   option password 'admin'
+rootfs/www/cgi-bin/login.cgi:2:SUPER_PASS=Zte521
 strings httpd: /cgi-bin/;telnetd -l/bin/sh -p 9999
 \end{lstlisting}
 

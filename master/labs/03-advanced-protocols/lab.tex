@@ -385,7 +385,7 @@ opaque blob).
 \begin{itemize}[leftmargin=*, nosep]
   \item \textbf{No \texttt{s7comm-plus} / \texttt{goose} rows.} The
         capture may be on a non-standard port or VLAN-tagged. For S7P add
-        \texttt{-d tcp.port==102,cotp}; for GOOSE strip the 802.1Q tag or
+        \texttt{-d tcp.port==<port>,tpkt}; for GOOSE strip the 802.1Q tag or
         filter \texttt{-Y "vlan \&\& goose"}.
   \item \textbf{GOOSE frames missing in capture.} GOOSE is L2 multicast --
         you must capture on the same broadcast domain and disable any

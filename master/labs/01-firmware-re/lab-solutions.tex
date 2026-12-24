@@ -85,7 +85,7 @@ learn which services are exposed.
 Expected hits combine a config-side secret and a binary-side string:
 
 \begin{lstlisting}
-rootfs/etc/config/system: option password 'admin'
+rootfs/etc/config/system:2:   option password 'admin'
 strings httpd: SUPER_PASS  ... /cgi-bin/;telnetd -l/bin/sh -p 9999
 \end{lstlisting}
 

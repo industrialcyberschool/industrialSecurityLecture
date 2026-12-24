@@ -166,7 +166,8 @@ stix2_validator campaign.json
 \end{lstlisting}
 
 \textbf{Expected output:} \texttt{campaign.json} that the validator accepts with
-no errors, containing ≥\,1 intrusion-set, ≥\,2 attack-patterns with
+no errors (a \texttt{\{303\}} warning that the skeleton indicator lacks a
+\texttt{description} is fine), containing ≥\,1 intrusion-set, ≥\,2 attack-patterns with
 ATT\&CK \texttt{external\_id}s, ≥\,2 indicators, and the relationships
 linking them.
 \end{stepbox}
@@ -264,7 +265,7 @@ detection:
            WRITE_MULTIPLE_COILS, WRITE_MULTIPLE_REGISTERS] # FC15/16
   timeframe: 10s
   condition: writes | count() by id.orig_h > 20
-tags: [attack.t0855, attack.t0836, attack.impair_process_control]
+tags: [attack.t1692.001, attack.t0836, attack.impair_process_control]
 falsepositives: [legitimate HMI/EWS batch writes during commissioning]
 level: high
 \end{lstlisting}

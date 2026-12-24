@@ -72,16 +72,19 @@ done
 
 # ---- 2. log in ------------------------------------------------------
 say "Logging in as ${USER} ..."
-curl -s -c "${COOKIES}" -L \
-  -X POST -d "username=${USER}&password=${PASS}" \
-  "${URL}/login" -o /dev/null \
-  || die "login request failed"
-
 # A failed login leaves us back on the login page with no session.
-# A successful login lets us GET /dashboard.
-if ! curl -s -b "${COOKIES}" "${URL}/dashboard" | grep -q "Dashboard"; then
-  die "Login failed for user '${USER}'. Check OPLC_USER / OPLC_PASS."
-fi
+# A successful login lets us GET /dashboard. The single-threaded web UI
+# can drop a request under load (e.g. an nmap sweep), so retry a few times.
+LOGGED_IN=0
+for i in $(seq 1 5); do
+  curl -s -c "${COOKIES}" -L \
+    -X POST -d "username=${USER}&password=${PASS}" \
+    "${URL}/login" -o /dev/null \
+    && curl -s -b "${COOKIES}" "${URL}/dashboard" | grep -q "Dashboard" \
+    && { LOGGED_IN=1; break; }
+  sleep 3
+done
+(( LOGGED_IN )) || die "Login failed for user '${USER}' (5 attempts). Check OPLC_USER / OPLC_PASS."
 
 # ---- 3. upload the program ------------------------------------------
 say "Uploading $(basename "${PROGRAM}") ..."

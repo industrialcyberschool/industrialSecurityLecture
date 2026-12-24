@@ -81,8 +81,8 @@ ships \texttt{nmap}, \texttt{tshark}/\texttt{tcpdump},
 \texttt{pymodbus}~3.6.9, \texttt{asyncua} and \texttt{procps}, but no
 \texttt{jq}: the log queries below run \texttt{jq} inside
 \texttt{is-zeek}, whose working directory is the log directory. The
-stack has no S7 or EtherNet/IP device -- probing for them is part of the
-exercise (you will see what a real PLC would answer vs.\ what OpenPLC
+stack has no S7 device, and OpenPLC's EtherNet/IP port answers no
+identity request -- probing for them is part of the exercise (you will see what a real PLC would answer vs.\ what OpenPLC
 answers).
 \end{notebox}
 
@@ -149,21 +149,25 @@ point of doing it first.
 \begin{stepbox}{2 -- Active recon: low-rate port scan (Discovery)}
 Now you start sending packets. Keep it slow and scoped -- a flood scan
 against real OT can crash fragile stacks. At 5 probes/s the sweep below
-takes about five minutes.
+takes about nine minutes (\texttt{-n} skips reverse DNS, which would add
+five more).
 \begin{lstlisting}[language=bash]
-docker compose exec student nmap -sT -Pn --max-rate 5 \
+docker compose exec student nmap -n -sT -Pn --max-rate 5 \
    --scan-delay 200ms -p 502,1883,4840,8080,44818,102 172.28.0.0/24
 \end{lstlisting}
 \textit{Expected (abridged):}
 \begin{lstlisting}
-172.28.0.10  502/tcp open  ...  8080/tcp open
+172.28.0.10  502/tcp open  8080/tcp open  44818/tcp open
 172.28.0.11  4840/tcp open
 172.28.0.12  1883/tcp open
 \end{lstlisting}
 \textit{What to look for:} 502 (Modbus) and 8080 (engineering UI) on
 \texttt{.10}; 4840 (OPC UA) on \texttt{.11}; 1883 (MQTT) on \texttt{.12}.
-Ports 44818 (EtherNet/IP) and 102 (S7comm) are \emph{closed} here --
-note that, because on a real ICS those would tell you the vendor. This
+Port 102 (S7comm) is \emph{closed}; 44818 (EtherNet/IP) is
+\emph{open} on \texttt{.10}, because OpenPLC enables its own
+EtherNet/IP adapter by default (\emph{Settings} page). Note both: on a
+real ICS these ports point at the vendor -- but an open port is not an
+identity (Step~3). This
 is \textbf{T0846 Remote System Discovery}. The connect-scan shows up in
 \texttt{conn.log} as a burst of short flows from \texttt{172.28.0.20}.
 \end{stepbox}
@@ -175,6 +179,7 @@ Ask each device who it is, then map the Modbus address space.
 docker compose exec student nmap -p 502 --script modbus-discover 172.28.0.10
 # S7/ENIP scripts -- run them so you see "no S7 here" (vs. a real plant):
 docker compose exec student nmap -p 102 --script s7-info 172.28.0.10
+docker compose exec student nmap -p 44818 --script enip-info 172.28.0.10
 # OPC UA anonymous endpoint enumeration:
 docker compose exec student python3 /labs/scripts/opcua_browse.py
 \end{lstlisting}
@@ -210,7 +215,8 @@ identification), and this OpenPLC build implements neither, so the
 script prints \texttt{error: ILLEGAL FUNCTION} under \texttt{sid 0x1}.
 That refusal is itself a fingerprint (standard read/write FCs answered, FC17/43
 rejected). \texttt{s7-info} reports \texttt{102/tcp closed} and does
-not run. The read-only enumeration is still
+not run; \texttt{enip-info} shows \texttt{44818/tcp open} but no
+identity block (OpenPLC does not answer ENIP \emph{List Identity}). The read-only enumeration is still
 \textbf{T0846/T0888 Discovery}; no write yet, so Zeek's notice rule
 stays quiet (it fires only on FC 5/6/15/16).
 \texttt{modbus.log} records the probes as \texttt{REPORT\_SLAVE\_ID}
@@ -379,14 +385,17 @@ print("(Motor, Lamp) samples:", dict(seen))
 c.close()
 PY
 \end{lstlisting}
-\textit{What to look for:} the lie does \emph{not} stick. The ladder
+\textit{What to look for:} the lie only half sticks. The ladder
 owns coil~1 (\texttt{Lamp := Motor} every scan), so your forged
 \texttt{Lamp=False} lives only from the FC5 until the next 20\,ms scan;
-the sampler sees \texttt{(True, True)} in all or nearly all samples, and
-so does the Monitoring page. Record this negative result and explain it:
-a write-based view spoof cannot beat logic that rewrites the output.
-Real \textbf{T0832 Manipulation of View} / \textbf{T1692.002 Spoof
-Reporting Message} needs either changed logic (Lab~02) or an attacker
+with this loop the sampler sees \texttt{(True, False)} in roughly half
+the samples and \texttt{(True, True)} in the rest: an HMI polling the
+coils sees Lamp flicker. Cut the \texttt{sleep} to 1\,ms and the
+false view wins over 90\,\% of samples, at the price of several times
+as many notices. Record the counts and explain them: a write-based view
+spoof races logic that rewrites the output, so it is loud and never
+clean. A stable lie (real \textbf{T0832 Manipulation of View} / \textbf{T1692.002 Spoof
+Reporting Message}) needs either changed logic (Lab~02) or an attacker
 who answers the HMI's reads (man-in-the-middle or rogue server). The
 cover half did work: the replayed FC3 reads are indistinguishable from
 a normal poll (\textbf{T0820 Exploitation for Evasion} as cover) and
@@ -437,7 +446,7 @@ spine of the report.
 3 & Fingerprint + FC enumeration  & T0888, T0846 & modbus.log reads only \\
 4 & Unauthorised coil write       & T1692.001, T0831 & notice: Unsolicited\_Write \\
 5 & Safety-logic defeat (sim.)    & T0858, T0880 & notice flood (FC5) \\
-6 & Replay + view spoof (failed)  & T1692.002, T0832, T0820 & writes seen; replay missed \\
+6 & Replay + view spoof (partial) & T1692.002, T0832, T0820 & writes seen; replay missed \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -463,9 +472,10 @@ spine of the report.
   \item Empty PCAP -- \texttt{tcpdump} needs \texttt{NET\_RAW}
         (granted to \texttt{student}); confirm you captured on
         \texttt{eth0} and that the poll loop was running.
-  \item Spoof ``doesn't show'' on the HMI -- expected: the ladder
-        rewrites Lamp every scan (Step~6). A shorter \texttt{sleep}
-        does not change that; it only adds notices.
+  \item Spoof shows only part of the time on the HMI -- expected: the
+        ladder rewrites Lamp every scan (Step~6). A shorter
+        \texttt{sleep} raises the false share but multiplies the
+        notices.
 \end{itemize}
 \end{notebox}
 
