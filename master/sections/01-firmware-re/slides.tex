@@ -228,7 +228,7 @@ A finding obtained on equipment you do not own (or are not authorised to test) i
   \node[font=\scriptsize\ttfamily, anchor=east] at ($(nvram.west)+(-3mm,0)$) {0x7E0000};
 \end{tikzpicture}
 \par\vspace{1.5mm}
-{\footnotesize \texttt{binwalk} signature-scans for these magics; offsets are illustrative for a 8\,MB SPI-NOR part. Padding/erase regions (\texttt{0xFF}) sit between partitions.}
+{\footnotesize \texttt{binwalk} signature-scans for these magics; offsets are illustrative for an 8\,MB SPI-NOR part. Padding/erase regions (\texttt{0xFF}) sit between partitions.}
 \par\vspace{3mm}
 \source{OWASP FSTM stage 4 (filesystem extraction) \textbar{} U-Boot \& Linux \texttt{mtd} partition conventions \textbar{} binwalk signature DB.}
 \note{
@@ -293,7 +293,7 @@ D-Link DIR routers --- SOHO/edge gear bridging OT remote sites.
 A magic string is an auth bypass that never expires or rotates --- a 62443-4-1 SR/SI~failure.
 \end{takeawaybox}
 \par\vspace{1mm}
-\source{T.\ Heffner, ``Reverse Engineering a D-Link Backdoor'', /dev/ttyS0, Oct 2013 \textbar{} CVE-2013-6026 \textbar{} CWE-798.}
+\source{C.\ Heffner, ``Reverse Engineering a D-Link Backdoor'', /dev/ttyS0, Oct 2013 \textbar{} CVE-2013-6026 \textbar{} CWE-798.}
 \note{
   The canonical teaching case for CWE-798 found by firmware RE alone, fully verifiable (Craig Heffner's 2013 write-up + assigned CVE). Mechanism: the device's web daemon compared the incoming HTTP User-Agent against a hard-coded literal; if it matched, the request skipped the login check entirely. The literal \texttt{xmlset\_roodkcableoj28840ybtide} reads as ``editby04882joelbackdoor'' reversed --- a developer/QA hook that shipped. It ties the section together: found by exactly our workflow --- carve SquashFS, run strings, spot the literal, confirm in Ghidra --- no source, no special hardware. Map to the standards anchor: a 62443-4-1 SI/SR failure (test hooks in a release), CWE-798 with CWE-287 as the consequence. Why this matters for ICS even though it is a consumer router: SOHO/edge gear like this bridges remote OT sites and cellular backhaul, and the same magic-value bypass pattern recurs in industrial gateways. Lesson: a hard-coded credential never expires and cannot be rotated --- the only fix is to never ship it, which is what a 62443-4-1 lifecycle enforces.
 }
@@ -320,8 +320,8 @@ A magic string is an auth bypass that never expires or rotates --- a 62443-4-1 S
   \item ISO/IEC 30111:2019. \emph{Vulnerability handling processes}.
   \item NIST SP 800-193. \emph{Platform Firmware Resiliency Guidelines}, May 2018.
   \item OWASP. \emph{Firmware Security Testing Methodology (FSTM)}, 2019.
-  \item Falliere, N., O'Murchu, L., Chien, E. \emph{W32.Stuxnet Dossier}, v1.4, Symantec, 2011.
-  \item Heffner, T. ``Reverse Engineering a D-Link Backdoor'', /dev/ttyS0, Oct 2013. CVE-2013-6026.
+  \item Falliere, N., O~Murchu, L., Chien, E. \emph{W32.Stuxnet Dossier}, v1.4, Symantec, 2011.
+  \item Heffner, C. ``Reverse Engineering a D-Link Backdoor'', /dev/ttyS0, Oct 2013. CVE-2013-6026.
   \item Digital Bond (Wightman, R.\ et al.). \emph{Project Basecamp}, S4 Conference, Jan 2012.
   \item Microsoft Threat Intelligence. \emph{CoDe16: 16 vulnerabilities in CODESYS Runtime}, 2023; CISA \emph{ICSA-23-103-09}.
   \item Microsoft Threat Intelligence. \emph{Vulnerable SDK components lead to supply chain risks in IoT and OT environments} (Boa web server), Nov 2022.

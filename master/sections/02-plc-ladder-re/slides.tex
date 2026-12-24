@@ -232,7 +232,7 @@ Logic from a production PLC you do not own is contaminated evidence. No serious 
     {\textbf{POU model} \ Programs / function blocks / functions over \texttt{\%I}, \texttt{\%Q}, \texttt{\%M} located variables --- the RE target language};
   \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=110mm, font=\small, below=of b, align=left, text width=104mm] (c)
     {\textbf{62443-4-2 CR 3.4} \ Software / firmware \emph{integrity} --- the control whose absence makes silent logic swaps possible};
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=110mm, font=\small, below=of c, align=left, text width=104mm] (d)
+  \node[isbox, fill=isMute!15, draw=isMute, minimum width=110mm, font=\small, below=of c, align=left, text width=104mm] (d)
     {\textbf{Compile chain} \ Source $\to$ vendor / IEC compiler $\to$ on-PLC artefact (bytecode or native) --- divergence is the attack surface};
 \end{tikzpicture}
 \par\vspace{2mm}
@@ -251,7 +251,7 @@ Logic from a production PLC you do not own is contaminated evidence. No serious 
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=24mm, font=\footnotesize, align=center] (st) {ST / LD\\source (POU)};
   \node[isbox, fill=isPLC!15, draw=isPLC, right=of st, minimum width=22mm, font=\footnotesize, align=center] (mat) {MatIEC\\transpiler};
   \node[isbox, fill=isAccent!15, draw=isAccent, right=of mat, minimum width=30mm, font=\footnotesize, align=center] (c) {\texttt{POUS.c} +\\\texttt{LOCATED\_VARIABLES.h}};
-  \node[isbox, fill=isMute!15, draw=isMute, below=9mm of c, minimum width=22mm, font=\footnotesize, align=center] (cc) {C compiler\\(gcc)};
+  \node[isbox, fill=isMute!15, draw=isMute, below=7mm of c, minimum width=22mm, font=\footnotesize, align=center] (cc) {C compiler\\(gcc)};
   \node[isbox, fill=isMute!15, draw=isMute, left=of cc, minimum width=24mm, font=\footnotesize, align=center] (elf) {Native ELF\\.so on runtime};
   \node[plc, left=of elf, minimum width=18mm, font=\footnotesize] (plc) {PLC scan};
   \draw[flow] (st) -- (mat);
@@ -356,7 +356,7 @@ None of the above survives a byte-level diff of every block CRC against a \emph{
 \referencesframe{\setlength{\itemsep}{0pt}% tighter than the list default: keeps the last entry clear of the footer
   \item \emph{Cross-reference (prerequisites):} Bachelor \S\,02 (\emph{ICS Fundamentals}) introduces PLC scan/POU/located variables; Bachelor \S\,04 (\emph{Protocols}) covers Modbus and S7 at the wire level.
   \item Langner, R. \emph{To Kill a Centrifuge}, The Langner Group, Nov 2013.
-  \item Falliere, N., Murchu, L., Chien, E. \emph{W32.Stuxnet Dossier}, v1.4, Symantec, 2011.
+  \item Falliere, N., O~Murchu, L., Chien, E. \emph{W32.Stuxnet Dossier}, v1.4, Symantec, 2011.
   \item Beresford, D. \emph{Exploiting Siemens Simatic S7 PLCs}, BlackHat USA, 2011.
   \item Gordeychik, S. et al. \emph{SCADA StrangeLove} talks and tools, 2014--2018.
   \item Snap7 project. \url{https://snap7.sourceforge.net}.

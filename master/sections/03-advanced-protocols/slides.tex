@@ -41,7 +41,7 @@ Each session derives a key from challenges in the handshake -- but the key deriv
 \begin{frame}[fragile]{S7commPlus Frame Sketch}
 \centering
 \begin{tikzpicture}[x=11mm, y=8mm, font=\footnotesize]
-  \foreach \x/\w/\name/\col in {0/1/{0x72}/isOT, 1/1/{Ver}/isOT, 2/2/{Len}/isOT, 4/3/{Cmd hdr}/isPLC, 7/2/{Integrity}/isAttack, 9/2/{Payload}/isMute}{
+  \foreach \x/\w/\name/\col in {0/1/{0x72}/isOT, 1/1/{Ver}/isOT, 2/2/{Len}/isOT, 4/3/{Cmd hdr}/isPLC, 7/2/{Integrity}/isAccent, 9/2/{Payload}/isMute}{
     \draw[fill=\col!15, draw=\col, thick] (\x,0) rectangle ++(\w,1);
     \node[align=center] at (\x+\w/2, 0.5) {\name};
   }
@@ -184,7 +184,7 @@ Industrial devices crash on malformed input -- often by tripping the safety syst
 \textbf{Protocol} & \textbf{Detectable} & \textbf{Hidden} \\
 \hline
 Modbus TCP   & function code, addr, value & nothing -- plain \\
-S7commPlus   & frame, command ID          & encrypted payload \\
+S7commPlus   & frame, command ID          & payload, if TLS (FW V2.9/V4.5+) \\
 GOOSE        & ETH header, AppID, stNum   & multicast L2 only \\
 DLMS/COSEM   & AARQ, COSEM class IDs      & encrypted, depending on level \\
 \hline
@@ -289,7 +289,7 @@ Per-message signing (R-GOOSE over UDP/IP) authenticates the publisher and seals 
 HLS level 5 (GMAC): forged StoC/CtoS or nonce reuse breaks the GCM auth; a leaked global broadcast EK (firmware extraction) decrypts whole concentrator segments. \mbox{Low-Level} Security (shared password) and security-suite-0 fallbacks remain the practical entry. BSI TR-03109 forces the gateway to terminate this in tamper-resistant~HW.
 \end{notebox}
 \par\vspace{1mm}
-\source{IEC 62056-5-3 (DLMS green book) \textbar{} IEC 62056-6-2 security suites \textbar{} BSI TR-03109-1.}
+\source{IEC 62056-5-3 (DLMS green book, security suites) \textbar{} BSI TR-03109-1.}
 \note{
   Deepens the Bachelor auth-level list into the actual mechanism. The Application Association (AARQ/AARE) negotiates the authentication mechanism and exchanges the challenge for HLS; the auth-value carries the response. HLS-GMAC (mechanism 5) uses AES-GCM in MAC-only mode keyed by AK with a 12-byte IV = system-title || invocation-counter --- so invocation-counter monotonicity is security-critical; a reset or wrap enables nonce reuse and forgery. Walk the key hierarchy: a master/KEK wraps the per-association AK and EK; security suite 1 adds AES-GCM-128 for confidentiality. The brutal failure mode is the global broadcast key shared across a population --- one firmware extraction compromises a whole segment, exactly the systemic risk regulators fear. BSI TR-03109 answers this by mandating a Smart Meter Gateway with X.509 + secure element so keys never live in the cheap meter. Ask: why is the invocation counter the most attacked field? (Nonce reuse in GCM is catastrophic.) Close the section here.
 }

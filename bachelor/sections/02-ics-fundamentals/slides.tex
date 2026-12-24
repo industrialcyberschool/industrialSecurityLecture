@@ -39,7 +39,7 @@
   \item \textbf{Scan cycle} --- the PLC's event loop; deterministic, watchdog-enforced.
   \item \textbf{Ladder logic} --- visual dataflow DSL; the relay diagram that became code.
   \item \textbf{Modbus} --- tiny key/value store over TCP at fixed 16-bit offsets.
-  \item \textbf{Fieldbus} --- umbrella for industrial network protocols (Modbus, S7, \dots).
+  \item \textbf{Fieldbus} --- umbrella for industrial network protocols (PROFIBUS, Modbus RTU, CAN, \dots).
   \item \textbf{Watchdog} --- hardware reset on overrun; like a Kubernetes liveness probe.
 \end{itemize}
 \end{columns}
@@ -326,7 +326,7 @@ Examples & Schneider SCADAPack, ABB RTU500 & Siemens S7-1500, Rockwell ControlLo
     {\textbf{Hierarchical layout} --- L1 overview $\to$ L2 unit $\to$ L3 detail $\to$ L4 diagnostics};
   \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=110mm, font=\small, align=left, below=of b] (c)
     {\textbf{Alarm rationalisation} --- every alarm has a defined operator response};
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=110mm, font=\small, align=left, below=of c] (d)
+  \node[isbox, fill=isOT!10, draw=isOT, minimum width=110mm, font=\small, align=left, below=of c] (d)
     {\textbf{No chrome, no flashing} --- visual noise hides the one alarm that matters};
 \end{tikzpicture}
 \par\vspace{2mm}
@@ -372,7 +372,7 @@ A compromised HMI that follows ISA-101 stands out; a vendor HMI with 500 blinkin
   \node[process, minimum width=90mm, below=18mm of mid] (proc) {Process};
   \draw[{Stealth[length=2.5mm]}-{Stealth[length=2.5mm]}, very thick, isOT] (bpcs.south) -- (bpcs.south |- proc.north);
   \draw[{Stealth[length=2.5mm]}-{Stealth[length=2.5mm]}, very thick, isSafety] (sis.south) -- (sis.south |- proc.north);
-  \draw[dashed, isSafety, thick] (bpcs.east) -- node[above=2pt, font=\scriptsize, text=isSafety, fill=white, inner sep=2pt]{must stay independent} (sis.west);
+  \draw[dashed, isSafety, thick] (bpcs.east) -- node[above=2pt, font=\scriptsize, text=isMute, fill=white, inner sep=2pt]{must stay independent} (sis.west);
 \end{tikzpicture}
 \vspace{2mm}
 \begin{notebox}{Safety layer}
@@ -413,7 +413,7 @@ LD dominates discrete manufacturing; ST is the portable choice for new code.
   \node[workstation, minimum width=32mm] (ws) {Engineering WS};
   \node[plc, right=of ws] (p1) {PLC 1};
   \node[plc, right=of p1] (p2) {PLC 2};
-  \node[server, right=of p2, fill=isHMI!12] (sis) {SIS};
+  \node[server, right=of p2, fill=isSafety!15, draw=isSafety] (sis) {SIS};
   \draw[flow] (ws.east) -- (p1.west);
   \draw[flow] ([xshift=-4mm]ws.north east) to[bend left=20] (p2.north);
   \draw[flow] ([xshift=-14mm]ws.north east) to[bend left=30] (sis.north);

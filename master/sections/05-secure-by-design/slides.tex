@@ -343,7 +343,7 @@ CCE assumes a determined, capable adversary \emph{will} get in. Instead of stack
   \node[isbox, fill=isMute!15, draw=isMute, font=\small, align=center] (eng) {Engineer\\or asset};
   \node[isbox, fill=isAccent!15, draw=isAccent, right=of eng, font=\small, align=center, minimum width=30mm] (pep) {Policy enforcement\\(per request)};
   \node[plc, right=16mm of pep, font=\small] (plc) {PLC / asset};
-  \node[isbox, fill=isPLC!12, draw=isPLC, above=4mm of pep, align=center, minimum width=30mm] (pdp) {Policy decision\\identity + posture + protocol};
+  \node[isbox, fill=isPLC!12, draw=isPLC, above=7mm of pep, align=center, minimum width=30mm] (pdp) {Policy decision\\identity + posture + protocol};
   \draw[flow] (eng) -- (pep);
   \draw[flow] (pep) -- (plc) node[midway, above, font=\scriptsize, yshift=0.5mm] {allow/deny};
   \draw[flow, dashed] (pep) -- (pdp);

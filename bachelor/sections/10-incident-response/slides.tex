@@ -315,7 +315,7 @@ Missing a deadline is itself a violation. Maximum fines for essential entities a
 \begin{frame}{PLC forensics -- the order matters}
 \centering
 \begin{tikzpicture}[node distance=1.5mm, every node/.append style={execute at begin node={\hyphenpenalty=10000 }}]
-  \node[isbox, fill=isAttack!15, draw=isAttack, text width=130mm, inner xsep=2mm, inner ysep=1.3mm, minimum height=0pt, font=\scriptsize, align=left] (a)
+  \node[isbox, fill=isNet!15, draw=isNet, text width=130mm, inner xsep=2mm, inner ysep=1.3mm, minimum height=0pt, font=\scriptsize, align=left] (a)
     {\textbf{1. Capture network FIRST} --- SPAN/TAP at L2 switch, PCAP + hash; the only volatile evidence that proves a write happened};
   \node[isbox, fill=isAccent!15, draw=isAccent, text width=130mm, inner xsep=2mm, inner ysep=1.3mm, minimum height=0pt, font=\scriptsize, align=left, below=of a] (b)
     {\textbf{2. Engineering workstation} --- TIA/Studio 5000 audit trail, project file timestamps, USB history, RAM~if~it~is~up};
@@ -344,7 +344,7 @@ Missing a deadline is itself a violation. Maximum fines for essential entities a
     {\textbf{Pick adversary tier} --- SL-2 (simple means, low resources, generic skills) vs.\ SL-3 (sophisticated means, IACS-specific skills)};
   \node[isbox, fill=isAccent!15, draw=isAccent, text width=130mm, inner xsep=2mm, inner ysep=1.3mm, minimum height=0pt, font=\scriptsize, align=left, below=of b] (c)
     {\textbf{Inject 3--5 decision points} --- e.g.\ T+15 IDS alert, T+30 HMI lies, T+45 vendor pings, T+60 press call};
-  \node[isbox, fill=isAttack!15, draw=isAttack, text width=130mm, inner xsep=2mm, inner ysep=1.3mm, minimum height=0pt, font=\scriptsize, align=left, below=of c] (d)
+  \node[isbox, fill=isIT!15, draw=isIT, text width=130mm, inner xsep=2mm, inner ysep=1.3mm, minimum height=0pt, font=\scriptsize, align=left, below=of c] (d)
     {\textbf{Force the hard questions} --- WHEN do we shut down? WHO authorises? WHO calls BSI / CISA~/~customer?};
   \node[isbox, fill=isMute!20, draw=isMute, text width=130mm, inner xsep=2mm, inner ysep=1.3mm, minimum height=0pt, font=\scriptsize, align=left, below=of d] (e)
     {\textbf{After-action template} --- timeline, decisions made, decisions \emph{missed}, owners, due dates, next rehearsal};
@@ -363,7 +363,7 @@ A printed scenario, the actual on-call rota, a kitchen timer. No tooling needed 
 \begin{frame}{Recovery sequencing -- why ``rebuild'' is dangerous in OT}
 \centering
 \begin{tikzpicture}[node distance=1.2mm, every node/.append style={execute at begin node={\hyphenpenalty=10000 }}]
-  \node[isbox, fill=isAttack!15, draw=isAttack, text width=130mm, inner xsep=2mm, inner ysep=0.9mm, minimum height=0pt, font=\scriptsize, align=left] (a)
+  \node[isbox, fill=isMute!20, draw=isMute, text width=130mm, inner xsep=2mm, inner ysep=0.9mm, minimum height=0pt, font=\scriptsize, align=left] (a)
     {\textbf{1. Confirm safe state} --- process at hold or controlled shutdown; SIS confirmed in service};
   \node[isbox, fill=isPLC!15, draw=isPLC, text width=130mm, inner xsep=2mm, inner ysep=0.9mm, minimum height=0pt, font=\scriptsize, align=left, below=of a] (b)
     {\textbf{2. Preserve evidence} --- hashes, PCAPs, project diffs locked before \emph{any} write to the asset};
@@ -392,7 +392,7 @@ A printed scenario, the actual on-call rota, a kitchen timer. No tooling needed 
 \begin{tikzpicture}[x=1.3cm, scale=0.92, transform shape,
     ev/.style={isbox, font=\scriptsize, align=left, text width=22mm, inner xsep=1.5mm, minimum height=12mm, anchor=south}]
   \draw[axisline] (0,0) -- (9.6,0);
-  \foreach \x/\lbl in {0/{27 Jun 2017},2.3/{Hours},4.6/{Recovery},6.9/{\textasciitilde 10 days},9.2/{16 Aug 2017}}{
+  \foreach \x/\lbl in {0/{27 Jun 2017},2.3/{Hours},4.6/{Days later},6.9/{\textasciitilde 10 days},9.2/{16 Aug 2017}}{
     \draw[thick] (\x,-1mm) -- (\x,1mm);
     \node[font=\scriptsize, below=1mm] at (\x,0) {\lbl};
   }

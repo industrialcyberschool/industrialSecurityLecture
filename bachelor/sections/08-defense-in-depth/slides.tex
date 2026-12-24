@@ -125,13 +125,13 @@ A single failed layer should not equal a successful attack.
 
 \begin{frame}{Patching Strategy in OT}
 \centering
-\begin{tikzpicture}[node distance=3.5mm]
+\begin{tikzpicture}[node distance=3.5mm, every node/.append style={minimum height=10mm}]
   \node[server, minimum width=24mm, font=\footnotesize] (vend) {Vendor advisory};
   \node[isbox, fill=isOT!12, draw=isOT, right=of vend, minimum width=20mm, font=\footnotesize] (apv) {Approved?};
   \node[isbox, fill=isPLC!12, draw=isPLC, right=of apv, minimum width=20mm, font=\footnotesize] (test) {Test bench};
   \node[isbox, fill=isAccent!12, draw=isAccent, right=of test, minimum width=18mm, font=\footnotesize] (stage) {Pre-prod};
   \node[isbox, fill=isOT!15, draw=isOT, right=of stage, minimum width=22mm, font=\footnotesize] (prod) {Plant outage};
-  \node[isbox, fill=isNet!15, draw=isNet, below=12mm of stage, minimum width=76mm, font=\footnotesize, align=center] (cc)
+  \node[isbox, fill=isNet!15, draw=isNet, below=16mm of stage, minimum width=76mm, minimum height=13mm, font=\footnotesize, align=center] (cc)
     {Patching infeasible $\Rightarrow$ compensating control\\(firewall rule, virtual patch via IPS)};
   \draw[flow] (vend) -- (apv);
   \draw[flow] (apv) -- (test);
@@ -139,6 +139,7 @@ A single failed layer should not equal a successful attack.
   \draw[flow] (stage) -- (prod);
   \draw[flow, dashed] (apv.south) |- (cc.west);
 \end{tikzpicture}
+\par\vspace{6mm}
 \source{NIST SP 800-82 Rev.\,3, 2023, \S\,6.2.11 (flaw remediation and patch management: test offline, compensating controls when patching is delayed).}
 \note{
   The IT instinct is ``patch Tuesday.'' OT cannot. Vendor-approved is the gate: Siemens, Rockwell, ABB, Honeywell each publish which Microsoft KBs they have validated against their stack, and applying anything else can void support. The test bench and pre-prod stages are where you catch the patch that breaks the OPC server. The \emph{compensating control} branch is the honest answer for the 60\% of assets you will never patch -- a tighter firewall ACL, a Snort/Suricata signature on the IDS, an IPS rule in front of a vulnerable HMI. Ask the room: how long is acceptable between a CISA advisory and \emph{some} mitigation in your plant?
@@ -216,7 +217,7 @@ A single failed layer should not equal a successful attack.
   \draw[flow] (lap) -- (sw);
   \draw[flow] (sw) -- node[above, font=\scriptsize, yshift=0.5mm]{EAP} (auth);
   \draw[flow, dashed] ([xshift=-4mm]sw.south) -- node[above left, font=\scriptsize, inner sep=1pt, xshift=-1mm]{802.1X fails} (q.north);
-  \draw[netline] ([xshift=4mm]sw.south) -- node[above right, font=\scriptsize, inner sep=1pt, xshift=1mm]{MAB port} (plc.north);
+  \draw[flow] ([xshift=4mm]sw.south) -- node[above right, font=\scriptsize, inner sep=1pt, xshift=1mm]{MAB port} (plc.north);
 \end{tikzpicture}
 \vspace{2mm}
 \begin{notebox}{Sealing the wall jack}
@@ -447,7 +448,7 @@ SIS      & approval-gated & \emph{never} restored without functional safety re-v
 \begin{tipbox}{Deployment checklist}
 One decoy per process VLAN, named like the real assets (\texttt{LINE3-PLC-07}); decoy accounts nothing should ever log in as; alerts wired straight to on-call.
 \end{tipbox}
-\source{\emph{Conpot ICS/SCADA honeypot}, \url{https://github.com/mushorg/conpot} \textbar{} Thinkst Canary product documentation \textbar{} OpenPLC Project (open-source PLC runtime).}
+\source{\emph{Conpot ICS/SCADA honeypot}, \url{https://github.com/mushorg/conpot} \textbar{} Thinkst Canary product documentation \textbar{} OpenPLC Project (open-source PLC~runtime).}
 \note{
   Three layers: Conpot speaks S7Comm, Modbus, IEC 60870-5-104, BACnet --- enough to fool Shodan and opportunistic scans. OpenPLC on Raspberry Pi exposes a genuine ladder-logic environment but outputs go nowhere. Thinkst Canary pretends to be HMI, SCADA, Windows share. Plus honeytokens: fake \texttt{plc\_passwords.xlsx} in engineering share, decoy \texttt{TIA\_project\_2026.zip}, service account \texttt{svc\_siemens} in AD that nothing should ever log in as. Principle: zero false positives --- every alert is a real attacker. Drop a handful on each process VLAN, name aligned with real assets (\texttt{LINE3-PLC-07}), wire alerts to on-call channel. Bridges to detection-and-response section.
 }

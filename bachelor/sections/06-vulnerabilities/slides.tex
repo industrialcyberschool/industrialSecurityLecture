@@ -23,12 +23,13 @@
 \begin{frame}{Sources of ICS Vulnerability Intelligence}
 \centering
 \begin{tikzpicture}[node distance=4mm]
-  \node[server, fill=isOT!12, draw=isOT, minimum width=24mm, font=\scriptsize] (cisa) {CISA / ICS-CERT};
-  \node[server, fill=isOT!12, draw=isOT, minimum width=24mm, font=\scriptsize, right=of cisa] (psirt) {Vendor PSIRTs};
-  \node[server, fill=isOT!12, draw=isOT, minimum width=24mm, font=\scriptsize, right=of psirt] (nvd) {NVD / CVE};
-  \node[server, fill=isIT!12, draw=isIT, minimum width=24mm, font=\scriptsize, right=of nvd] (claroty) {Team82};
-  \node[server, fill=isIT!12, draw=isIT, minimum width=24mm, font=\scriptsize, right=of claroty] (dragos) {Dragos};
-  \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=110mm, below=14mm of {$(cisa.south)!0.5!(dragos.south)$}, font=\small] (you) {Your vulnerability programme};
+  \node[server, fill=isOT!12, draw=isOT, minimum width=20mm, text depth=0.25ex, font=\scriptsize] (cisa) {CISA / ICS-CERT};
+  \node[server, fill=isOT!12, draw=isOT, minimum width=20mm, text depth=0.25ex, font=\scriptsize, right=of cisa] (psirt) {Vendor PSIRTs};
+  \node[server, fill=isOT!12, draw=isOT, minimum width=20mm, text depth=0.25ex, font=\scriptsize, right=of psirt] (nvd) {NVD / CVE};
+  \node[server, fill=isIT!12, draw=isIT, minimum width=20mm, text depth=0.25ex, font=\scriptsize, right=of nvd] (claroty) {Team82};
+  \node[server, fill=isIT!12, draw=isIT, minimum width=20mm, text depth=0.25ex, font=\scriptsize, right=of claroty] (dragos) {Dragos};
+  \node[isbox, fill=isPLC!15, draw=isPLC, inner sep=0pt, fit={($(cisa.south west)+(0,-14mm)$) ($(dragos.south east)+(0,-21mm)$)}, font=\small] (you) {};
+  \node[font=\small] at (you.center) {Your vulnerability programme};
   \foreach \n in {cisa,psirt,nvd,claroty,dragos}{\draw[flow] (\n.south) -- (\n.south |- you.north);}
 \end{tikzpicture}
 \source{CISA, \emph{ICS Advisories} archive \textbar{} NIST, \emph{National Vulnerability Database} \textbar{} Claroty Team82 and Dragos public research pages.}
@@ -159,7 +160,7 @@ nmap -p 502 --script modbus-discover 192.168.10.10
     330/{Triage\\(CVSS-E + process)}/isAccent,
     270/{Mitigate\\(patch / control)}/isNet,
     210/{Document}/isMute,
-    150/{Re-assess\\after change}/isAttack}{
+    150/{Re-assess\\after change}/isIT}{
     \node[isbox, fill=\col!15, draw=\col, font=\footnotesize, align=center, text width=30mm, minimum height=11mm]
       (n-\deg) at ({3.4*cos(\deg)},{2.85*sin(\deg)}) {\lbl};
   }
@@ -177,7 +178,7 @@ nmap -p 502 --script modbus-discover 192.168.10.10
 \begin{tikzpicture}[node distance=4mm]
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=40mm, font=\small] (a) {Coordinated disclosure};
   \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=40mm, font=\small, right=of a] (b) {Bug bounty};
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=40mm, font=\small, right=of b] (c) {Silent fix};
+  \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=40mm, font=\small, right=of b] (c) {Silent fix};
 \end{tikzpicture}
 \vspace{2mm}
 \begin{notebox}{Why ICS lags}
@@ -403,7 +404,7 @@ Most are missing authentication or broken key management. Segmentation buys time
 \begin{tikzpicture}[node distance=1.2mm]
   \node[isbox, fill=isNet!15, draw=isNet, text width=131mm, minimum height=0pt, inner xsep=2mm, inner ysep=1.6mm, font=\scriptsize, align=left] (a)
     {\textbf{Coordinated disclosure} --- researcher $\to$ PSIRT $\to$ patch $\to$ advisory (gold standard)};
-  \node[isbox, fill=isAccent!15, draw=isAccent, text width=131mm, minimum height=0pt, inner xsep=2mm, inner ysep=1.6mm, font=\scriptsize, align=left, below=of a] (b)
+  \node[isbox, fill=isPLC!15, draw=isPLC, text width=131mm, minimum height=0pt, inner xsep=2mm, inner ysep=1.6mm, font=\scriptsize, align=left, below=of a] (b)
     {\textbf{Silent fix} --- changelog reads ``stability improvements''; no CVE, no advisory};
   \node[isbox, fill=isAttack!15, draw=isAttack, text width=131mm, minimum height=0pt, inner xsep=2mm, inner ysep=1.6mm, font=\scriptsize, align=left, below=of b] (c)
     {\textbf{Compromised build pipeline} --- SolarWinds (2020), 3CX (2023): signed by the real vendor};
@@ -438,7 +439,6 @@ A signed firmware update is only as trustworthy as the vendor's signing key, bui
 \end{frame}
 
 \referencesframe{
-  \item \emph{Cross-reference (deepened in Master):} Master \S\,01 (\emph{Firmware RE}) and \S\,04 (\emph{Offensive ICS}) deepen the vulnerability discovery and exploitation workflow.
   \item FIRST. \emph{Common Vulnerability Scoring System v3.1 Specification Document}, 2019.
   \item MITRE. \emph{Common Weakness Enumeration (CWE)}, \url{https://cwe.mitre.org}.
   \item CISA. \emph{ICS Advisories archive}, \url{https://www.cisa.gov/news-events/cybersecurity-advisories/ics-advisories}.
@@ -451,6 +451,9 @@ A signed firmware update is only as trustworthy as the vendor's signing key, bui
   \item Stouffer, K. et al. \emph{NIST SP 800-82 Rev.\,3}, Sep 2023 (vulnerability management for OT).
   \item Microsoft Threat Intelligence. \emph{Multiple high severity vulnerabilities in CODESYS V3 SDK could lead to RCE or DoS} (CoDe16), Aug 2023.
   \item INL. \emph{Recommended Practice: Patch Management for Control Systems}, 2008.
+\end{itemize}
+\vspace{2pt}\par\noindent{\color{isMute}\emph{Cross-reference (deepened in Master):} Master \S\,01 (\emph{Firmware RE}) and \S\,04 (\emph{Offensive ICS}) deepen the vulnerability discovery and exploitation workflow.}
+\begin{itemize}\item[]
 }
 
 \closingframe

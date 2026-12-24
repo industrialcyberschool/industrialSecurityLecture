@@ -213,8 +213,9 @@ Operators reportedly watched their own mouse cursors move and breakers trip -- a
   \path (core.north) ++(0,4mm) coordinate (bus);
   \draw[attack, -] (core.north) -- (bus) -- (bus -| m4.north);
   \foreach \m in {m2, m3, m4}{\draw[attack] (bus -| \m.north) -- (\m.north);}
+  \node[defend, anchor=north] (det) at ($(wbus -| sip)+(0,-2mm)$) {Detect: anomalous IEC 104 / 61850 commands \textbar{} Defend: protocol allow-listing};
 \end{tikzpicture}
-\par\vspace{3mm}
+\par\vspace{1mm}
 \source{A.\ Cherepanov, \emph{Win32/Industroyer: A new threat for industrial control systems}, ESET, 12 Jun 2017 \textbar{} Dragos, \emph{CRASHOVERRIDE}, 2017.}
 \note{
   Contrast immediately with 2015: a year later, the same actor came back, but this time the attack ran itself. No operator in the loop; the malware spoke IEC 60870-5-101 (serial), 101's TCP cousin 104, IEC 61850 MMS, and OPC DA --- the four protocols you need to operate a European or Ukrainian substation. Anton Cherepanov of ESET and Dragos's Joe Slowik / Robert Lee published the parallel analyses in June 2017; ESET named it Industroyer, Dragos named it CRASHOVERRIDE, and the community now uses both. Use the diagram to make the framework point concrete: \emph{core + launcher + protocol module} mirrors a Metasploit-style architecture. Mention that the SIPROTEC CVE-2015-5374 module crashed Siemens protection relays with a single malformed UDP packet --- a deliberate attempt to take the safety layer down before tripping breakers, so reclosing would cause damage. The outage itself was modest in scope, but the message was strategic.
@@ -255,6 +256,7 @@ With Industroyer, ICS attack tooling went from bespoke ordnance to a \emph{platf
   \node[attacker, above=10mm of sis, font=\scriptsize\bfseries, minimum width=14mm] (atk) {Attacker};
   \draw[flow] (bpcs) -- (proc); \draw[flow] (sis) -- (proc);
   \draw[attack] (atk) -- node[right=2pt, font=\scriptsize, align=center, fill=white, inner sep=1pt]{TriStation\\(UDP/1502)} (sis);
+  \node[defend, left=4mm of atk, text width=24mm, align=center] (def) {Defend: SIS key switch in RUN; isolate SIS network};
 \end{tikzpicture}
 \column{0.55\linewidth}
 \begin{itemize}\setlength{\itemsep}{1pt}\small
@@ -474,8 +476,9 @@ Volt Typhoon's target list (water, power, ports) and its persistence in OT-adjac
   \draw[attack] (dev) -- (cmp);
   \draw[flow] (cmp) -- (upd);
   \draw[flow] (upd) -- (cust);
+  \node[defend, below=3mm of {$(cmp.south)!0.5!(upd.south)$}] (def) {Defend: SBOM \textbar{} stage updates on a test bench \textbar{} alert on new outbound traffic};
 \end{tikzpicture}
-\par\vspace{4mm}
+\par\vspace{2mm}
 \begin{itemize}\setlength{\itemsep}{1pt}\small
   \item \textbf{SolarWinds Orion (2020):} trojanised DLL in the vendor build, signed with the vendor's own certificate.
   \item \textbf{3CX (2023):} backdoored desktop softphone shipped through the vendor's regular update channel.

@@ -276,17 +276,17 @@ A PLC is \emph{not} ``62443 compliant'' on its own --- it can be \emph{62443-4-2
 \begin{frame}{Common Misconceptions}
 \centering
 \begin{tikzpicture}[node distance=2mm]
-  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=110mm, font=\small] (a)
+  \node[isbox, fill=isMute!10, draw=isMute, minimum width=110mm, font=\small] (a)
     {\textit{``We're air-gapped, so we're safe.''}};
-  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=110mm, font=\small, below=of a] (b)
+  \node[isbox, fill=isMute!10, draw=isMute, minimum width=110mm, font=\small, below=of a] (b)
     {\textit{``Our protocols are obscure; nobody understands them.''}};
-  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=110mm, font=\small, below=of b] (c)
+  \node[isbox, fill=isMute!10, draw=isMute, minimum width=110mm, font=\small, below=of b] (c)
     {\textit{``We've never been attacked, so we're fine.''}};
-  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=110mm, font=\small, below=of c] (d)
+  \node[isbox, fill=isMute!10, draw=isMute, minimum width=110mm, font=\small, below=of c] (d)
     {\textit{``IT tools will solve OT problems.''}};
-  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=110mm, font=\small, below=of d] (e)
+  \node[isbox, fill=isMute!10, draw=isMute, minimum width=110mm, font=\small, below=of d] (e)
     {\textit{``Patching solves everything.''}};
-  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=110mm, font=\small, below=of e] (f)
+  \node[isbox, fill=isMute!10, draw=isMute, minimum width=110mm, font=\small, below=of e] (f)
     {\textit{``Compliance equals security.''}};
 \end{tikzpicture}
 \note{
@@ -334,9 +334,9 @@ A PLC is \emph{not} ``62443 compliant'' on its own --- it can be \emph{62443-4-2
   \draw[isOT, thick, decorate, decoration={brace, mirror, amplitude=1.5mm}] ([yshift=-2mm]d.south west) -- ([yshift=-2mm]f.south east) node[midway, below=2mm, text=isOT] {OT realm: Stages 4--6};
 \end{tikzpicture}
 \par\vspace{2mm}
-\begin{notebox}{The defender's leverage}
+\begin{tipbox}{The defender's leverage}
 Detection \emph{anywhere} on the chain stops the attack. The boundary at Stage 3 (iDMZ) is where IT skills still apply --- from Stage 4 on, OT-aware controls take over.
-\end{notebox}
+\end{tipbox}
 \source{Adapted from M.\ Assante \& R.\ Lee, \emph{The Industrial Control System Cyber Kill Chain}, SANS, 2015.}
 \note{
   This is the model Mike Assante and Rob Lee published in 2015 and that Dragos, Mandiant, and Claroty all reference. The two-stage framing matters: Stage~1 (IT compromise, recon, lateral movement) is bog-standard IT attack work, where IT defences and IT skills still help. Stage~2 (cross the iDMZ, land on the engineering workstation, push code to a PLC, cause physical effect) is the part where IT defences run out of road. Every case study from the previous slides fits this pattern: Stuxnet skipped Stages~1--3 by entering on USB media and ran all the way to physical damage at Stage~6; Ukraine 2015 also reached Stage~6, but humans had to drive the HMIs in real time to get there; TRITON reached Stage~5, but a payload bug tripped the SIS into safe shutdown instead of the intended unsafe state at Stage~6. Push the leverage point: a defender does not have to win at every stage --- breaking the chain anywhere defeats the attack. That motivates the layered defences in Section~08.
@@ -514,7 +514,7 @@ Pick \emph{one} book + \emph{one} report this term. Read CISA advisories weekly.
 \end{frame}
 
 \referencesframe{
-  \item Albright, D., Brannan, P., Walrond, C. \emph{Did Stuxnet take out 1,000 centrifuges at the Natanz enrichment plant?} ISIS, 22 Dec 2010.
+  \item Albright, D., Brannan, P., Walrond, C. \emph{Did Stuxnet take out 1,000 centrifuges at the Natanz enrichment plant?} ISIS, 22~Dec~2010.
   \item Falliere, N., Murchu, L., Chien, E. \emph{W32.Stuxnet Dossier}, v1.4. Symantec, Feb 2011.
   \item FBI. \emph{Statement on the Colonial Pipeline attack}, May 2021.
   \item GAO. \emph{Critical Infrastructure Protection: TSA Is Taking Steps to Address Some Pipeline Security Program Weaknesses}, GAO-21-105263, 27 Jul 2021.

@@ -144,13 +144,13 @@ Always take a verified backup of the original program first, and test the rollba
 
 \begin{frame}{Tooling Survey}
 \centering
-\begin{tikzpicture}[node distance=3mm, isbox/.append style={inner xsep=2mm, minimum width=54mm, text height=1.6ex, text depth=.4ex, font=\footnotesize}]
+\begin{tikzpicture}[node distance=4mm, isbox/.append style={inner xsep=2mm, minimum height=9mm, minimum width=54mm, text height=1.6ex, text depth=.4ex, font=\footnotesize}]
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=54mm, font=\scriptsize] (a) {Metasploit (modbus, modicon\_stux)};
   \node[isbox, fill=isOT!15, draw=isOT, right=of a, minimum width=54mm, font=\scriptsize] (b) {Caldera + ATT\&CK ICS};
-  \node[isbox, fill=isIT!15, draw=isIT, below=of a, minimum width=54mm, font=\scriptsize] (c) {Smod (Modbus framework)};
-  \node[isbox, fill=isIT!15, draw=isIT, right=of c, minimum width=54mm, font=\scriptsize] (d) {plcscan, pymodbus, snap7};
-  \node[isbox, fill=isPLC!15, draw=isPLC, below=of c, minimum width=54mm, font=\scriptsize] (e) {ISF};
-  \node[isbox, fill=isPLC!15, draw=isPLC, right=of e, minimum width=54mm, font=\scriptsize] (f) {OpenVAS / Greenbone};
+  \node[isbox, fill=isOT!15, draw=isOT, below=of a, minimum width=54mm, font=\scriptsize] (c) {Smod (Modbus framework)};
+  \node[isbox, fill=isOT!15, draw=isOT, right=of c, minimum width=54mm, font=\scriptsize] (d) {plcscan, pymodbus, snap7};
+  \node[isbox, fill=isOT!15, draw=isOT, below=of c, minimum width=54mm, font=\scriptsize] (e) {ISF};
+  \node[isbox, fill=isOT!15, draw=isOT, right=of e, minimum width=54mm, font=\scriptsize] (f) {OpenVAS / Greenbone};
 \end{tikzpicture}
 \par\vspace{2mm}
 \source{Tool repos: Rapid7 Metasploit; MITRE Caldera; \texttt{enddo/smod} (original repo offline; forks survive); \texttt{dark-lbp/isf}; Greenbone Networks.}
@@ -204,9 +204,9 @@ The asset owner's safety engineers should be able to read the report and say whe
     {\textbf{Disable Safety \& Effect} \ ATT\&CK \emph{Inhibit Response} (T0881 Service Stop) \& \emph{Impact} (T0827 Loss of Control, T0880 Loss of Safety) $\to$ \textbf{Stage 2}};
 \end{tikzpicture}
 \par\vspace{0.5mm}
-\begin{notebox}{Two lenses, one engagement}
+\begin{tipbox}{Two lenses, one engagement}
 ATT\&CK for ICS names \emph{techniques}; the Assante/Lee kill chain names \emph{stages}. Map every authorised action to both: the technique tells the blue team what to detect, the stage tells them where they still have leverage.
-\end{notebox}
+\end{tipbox}
 \source{MITRE ATT\&CK for ICS, \texttt{attack.mitre.org/matrices/ics/} \textbar{} M.\ Assante \& R.\ Lee, \emph{The ICS Cyber Kill Chain}, SANS, 2015.}
 \note{
   This is the anchor frame for the offensive section: two complementary frameworks the rest of the deck maps onto. Read the four rows top-down as the attacker's arc and stress that each row carries both an ATT\&CK technique ID and a kill-chain stage. Tactic trap: T0843 Program Download is \emph{Lateral Movement}, not Impair Process Control; T0818 is deprecated. ATT\&CK for ICS is the technique taxonomy (the matrix runs Initial Access $\to$ Execution $\to$ Persistence $\to$ Privilege Escalation $\to$ Evasion $\to$ Discovery $\to$ Lateral Movement $\to$ Collection $\to$ Command \& Control, then the three ICS-distinctive tactics: \emph{Inhibit Response Function}, \emph{Impair Process Control}, and \emph{Impact}). The Assante/Lee chain is the staged model: Stage 1 is the IT intrusion (recon, weaponise, deliver, exploit, install, C2, act) and Stage 2 is the ICS attack-development-and-execution stage (develop, test, deliver, install/modify, execute the cyber-physical effect). Point for the room: report in ATT\&CK technique IDs (the detection team's language); the kill-chain stage tells you which control layer should have caught it. Tie every later frame in this section back here.

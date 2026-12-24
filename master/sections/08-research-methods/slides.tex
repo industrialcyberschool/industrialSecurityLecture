@@ -116,22 +116,20 @@ OpenPLC + ScadaBR + a Python or OpenModelica process model + Kali on a single la
 \begin{tikzpicture}[x=0.75mm]
   % drawn to scale: 1 day = 0.75 mm
   \draw[axisline] (0,0) -- (138,0);
-  \foreach \x/\name in {0/{Day 0\\Find},30/{30 days\\Patch dev},90/{90 days\\Default},120/{120 days\\Grace}}{
+  \foreach \x/\name in {0/{Day 0\\Find + report},30/{30 days\\Patch dev},90/{90 days\\Deadline}}{
     \draw[thick] (\x,-1.5mm) -- (\x,1.5mm);
     \node[font=\footnotesize, below=2mm, align=center] at (\x,0) {\name};
   }
-  \draw[thick] (1,-1.5mm) -- (1,1.5mm);
-  \node[font=\footnotesize, anchor=south east, align=right] at (0.5,2mm) {Day 1\\Vendor};
   \node[font=\footnotesize, right=1mm] at (138,0) {Publish};
-  \draw[isNet, very thick] (1,4mm) -- (90,4mm);
-  \node[font=\scriptsize, text=isNet, above=0.5mm] at (55,4mm) {vendor fix window};
+  \draw[isNet, very thick] (0,4mm) -- (90,4mm);
+  \node[font=\scriptsize, text=isNet, above=0.5mm] at (45,4mm) {vendor fix window};
 \end{tikzpicture}
 \vspace{2mm}
 \begin{notebox}{ICS adjusts the clock}
-For ICS, 90/30 (Google Project Zero) is too aggressive -- coordinated rollouts take longer. 180/60 is more typical; document any deviation in the disclosure email.
+For ICS, Google Project Zero's fixed 90-day deadline (60 days from Feb~2027) is too aggressive -- coordinated rollouts take longer. Agree a longer window with the vendor and document any deviation in the disclosure~email.
 \end{notebox}
 \par\vspace{1mm}
-\source{Google Project Zero policy; ISO/IEC 29147:2018; CERT/CC vulnerability handling policy.}
+\source{Google Project Zero, \emph{Vulnerability Disclosure Policy} (Full~90, 2026); ISO/IEC 29147:2018; CERT/CC vulnerability handling policy.}
 \end{frame}
 
 \begin{frame}{Where to Publish}
@@ -257,8 +255,8 @@ A paper that promises 12 lines of ``future work'' usually delivers zero. Pick on
   \foreach \s/\e in {q/lit, lit/des, des/art, art/cvd, cvd/pub}{\draw[flow] (\s) -- (\e);}
   % dual-use checkpoint gate gates entry to disclosure
   \node[isbox, fill=isNet!12, draw=isNet, dashed, font=\scriptsize\bfseries, align=center,
-        above=6mm of cvd] (gate) {Dual-use\\checkpoint};
-  \draw[flow, isNet] (gate.south) -- (cvd.north);
+        above=6mm of $(art.north)!0.5!(cvd.north)$] (gate) {Dual-use\\checkpoint};
+  \draw[flow, isNet] (gate.south) -- ($(art.east)!0.5!(cvd.west)$);
 \end{tikzpicture}
 \par\vspace{2mm}
 \begin{notebox}{The dual-use gate sits between artefact and disclosure}
@@ -311,7 +309,7 @@ S4 (Digital Bond) & Practitioner OT conference, not peer-reviewed & No formal AE
 \begin{itemize}\setlength{\itemsep}{2pt}
   \item Pick a method that matches the question (case, measurement, experiment, design science).
   \item Build reproducible artefacts -- code, data, container, README.
-  \item Coordinate disclosure on ICS-realistic timelines (180/60 typical).
+  \item Coordinate disclosure on ICS-realistic timelines (longer than IT~defaults).
   \item Publish where ICS-aware reviewers read; structure talks for a hostile audience.
   \item Avoid the well-known pitfalls -- CVE-count, single-vendor generalisations, no ground truth.
 \end{itemize}

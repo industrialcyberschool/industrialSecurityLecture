@@ -36,8 +36,8 @@
   }
   \node[firewall, anchor=west, minimum height=6mm, minimum width=10mm, font=\scriptsize] (fw1) at ($(L3.north east)+(6mm,0)$) {FW};
   \node[firewall, anchor=west, minimum height=6mm, minimum width=10mm, font=\scriptsize] (fw2) at ($(L4.north east)+(6mm,0)$) {FW};
-  \draw[isAttack, thick] (L3.north east) -- (fw1.west);
-  \draw[isAttack, thick] (L4.north east) -- (fw2.west);
+  \draw[isNet, thick] (L3.north east) -- (fw1.west);
+  \draw[isNet, thick] (L4.north east) -- (fw2.west);
 \end{tikzpicture}
 \par\vspace{2mm}
 \source{T.J.\ Williams (ed.), \emph{The Purdue Enterprise Reference Architecture}, Purdue Univ., 1989 (revised in \emph{Computers in Industry} 24, 1994) \textbar{} ISA-95 / IEC 62264.}
@@ -83,7 +83,7 @@
   % ring
   \begin{scope}[shift={(3.75,0)}]
     \foreach \a/\i in {0/A,72/B,144/C,216/D,288/E}{
-      \node[tp] (r\i) at (\a:1.2) {PLC};
+      \node[tp] (r\i) at (\a:1.4) {PLC};
     }
     \draw[netline] (rA)--(rB)--(rC)--(rD)--(rE)--(rA);
     \node[font=\small, anchor=north] at (0,-1.75) {Ring (HSR/MRP)};
@@ -133,8 +133,8 @@ Topology choice in OT is driven by \textbf{determinism} and \textbf{availability
   \node[plc, fill=isSafety!15, draw=isSafety] (s2) at (7.0,-2.25) {SIS 2};
   \draw[conduit] (h2.east) to[bend left=22] node[pos=0.5, above, yshift=1mm, font=\scriptsize, inner sep=1pt, fill=white] {OPC UA} (p1.west);
   \draw[conduit, rounded corners=3mm] (h1.north) -- ++(0,1.75) -| (p2.north);
-  \draw[conduit] (p1.south) -- node[pos=0.72, sloped, above, yshift=1mm, font=\scriptsize, inner sep=1pt] {dry contact} (s1.north);
-  \draw[conduit] (p2.south) -- node[pos=0.72, sloped, above, yshift=1mm, font=\scriptsize, inner sep=1pt] {dry contact} (s2.north);
+  \draw[conduit] (p1.south) -- node[pos=0.72, sloped, above, yshift=2mm, font=\scriptsize, inner sep=1pt] {dry contact} (s1.north);
+  \draw[conduit] (p2.south) -- node[pos=0.72, sloped, above, yshift=2mm, font=\scriptsize, inner sep=1pt] {dry contact} (s2.north);
 \end{tikzpicture}
 \par\vspace{0.5mm}
 {\scriptsize Zones group assets with similar security needs; conduits are the controlled channels between them.\\\textbf{SL-T 1--4}: from casual misuse up to a sophisticated, well-resourced attacker.\par}
@@ -410,27 +410,27 @@ All three encrypt the payload; none stop an SDR-driven jammer on the same band. 
 \centering
 \begin{tikzpicture}[node distance=4mm, scale=0.88, transform shape, font=\scriptsize]
   \begin{scope}[shift={(0,0)}]
-    \node[font=\scriptsize\bfseries] at (0,1.65) {MRP};
-    \node[switch, minimum width=8mm, minimum height=5mm, font=\scriptsize] (m1) at (90:1.1) {M};
-    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (m2) at (162:1.1) {A};
-    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (m3) at (234:1.1) {B};
-    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (m4) at (306:1.1) {C};
-    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (m5) at (18:1.1) {D};
+    \node[font=\scriptsize\bfseries] at (0,1.85) {MRP};
+    \node[switch, minimum width=8mm, minimum height=5mm, font=\scriptsize] (m1) at (90:1.3) {M};
+    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (m2) at (162:1.3) {A};
+    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (m3) at (234:1.3) {B};
+    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (m4) at (306:1.3) {C};
+    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (m5) at (18:1.3) {D};
     \draw[netline] (m1)--(m2)--(m3)--(m4)--(m5)--(m1);
     \node[font=\scriptsize, anchor=north, align=center] at (0,-1.6) {1 mgr blocks 1 port\\recover $\le$200\,ms};
   \end{scope}
   \begin{scope}[shift={(4.5,0)}]
-    \node[font=\scriptsize\bfseries] at (0,1.65) {HSR};
-    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (h1) at (90:1.1) {A};
-    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (h2) at (162:1.1) {B};
-    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (h3) at (234:1.1) {C};
-    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (h4) at (306:1.1) {D};
-    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (h5) at (18:1.1) {E};
+    \node[font=\scriptsize\bfseries] at (0,1.85) {HSR};
+    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (h1) at (90:1.3) {A};
+    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (h2) at (162:1.3) {B};
+    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (h3) at (234:1.3) {C};
+    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (h4) at (306:1.3) {D};
+    \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (h5) at (18:1.3) {E};
     \draw[netline] (h1)--(h2)--(h3)--(h4)--(h5)--(h1);
     \node[font=\scriptsize, anchor=north, align=center] at (0,-1.6) {send both ways\\zero-loss};
   \end{scope}
   \begin{scope}[shift={(9,0)}]
-    \node[font=\scriptsize\bfseries] at (0,1.65) {PRP};
+    \node[font=\scriptsize\bfseries] at (0,1.85) {PRP};
     \node[plc, minimum width=8mm, minimum height=5mm, font=\scriptsize] (pa) at (0,1.2) {Src};
     \node[switch, minimum width=6mm, minimum height=4mm, font=\scriptsize] (lan1) at (-0.9,0) {L1};
     \node[switch, minimum width=6mm, minimum height=4mm, font=\scriptsize] (lan2) at (0.9,0) {L2};

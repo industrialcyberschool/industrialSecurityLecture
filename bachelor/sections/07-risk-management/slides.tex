@@ -112,7 +112,7 @@ Likelihood depends on adversary capability \emph{and} exploit difficulty.
   \node[isbox, fill=isOT!12, draw=isOT, minimum width=22mm, font=\small, right=of g2] (g3) {Less};
   \node[isbox, fill=isOT!12, draw=isOT, minimum width=22mm, font=\small, right=of g3] (g4) {Reverse};
   \node[isbox, fill=isOT!12, draw=isOT, minimum width=22mm, font=\small, right=of g4] (g5) {As well as};
-  \node[isbox, fill=isAttack!15, draw=isAttack, text width=106mm, inner xsep=2mm, below=12mm of g3, align=left, font=\small]
+  \node[isbox, fill=isPLC!15, draw=isPLC, text width=106mm, inner xsep=2mm, below=12mm of g3, align=left, font=\small]
     (q)
     {For each node, ask:\\
      \quad ``What if an \textbf{attacker} caused the deviation \emph{[guide word] [parameter]}?''};
@@ -292,7 +292,7 @@ Insurance is a backstop. Premiums rise sharply if your baseline is weak, and ``a
 {\scriptsize\textcolor{slideMuted}{Ratings read off the 5$\times$5 matrix: likelihood step + consequence step $\geq$ 5 is \textbf{H}, 3--4 is \textbf{M}.}\par}
 \source{Entries illustrative \textbar{} ISO 31000:2018 \textbar{} IEC 62443-3-2:2020 (ZCR 5).}
 \note{
-  A risk register is a living document, not a tickbox --- every row carries an owner, a control set, a residual rating, and a review date. Read one entry aloud: \emph{SIS reprogrammed by attacker} --- unlikely, but catastrophic, hence still high; mitigations are key-switch and signed downloads, both per IEC~62443-3-3. Stress that this register is the artefact regulators (NIS2, NIST~800-82~R3) actually ask to see during an inspection. Without it you cannot demonstrate that risks were considered and consciously treated. Ask the class: ``what would you add to this list for a water utility?'' --- expect chlorine dosing, SCADA poll-rate, and remote-pumping-station physical security.
+  A risk register is a living document, not a tickbox --- every row carries an owner, a control set, a residual rating, and a review date. Read one entry aloud: \emph{SIS reprogrammed by attacker} --- unlikely, but catastrophic, hence still high; mitigations are key-switch and signed downloads, both per IEC~62443-3-3. Stress that this register is the artefact regulators and auditors (NIS2; NIST~800-82~R3 guidance) actually ask to see during an inspection. Without it you cannot demonstrate that risks were considered and consciously treated. Ask the class: ``what would you add to this list for a water utility?'' --- expect chlorine dosing, SCADA poll-rate, and remote-pumping-station physical security.
 }
 \end{frame}
 
@@ -306,7 +306,7 @@ Insurance is a backstop. Premiums rise sharply if your baseline is weak, and ``a
     {\textbf{62443-2-1:2024} \ Security program for the asset owner --- policies, roles, IR};
   \node[isbox, fill=isAccent!15, draw=isAccent, text width=128mm, inner xsep=2.5mm, font=\small, align=left, below=of b] (c)
     {\textbf{62443-3-3:2013} \ System SRs grouped by SL-T 1--4 (the target you assign per zone)};
-  \node[isbox, fill=isAttack!15, draw=isAttack, text width=128mm, inner xsep=2.5mm, font=\small, align=left, below=of c] (d)
+  \node[isbox, fill=isIT!15, draw=isIT, text width=128mm, inner xsep=2.5mm, font=\small, align=left, below=of c] (d)
     {\textbf{62443-4-2:2019} \ Component capability levels SL-C 1--4 (what a vendor can prove)};
 \end{tikzpicture}
 \par\vspace{2mm}
@@ -350,7 +350,7 @@ SIS interlock & SIL-2 trip & 10\textsuperscript{\textminus2} & independent & 10\
 \bottomrule
 \end{tabular}}
 \par\vspace{1.5mm}
-\source{ISA-TR84.00.09-2024 Part~1 (Cybersecurity Related to the Safety Lifecycle) \textbar{} AWWA J100-10 (R13), \emph{Risk and Resilience Management of Water and Wastewater Systems}.}
+\source{ISA-TR84.00.09-2024 Part~1 (Cybersecurity Related to the Safety Lifecycle) \textbar{} AWWA J100-10 (R13), \emph{Risk and Resilience Management of Water and Wastewater~Systems}.}
 \note{
   Walk end-to-end: municipal water plant. PLC ratios sodium hypochlorite to flow; residual analyser closes the loop; SIS trips on high-Cl. Three cyber initiating events: spoofed Modbus reading (PLC thinks Cl is low, ramps dosing); unauthorised setpoint write at HMI; SIS interlock bypass (TRITON-style). LOPA: BPCS and alarm both run on same Schneider HMI/SCADA stack, so a cyber compromise collapses both layers to one common-cause failure --- zero risk-reduction credit. Only the independent SIL-2 SIS still contributes its 10\textsuperscript{\textminus2}. Punchline: cyber turns independent layers into one layer. Oldsmar (FL, 2021) lye-dosing intrusion is the real-world cousin.
 }
@@ -405,7 +405,7 @@ FAIR monetises everything --- but \textbf{a fatality is not a dollar figure}. Fo
 \end{tabular}
 \par\vspace{2mm}
 \begin{tipbox}{Minimum viable register}
-Six columns, one owner, one review date. Anything more elaborate becomes shelfware --- regulators (NIS2, NIST 800-82 R3) ask to see \emph{this}, not a 40-column spreadsheet.
+Six columns, one owner, one review date. Anything more elaborate becomes shelfware --- regulators and auditors (NIS2; NIST 800-82 R3 guidance) ask to see \emph{this}, not a 40-column spreadsheet.
 \end{tipbox}
 \source{ISO 31000:2018 \,\textbar{}\, NIST SP 800-82 Rev.\,3 (2023) \,\textbar{}\, IEC 62443-3-2:2020 (ZCR 5).}
 \note{

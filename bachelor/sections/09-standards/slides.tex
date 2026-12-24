@@ -110,7 +110,7 @@ Each zone gets a target SL (\textbf{SL-T}) chosen by \emph{consequence} and the 
 \begin{frame}{Building an OT Security Programme}
 \vspace{-2mm}
 \centering
-\begin{tikzpicture}[node distance=0.8mm]
+\begin{tikzpicture}[node distance=1.4mm, every node/.append style={text height=1.6ex, text depth=0.4ex}]
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, minimum height=5mm, font=\footnotesize] (a) {1. Governance -- charter, RACI, executive sponsor};
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, minimum height=5mm, font=\footnotesize, below=of a] (b) {2. Asset inventory -- ground truth};
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, minimum height=5mm, font=\footnotesize, below=of b] (c) {3. Risk assessment -- IEC 62443-3-2};
@@ -223,12 +223,12 @@ ENISA guidance is non-binding but shapes how national CERTs read NIS2 duties.
     2/Defined/isPLC,
     3/{Quantitatively\\managed}/isAccent,
     4/Optimising/isNet}{
-    \node[isbox, fill=\col!15, draw=\col, font=\footnotesize, minimum width=23mm, minimum height=14mm, align=center]
+    \node[isbox, fill=\col!15, draw=\col, font=\footnotesize, minimum width=23mm, minimum height=22mm, align=center]
       at (\i,0) {\name};
   }
 \end{tikzpicture}
-\par\vspace{2mm}
-{\footnotesize Levels shown follow the CMMI pattern. Common OT references: \textbf{C2M2} (DOE, MIL0--MIL3), \textbf{CMMC} (US DoD), and the maturity model added in IEC 62443-2-1:2024.}
+\par\vspace{5mm}
+\begin{minipage}{0.95\linewidth}\centering{\footnotesize Levels shown follow the CMMI pattern. Common OT references: \textbf{C2M2} (DOE, MIL0--MIL3), \textbf{CMMC} (US~DoD), and the maturity model added in IEC 62443-2-1:2024.}\end{minipage}\par
 \source{US DOE, \emph{Cybersecurity Capability Maturity Model (C2M2)} v2.1, 2022 \textbar{} US DoD, \emph{CMMC} (32 CFR Part 170), 2024 \textbar{} IEC 62443-2-1:2024.}
 \note{
   Maturity models answer a different question than control frameworks: not \emph{do you do X?} but \emph{how reliably and repeatably do you do X?}. C2M2 (the US Department of Energy's Cybersecurity Capability Maturity Model) is the most-used one in critical-infrastructure self-assessments --- it is free, self-administered, and produces a defensible heatmap. CMMC is the US Department of Defense version with mandatory third-party certification for contractors. The five boxes are the classic CMMI ladder; C2M2 itself uses maturity indicator levels MIL0--MIL3. Most plants land at Managed or Defined; reaching Quantitatively Managed requires real telemetry on security KPIs that very few OT teams have. The honest message to engineering teams: aim for level 2 with evidence rather than level 3 with hand-waving --- auditors and incident responders will both appreciate the difference.
@@ -311,7 +311,7 @@ The first audit is hardest. Treat it as a baseline scan -- gaps you find are not
     1/{10\textsuperscript{\textminus2}--10\textsuperscript{\textminus1}}/{Minor injury}/isOT,
     2/{10\textsuperscript{\textminus3}--10\textsuperscript{\textminus2}}/{Serious injury}/isPLC,
     3/{10\textsuperscript{\textminus4}--10\textsuperscript{\textminus3}}/{Single fatality}/isAccent,
-    4/{10\textsuperscript{\textminus5}--10\textsuperscript{\textminus4}}/{Multiple fatalities}/isAttack}{
+    4/{10\textsuperscript{\textminus5}--10\textsuperscript{\textminus4}}/{Multiple fatalities}/isSafety}{
     \pgfmathsetmacro{\w}{1.6 + (\sl-1)*0.7}
     \draw[fill=\col!15, draw=\col, thick] (0, -\sl) rectangle (\w, -\sl+0.7);
     \node[font=\footnotesize\bfseries, anchor=center] at (\w/2, -\sl+0.35) {SIL\,\sl};
@@ -339,7 +339,7 @@ The first audit is hardest. Treat it as a baseline scan -- gaps you find are not
     {\textbf{ISO/IEC 27002}\\\footnotesize Control catalogue};
   \node[isbox, fill=isAccent!15, draw=isAccent, text width=106mm, inner xsep=3mm, minimum height=11mm, align=center, font=\small, anchor=north] (c)
     at ($(a.south)!0.5!(b.south)+(0,-2.5mm)$)
-    {\textbf{ISO/IEC 27019:2017} \ --- adds energy-utility controls\\\footnotesize generation, transmission, distribution, gas, district heating};
+    {\textbf{ISO/IEC 27019:2024} \ --- adds energy-utility controls\\\footnotesize generation, transmission, distribution, gas, district heating};
   \node[isbox, fill=isNet!15, draw=isNet, text width=106mm, inner xsep=3mm, minimum height=8mm, align=center, font=\footnotesize, below=of c] (d)
     {Complementary to IEC 62443 --- 27019 governs the \emph{management system}, 62443 the \emph{engineering controls}};
 \end{tikzpicture}
@@ -347,7 +347,7 @@ The first audit is hardest. Treat it as a baseline scan -- gaps you find are not
 \begin{notebox}{When you meet it}
 Grid operators (TSOs, DSOs) use 27019 because it addresses energy process control. In Germany the Bundesnetzagentur's IT-Sicherheitskatalog (set with the BSI) \emph{requires} a certified ISMS built on ISO/IEC 27001 / 27019.
 \end{notebox}
-\source{ISO/IEC 27019:2017 \textbar{} BNetzA, \emph{IT-Sicherheitskatalog gem.\ \S\,11 Abs.\,1a EnWG}, 2015.}
+\source{ISO/IEC 27019:2024 \textbar{} BNetzA, \emph{IT-Sicherheitskatalog gem.\ \S\,11 Abs.\,1a EnWG}, 2015.}
 \note{
   27001 is the ISO ISMS every IT shop knows; 27019 is its energy-utility extension --- additional controls for process control systems, telecontrol, RTUs, unique availability constraints of a power grid. Does not replace 62443; different layer. 27019 is management-system flavoured (policies, roles, audit evidence) certifiable under ISO 17021; 62443 is engineering flavoured (zones, conduits, SL-T, FRs per device). Where students meet 27019: every German TSO (50Hertz, Amprion, TenneT, TransnetBW) and most DSOs are \emph{legally required} to hold an ISMS certificate under the IT-Sicherheitskatalog that the Bundesnetzagentur issued in Aug 2015 under \S\,11 Abs.\,1a EnWG, in agreement with the BSI; the catalogue is built on ISO/IEC 27001, 27002 and 27019. Since the NIS2 transposition (Dec 2025) the legal basis is \S\,5c EnWG, and the old catalogues stay in force until new ones are issued.
 }
@@ -392,7 +392,7 @@ Both demand documented risk management, incident reporting, supply-chain duties 
     {\textbf{Security updates} --- free, for expected product lifetime (default 5\,years from placing on market)};
   \node[isbox, fill=isNet!15, draw=isNet, text width=130mm, inner xsep=2mm, inner ysep=1.4mm, minimum height=0pt, font=\scriptsize, align=left, below=of c] (d)
     {\textbf{Secure-by-default} --- no default passwords; attack-surface minimisation; integrity protection};
-  \node[isbox, fill=isAttack!15, draw=isAttack, text width=130mm, inner xsep=2mm, inner ysep=1.4mm, minimum height=0pt, font=\scriptsize, align=left, below=of d] (e)
+  \node[isbox, fill=isMute!15, draw=isMute, text width=130mm, inner xsep=2mm, inner ysep=1.4mm, minimum height=0pt, font=\scriptsize, align=left, below=of d] (e)
     {\textbf{CE marking} --- now legally includes cybersecurity; market surveillance can pull non-compliant products};
 \end{tikzpicture}
 \par\vspace{2mm}
@@ -432,7 +432,7 @@ Reporting duties (Art.\,14) apply since \textbf{11 September 2026} to every prod
   \item ENISA. \emph{Protecting Industrial Control Systems: Recommendations for Europe and Member States}, Dec 2011.
   \item NERC. \emph{CIP Reliability Standards}, CIP-002 through CIP-015.
   \item US TSA. \emph{Pipeline / Rail Security Directives}, 2021 onwards.
-  \item US CISA. \emph{CIRCIA -- Cyber Incident Reporting for Critical Infrastructure Act}, in rule-making.
+  \item US CISA. \emph{CIRCIA -- Cyber Incident Reporting for Critical Infrastructure Act}, NPRM Apr 2024; final rule pending.
   \item DOE. \emph{Cybersecurity Capability Maturity Model (C2M2)}, current.
 }
 

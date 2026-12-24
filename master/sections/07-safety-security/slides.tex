@@ -25,7 +25,7 @@
 \centering
 \begin{tikzpicture}[node distance=8mm]
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=44mm, minimum height=17mm, align=center, font=\small] (sa) {\textbf{Safety}\\[0.5mm]{\footnotesize random + systematic faults}};
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=44mm, minimum height=17mm, align=center, font=\small, right=of sa] (se) {\textbf{Security}\\[0.5mm]{\footnotesize intentional adversary}};
+  \node[isbox, fill=isNet!15, draw=isNet, minimum width=44mm, minimum height=17mm, align=center, font=\small, right=of sa] (se) {\textbf{Security}\\[0.5mm]{\footnotesize intentional adversary}};
   \draw[<->, very thick, isMute] (sa) -- (se);
 \end{tikzpicture}
 \vspace{2mm}
@@ -81,7 +81,7 @@ Process safety engineer + control engineer + cyber-security architect + (when SI
 \hline
 More & Flow & HMI compromise raises setpoint & High-flow alarm; SIS~@~1.3\texttimes{} & No write allow-list \\
 No   & Cool & Attacker stops fan PLC (S7comm) & Operator alarm; thermal SIS trip & No CPU mode-change alert \\
-Less & Press. & Attacker disables relief-valve solenoid & Mechanical relief, second SIS & No PLC code integrity check \\
+More & Press. & Attacker disables relief-valve solenoid & Mechanical relief, second SIS & No PLC code integrity check \\
 \hline
 \end{tabular}
 \par\vspace{1.5mm}
@@ -133,7 +133,7 @@ The attackers reached the Triconex SIS via TriStation. A bug tripped the plant o
   \item How would the operator know an SIS trip was inhibited?
 \end{itemize}
 \begin{warnbox}
-Any answer that ends with ``vendor tool tells us'' is not a control. Vendor tools can be spoofed.
+Any answer that ends with ``vendor tool tells us'' is not a control. Vendor tools can be~spoofed.
 \end{warnbox}
 \par\vspace{1mm}
 \source{ISA-TR84.00.09-2024 Part\,1 (cyber risk assessment in the safety lifecycle) \textbar{} MITRE ATT\&CK for ICS, Impact tactic (TA0105).}
