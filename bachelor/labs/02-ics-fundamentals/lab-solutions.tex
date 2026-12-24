@@ -16,280 +16,320 @@
 \labheader
 
 \begin{goalbox}
-Lecturer / TA reference for Lab 02: expected output per step, derived
-from the lab stack sources (\texttt{conveyor.st}, the Python helpers,
-the bootstrap script and the student image), answers to the
-Step~1 questions, the deliverable paragraph, recurring mistakes, and
-a grading rubric. Timing figures
-depend on the host and are described by shape, not by value.
+Lecturer / TA reference for Lab 02: expected output per step, measured
+on the course lab (CybICS v1.2.8; register map in
+\texttt{bachelor/labs/\_stack/PLANT.md}), answers to the Step~1
+questions, the deliverable paragraph, recurring mistakes, and a grading
+rubric. Pressures change every second and timing figures depend on the
+computer; they are described by shape, with one measured run as
+reference.
 \end{goalbox}
 
 \solsection{Pre-flight}
 
-\begin{solutionbox}{Step 0 -- Stack up, PLC reachable}
-\texttt{openplc-init} waits for the OpenPLC health check, then runs
-\texttt{bootstrap-openplc.sh}: log in as
-\texttt{openplc}\,/\,\texttt{openplc}, upload \texttt{conveyor.st},
-compile, start the PLC. Its last log line on success is
-\begin{lstlisting}
-  OpenPLC is running 'conveyor'. Modbus on 127.0.0.1:502 is open.
-\end{lstlisting}
-\texttt{getent hosts openplc} prints \texttt{172.28.0.10 openplc};
-\texttt{nc -zv} (netcat-openbsd in the student image) prints
-\texttt{Connection to 172.28.0.10 502 port [tcp/*] succeeded!} as in
-the sheet. On an older image without \texttt{nc}, accept
-\texttt{nmap -Pn -p 502 172.28.0.10} as equivalent evidence.
+\begin{solutionbox}{Step 0 -- Lab up, PLC reachable}
+\texttt{./lab up} waits for all services to report healthy, runs the
+containment check and prints the web addresses; \texttt{./lab check}
+prints the same check on its own. In the attacker terminal,
+\texttt{getent hosts openplc} prints
+\texttt{172.18.0.3 \ openplc \ openplc} (the service name and its
+alias), and \texttt{nc -zv} (OpenBSD netcat) prints
+\texttt{Connection to 172.18.0.3 502 port [tcp/*] succeeded!} as in the
+sheet. Accept \texttt{nmap -Pn -p 502 172.18.0.3} as equivalent
+evidence.
 \end{solutionbox}
 
 \needspace{6\baselineskip}
-\begin{solutionbox}{Step 0b -- Student shell}
-The container runs as root in \texttt{/labs} (the image sets
-\texttt{WORKDIR /labs}). The compose file sets no \texttt{hostname},
-so Docker uses the short container ID: the prompt looks like
-\texttt{root@3f2a9c\ldots:/labs\#}, as the sheet says.
+\begin{solutionbox}{Step 0b -- Attacker terminal}
+The attacker container's hostname is \texttt{attack-machine} and its
+login shell starts in \texttt{/labs}, so the prompt is
+\texttt{root@attack-machine:/labs\#} in both the browser terminal and
+\texttt{./lab shell}. It shows a short banner (the address table of the
+plant) when it opens.
 \end{solutionbox}
 
 \solsection{Part A -- The program}
 
-\begin{solutionbox}{Step 1 -- Answers to Q1--Q3}
-\textbf{Q1.} \texttt{BOOL} maps to a Python \texttt{bool} (one bit of
-state). \texttt{\%IX} and \texttt{\%QX} are fixed I/O addresses, like
-GPIO pins or memory-mapped I/O: \texttt{\%IX} is an input image the
-program reads, \texttt{\%QX} an output image it writes. In OpenPLC they
-appear on Modbus as discrete inputs and coils (bit~0.0 is address~0,
-0.1 is address~1, and so on).
+\begin{solutionbox}{Step 1 -- Answers to Q1--Q4}
+\textbf{Q1.} \texttt{BOOL} is a Python \texttt{bool} (one bit),
+\texttt{UINT} an unsigned 16-bit integer (0--65535; the plant uses
+0--255). Read from the plant: \texttt{gst}, \texttt{hpt},
+\texttt{systemSen}, \texttt{boSen} (written into \texttt{\%MW} by the
+process simulation). Driven: the four \texttt{\%QX} coils
+\texttt{heartbeat}, \texttt{compressor}, \texttt{systemValve},
+\texttt{gstSig}. From the operator: \texttt{stop} and \texttt{manual}
+(set by the HMI buttons). \texttt{gstState} and
+\texttt{compressorState} are internal state, and
+\texttt{countHeartbeat} is an unlocated internal counter. Strong
+answers notice that CybICS uses no \texttt{\%IX} inputs at all: the
+measurements arrive as register writes over the network, the way a
+remote-I/O module or gateway delivers them.
 
 \smallskip
-\textbf{Q2.} Truth trace for \texttt{Motor := (Start OR Motor) AND Stop
-AND Guard1 AND Guard2}, starting from \texttt{Motor = 0}:
+\textbf{Q2.} Trace of \texttt{gstState}, one scan per value:
 
 \smallskip
 \begin{center}\footnotesize
-\begin{tabular}{@{}L{3.6cm}L{2.0cm}L{8.6cm}@{}}
+\begin{tabular}{@{}L{2.2cm}L{2.6cm}L{2.2cm}L{7.0cm}@{}}
 \toprule
-\textbf{(Start, Stop, G1, G2)} & \textbf{Motor} & \textbf{Why} \\
+\textbf{\texttt{gst}} & \textbf{latch before} & \textbf{latch after} & \textbf{Why} \\
 \midrule
-(0,1,1,1), initial         & 0 & Neither \texttt{Start} nor the latch is set. \\
-(1,1,1,1)                  & 1 & \texttt{Start} sets the motor. \\
-(0,1,1,1), just after      & 1 & Seal-in: \texttt{Motor} keeps itself on. \\
-(1,0,1,1)                  & 0 & \texttt{Stop} pressed (reads 0) breaks the chain, even with \texttt{Start} held. \\
+120 & 0 & 0 & Not below 60; the latch is not set. \\
+55  & 0 & 1 & Below 60: refill starts. \\
+150 & 1 & 1 & Latch holds while below 240 (hysteresis). \\
+245 & 1 & 0 & 240 reached: refill stops. \\
+150 & 0 & 0 & Same value as row 3, other result: the state matters. \\
+55  & 0 & 1 & Below 60 again. \\
 \bottomrule
 \end{tabular}
 \end{center}
+The refill (\texttt{gstSig}) is on in the rows with latch 1. Rows 3
+and~5 are the key observation: the output depends on the history, not
+only on the current input.
 
-\textbf{Q3.} There is no explicit loop in the program. The
+\smallskip
+\textbf{Q3.} The code stops at 240 (\texttt{gst < 240}); the comment
+says 254. The PLC runs the code, so the plant follows 240. Comments are
+not checked by anyone -- a point worth making for code review of PLC
+programs.
+
+\smallskip
+\textbf{Q4.} There is no explicit loop in the program. The
 \texttt{CONFIGURATION} block binds program instance \texttt{Inst0} to
-\texttt{TASK MainTask(INTERVAL := T\#20ms, PRIORITY := 0)}: the runtime
-calls \texttt{main} every 20\,ms, like
-\texttt{setInterval(main, 20)} or a fixed-rate event-loop tick. The
-listing in the sheet omits that block; it is in
-\texttt{\_stack/scripts/ladder/conveyor.st}.
+\texttt{TASK TaskMain(INTERVAL := T\#50ms, PRIORITY := 0)}: the runtime
+calls the program every 50\,ms, like \texttt{setInterval(main, 50)} or
+a fixed-rate event-loop tick.
 \end{solutionbox}
 
 \needspace{8\baselineskip}
-\begin{solutionbox}{Step 2 -- HMI behaviour}
+\begin{solutionbox}{Step 2 -- The PLC's own view}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item Idle: \texttt{Start}, \texttt{Motor}, \texttt{Lamp} read
-        \texttt{FALSE}; \texttt{Stop}, \texttt{Guard1}, \texttt{Guard2}
-        read \texttt{TRUE} (initial values in \texttt{conveyor.st}).
-  \item Force does nothing in this OpenPLC build: the point page's
-        form posts to \texttt{/monitoring}, which ignores it. Inputs
-        are read-only over Modbus, so nothing in the lab can press
-        \texttt{Start} or \texttt{Stop}.
-  \item Expected prediction: after one write of \texttt{Motor = TRUE},
-        \texttt{Motor} stays \texttt{TRUE} (the \texttt{OR Motor} term
-        is the seal-in latch, and \texttt{Stop} and both guards are
-        closed) and \texttt{Lamp} goes \texttt{TRUE} on the next 20\,ms
-        scan and stays there. Step~8 confirms it.
-  \item The page shows no cycle time. Students should separate the
-        Refresh Rate (browser polling, default 100\,ms) from the
-        20\,ms task interval.
+  \item Monitoring lists twelve rows: \texttt{systemSen},
+        \texttt{boSen}, \texttt{heartbeat}, \texttt{compressor},
+        \texttt{systemValve}, \texttt{gstSig}, \texttt{gst},
+        \texttt{hpt}, \texttt{stop}, \texttt{manual},
+        \texttt{compressorState}, \texttt{gstState} (the located
+        variables in declaration order). \texttt{countHeartbeat} has
+        no location and does not appear.
+  \item Expected prediction: in automatic mode the program assigns
+        \texttt{compressor} on every scan from its latch, so a written
+        value is overwritten within one scan (50\,ms); with the 500\,ms
+        refresh the page usually never shows the change. Step~4
+        confirms it from the wire. (In manual mode the program stops
+        assigning the outputs, and the write would stick.)
+  \item The page shows no scan time. Students should separate the
+        Refresh Rate (browser polling, default 500\,ms) from the
+        50\,ms task interval.
 \end{itemize}
-The password change is part of the step; the new password should appear
-in the notes (not in a screenshot that is handed around).
 \end{solutionbox}
 
 \solsection{Part B -- The wire}
 
-\begin{solutionbox}{Step 3 -- Holding registers}
-\begin{lstlisting}
-Registers 0..9: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-\end{lstlisting}
-\texttt{conveyor.st} declares no word-sized variables, so nothing ever
-writes these registers. OpenPLC backs unused holding registers with an
-internal buffer, so they read zero unless a client wrote them earlier
-(Lab~05 Step~4.2 writes registers 0 and~1). Non-zero values therefore
-point to an earlier session, not to an error.
+\begin{solutionbox}{Step 3 -- \texttt{modbus\_read.py}}
+One line per second, e.g.
+\texttt{GST 76 bar | HPT 88 bar | stop 0 | manual 0 | operational 1 |
+blowout 0 || compressor 0 | valve 1 | refill 1 | heartbeat 0}.
+In automatic mode HPT moves between about 50 and 90, GST between
+about 50 and 240; \texttt{stop} and \texttt{manual} are 0,
+\texttt{blowout} 0. The heartbeat alternates between consecutive
+lines more or less at random, because one line per second samples a
+2-second blink.
 \end{solutionbox}
 
 \needspace{10\baselineskip}
-\begin{solutionbox}{Step 4 -- Three read function codes}
-Idle output, consistent with the initial values in \texttt{conveyor.st}:
+\begin{solutionbox}{Step 4 -- Four read function codes and one write}
+Measured output (values vary):
 \begin{lstlisting}
-coils 0..7 (%QX) : [False, False, False, False, False, False, False, False]
-inputs 0..7 (%IX): [False, True, True, True, False, False, False, False]
-holding 0..9     : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+coils 0-7      : [0, 1, 1, 1, 0, 0, 0, 0]
+inputs 0-7     : [0, 0, 0, 0, 0, 0, 0, 0]
+in-regs 0-3    : [0, 0, 0, 0]
+holding 1124-34: [138, 0, 62, 0, 0, 0, 0, 0, 1, 0, 0]
+compressor 0 -> wrote 1 -> read 1
+after 100 ms: 0
 \end{lstlisting}
-\textbf{Check your understanding.} Discrete inputs 1, 2, 3 are
-\texttt{Stop} (\texttt{\%IX0.1}), \texttt{Guard1} (\texttt{\%IX0.2})
-and \texttt{Guard2} (\texttt{\%IX0.3}). They are declared
-\texttt{:= TRUE} because they are normally closed: an intact circuit
-reads \texttt{TRUE}, a pressed button or a cut wire reads
-\texttt{FALSE}, and the motor stops. That is fail-safe by design.
-
-After latching the motor from the wire in Step~8, re-running the
-snippet shows
-\texttt{coils[0] = True} \emph{and} \texttt{coils[1] = True}
-(\texttt{Lamp := Motor}). Students who mention only coil~0 are not
-wrong, but the lamp bit is a good follow-up question.
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item Coils 0--3: \texttt{heartbeat}, \texttt{compressor},
+        \texttt{systemValve}, \texttt{gstSig}; coils 4--7 are unused.
+        Holding registers: 1124 \texttt{gst}, 1126 \texttt{hpt}, 1128
+        \texttt{stop}, 1130 \texttt{manual}, 1132 \texttt{systemSen},
+        1134 \texttt{boSen}. Discrete inputs and input registers are
+        zero because the program declares no \texttt{\%IX} or
+        \texttt{\%IW} variables; OpenPLC answers with its unused
+        buffers instead of an error.
+  \item Odd registers are zero because the program declares only even
+        \texttt{\%MW} words (100, 102, \ldots); \texttt{\%MW101} etc.\
+        exist but nobody uses them.
+  \item The FC5 write succeeds and reads back immediately, then the
+        next scan assigns \texttt{compressor} from the latch again, so
+        100\,ms (two scans) later it is back. If the first read
+        happened to fall after a scan, students may also see the old
+        value right away; both are correct. The direction of the flip
+        depends on the plant state; the result is always ``back to the
+        original''.
+\end{itemize}
 \end{solutionbox}
 
 \solsection{Part C -- The clock}
 
 \begin{solutionbox}{Step 5 -- Idle round-trip times}
-No exact values can be given; they depend on the host CPU, Docker
-networking and the OpenPLC build. Check the \emph{shape}:
-\begin{itemize}\setlength{\itemsep}{1pt}
-  \item 200 reads complete in well under a few seconds; min, mean,
-        p95 and max are all printed.
-  \item min, p95 and max rise in that order; the mean may sit above the p95
-        (see below).
-\end{itemize}
-Model interpretation: min is close to one container-to-container round
-trip plus request handling. The tail (p95, max) is where scan-cycle and
-scheduler effects show up: OpenPLC's Modbus server runs in its own
-thread and locks the I/O buffers that the scan also uses, so contention
-appears as a few outliers rather than as a strict 20\,ms ceiling. On a
-fast host min and p95 are well below 1\,ms and the max is one or two
-outliers in the tens of milliseconds; a mean above the p95 is normal
-then.
+No exact values can be given; they depend on the host CPU and Docker.
+Two measured runs on the reference laptop (16 cores, Linux):
+\texttt{min 0.05 mean 0.56 p95 0.59 max 75.41} and
+\texttt{min 0.03 mean 0.40 p95 0.06 max 73.34} (ms). Check the
+\emph{shape}: min and p95 far below one 50\,ms scan, one or two
+outliers in the tens of milliseconds, and a mean that the outliers pull
+up, sometimes above the p95. Model interpretation: OpenPLC answers from
+its memory image; its Modbus server thread and the scan thread share a
+lock, so contention shows up as a few outliers, not as a 50\,ms
+ceiling.
 \end{solutionbox}
 
 \needspace{8\baselineskip}
-\begin{solutionbox}{Step 6 -- Background poller}
-\texttt{modbus\_poll\_loop.py} reads ten holding registers at offset~0
-every 2\,s and prints only on error, so a healthy run is silent. In
-6\,s it sends about three requests. Expected terminal noise is only
-bash job control: a \texttt{[1] <pid>} line on start and a
-\texttt{Terminated} line after \texttt{kill \%1} (SIGTERM ends the
-script without running its \texttt{finally} block, which is harmless
-here).
-\end{solutionbox}
-
-\solsection{Part D -- Jitter under load}
-
-\begin{solutionbox}{Step 7 -- Under load}
-The noise loop issues back-to-back 125-register reads (several thousand
-per second on a laptop). The effect on the foreground measurement is
-host-dependent. On a multi-core host one noise client often leaves min,
-mean and p95 almost unchanged and moves only the max: OpenPLC serves
-each connection in its own thread and the container is not CPU-bound.
-Several parallel noise clients can push the max to seconds. Accept either result if the
-student reports it honestly and checked that the noise process was
-running; ``no visible change on my host'' with a sound explanation
-earns full credit.
+\begin{solutionbox}{Step 6 -- Heartbeat and baseline poller}
+\textbf{Scans per period:} \texttt{countHeartbeat} 1--19 gives
+\texttt{FALSE} (19 scans), 20--39 \texttt{TRUE} (20 scans); at 40 the
+\texttt{ELSE} branch resets the counter without assigning, so the
+coil stays \texttt{TRUE} for one more scan, and the increment makes the
+next count 1. Period: 19\,+\,21\,=\,40 scans. Measured: the coil is high
+for about 1.05\,s and low for about 0.95\,s, which confirms the 21/19
+split.
 
 \smallskip
-Model answer for (c): an aggressive poller competes with the
-controller's own work for CPU and for the I/O buffer lock; on a small
-PLC that can stretch the scan past the watchdog limit and stop the
-controller, so a monitoring tool turns into an availability incident.
+\textbf{Measurement:} five periods of 2.000\,\textpm\,0.003\,s, i.e.\
+\texttt{scan time = 50.0 ms}, equal to the \texttt{TASK} interval. The
+2\,ms polling gives the period to about \textpm\,3\,ms. Accept answers that
+derive 40 scans and a scan time near 50\,ms; answers that use 41 scans
+(missing the reset subtlety) get the step with a remark.
+
+\smallskip
+\textbf{Poller:} \texttt{modbus\_poll\_loop.py} reads HR 1124--1134
+(FC3) and coils 0--3 (FC1) every 2\,s and prints only on error, so a
+healthy run is silent apart from bash's job messages
+(\texttt{[1] <pid>} and later \texttt{Terminated}).
+\end{solutionbox}
+
+\solsection{Part D -- Load}
+
+\begin{solutionbox}{Step 7 -- Under load}
+One noise client sends about 6\,000 125-register reads per second
+(measured). Measured on the reference laptop with four noise clients:
+\texttt{min 0.05 mean 0.53 p95 1.64 max 61.58} (ms), heartbeat periods
+1.998--2.002\,s, \texttt{scan time = 50.0 ms}. The p95 grows (here
+from 0.06 to 1.6\,ms), the max does not, and the scan is untouched;
+with 16 clients the scan time was still 50.0\,ms. OpenPLC serves each
+connection in its own thread and the scan runs in a separate
+thread, so on a multi-core host the load does not reach the control
+task. Accept any honest result where the noise demonstrably ran
+(\texttt{jobs} during the measurement); ``no visible change on my
+host'' with this explanation earns full credit.
+
+\smallskip
+Model answer for (c): on a small embedded PLC, communication and
+control share one CPU and often one task scheduler. An aggressive
+poller can stretch the scan past the watchdog limit, and the controller
+stops or goes to its safe state -- a monitoring tool has become an
+availability incident.
 \end{solutionbox}
 
 \solsection{Part E -- The HMI}
 
 \begin{solutionbox}{Step 8 -- One register, two windows}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item The browser's Network tab shows \texttt{monitor-update}
-        requests every 100\,ms (the Refresh Rate field). OpenPLC's
-        monitoring code reads the PLC through its own Modbus client on
-        \texttt{127.0.0.1} every 0.5\,s, which supports the sheet's
-        claim that the HMI is just another Modbus poller.
-  \item \texttt{modbus\_inject.py} writes coil~0 (\texttt{\%QX0.0},
-        \texttt{Motor}) to \texttt{True}. With pymodbus 3.6.9 (pinned
-        in the student image) it prints
-\begin{lstlisting}
-Write result: WriteCoilResponse(0) => True
-\end{lstlisting}
-  \item Derived from the ladder: once \texttt{Motor} is written
-        \texttt{TRUE}, the next scan computes
-        \texttt{(Start OR TRUE) AND Stop AND Guard1 AND Guard2}, which
-        is \texttt{TRUE} while \texttt{Stop} and both guards are closed.
-        The seal-in \emph{keeps} the attacker's write, and \texttt{Lamp}
-        follows on the next scan.
+  \item Measured with a capture at the PLC: FUXA (172.18.0.4) keeps one
+        TCP connection open and sends, once a second, FC3 for 11
+        registers from 1124 and FC1 for 4 coils from 0 -- the same pair
+        as \texttt{modbus\_read.py}. The values table matches the
+        script within a second.
+  \item \texttt{modbus\_inject.py stop} prints
+        \texttt{FC 06 write HR 1128 := 1: accepted; read back 1}. The
+        HMI shows \texttt{Stopped} (red) and \texttt{Non operational};
+        \texttt{modbus\_read.py} shows \texttt{stop 1},
+        \texttt{operational 0} and compressor, valve and refill at 0.
+        HPT stays where it was (valve and compressor closed), GST too
+        (no refill).
+  \item \texttt{modbus\_inject.py run} writes 0; the outputs follow on
+        the next scans according to the latches.
+  \item Logged in as \texttt{operator}, the HMI shows
+        \texttt{STOP / SHUTDOWN} and \texttt{Manual / Automatic}. A
+        click on \texttt{STOP / SHUTDOWN} toggles the \texttt{stop}
+        register: the capture shows one FC6 write of register 1128,
+        value 1, from 172.18.0.4; a second click writes 0. The Zeek
+        sensor logs both the HMI's and the script's write as
+        \texttt{ModbusWatch::Unsolicited\_Write} in
+        \texttt{/labs/zeek-logs/notice.log}, differing only in the
+        source address.
 \end{itemize}
-The reset snippet writes coil~0 \texttt{False}; with \texttt{Start}
-released the latch stays open and \texttt{Lamp} drops one scan later.
+Students should leave the plant with \texttt{stop 0} and
+\texttt{manual 0}.
 \end{solutionbox}
 
 \solsection{Part F -- OPC UA preview}
 
-\begin{solutionbox}{Step 9 -- Browse output and comparison table}
-\texttt{opcua\_browse.py} lists the children of the \texttt{Objects}
-folder and prints each browse name as an asyncua \texttt{QualifiedName}
-dataclass, so the lines look like
-\begin{lstlisting}
-Connected to: opc.tcp://172.28.0.11:4840
- - QualifiedName(NamespaceIndex=0, Name='Server')
- - ...
-\end{lstlisting}
-\texttt{Server} in namespace~0 is always present (it is part of the
-standard address space). Which other nodes appear depends on the
-example program the \texttt{open62541/open62541:master} image runs, so
-the list cannot be fixed here; look for at least one entry with a
-non-zero namespace index.
+\begin{solutionbox}{Step 9 -- Endpoints, refused browse, comparison table}
+\texttt{opcua\_browse.py} prints the two endpoint lines from the sheet:
+security policy \texttt{None} with mode \texttt{None}, and
+\texttt{Basic256Sha256} with \texttt{SignAndEncrypt}; both offer the
+token types \texttt{Anonymous}, \texttt{Certificate} and
+\texttt{UserName}. The anonymous browse ends with
+\texttt{asyncua.ua.uaerrors.\_auto.BadUserAccessDenied: User does not
+have permission to perform the requested operation.} The OPC~UA
+login itself is the subject of a CybICS challenge; it is not part of
+this lab and must not be handed out.
 
-The comparison table in the sheet is already filled with model values;
-students should restate it and add one observation from their own
-output (for example ``the browse returned names, not offsets'').
+Good own observations: the server needs a login, Modbus does not; the
+endpoint list is itself information an attacker gets for free; the
+\texttt{None} endpoint means traffic \emph{can} run unencrypted even
+though the server supports encryption.
 \end{solutionbox}
 
 \solsection{Troubleshooting, stretch goal, deliverable}
 
 \begin{solutionbox}{Notes on the troubleshooting box and stretch goal}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item The \texttt{openplc} service has no named volume;
-        \texttt{down -v} helps only because it recreates the container
-        and so resets the web UI password.
-  \item \textbf{Stretch (S):} no fixed answer. A good submission
-        states the load (connections, request size), the first visible
-        symptom (cycle-time drift, dropped connections or a runtime
-        restart in \texttt{docker compose logs openplc}) and one
-        mitigation: rate limiting, an allow-list of Modbus clients,
-        or a separate management network.
+  \item \texttt{./lab reset} recreates the lab containers and volumes
+        (it keeps captures), so it also restores the OpenPLC password
+        and a stopped PLC program.
+  \item \textbf{Stretch (S):} no fixed answer. On the reference laptop
+        16 noise clients changed neither the scan time nor the HMI.
+        A good submission states the load (clients, request size), the
+        first visible symptom or ``none up to N clients'', and one
+        mitigation: rate limiting, an allow-list of Modbus clients, or
+        a separate management network. Check that the noise clients
+        were stopped.
 \end{itemize}
 \end{solutionbox}
 
 \needspace{8\baselineskip}
 \begin{solutionbox}{Deliverable item 5 -- model paragraph}
-An aggressive Modbus poller shares the controller's CPU and I/O
-buffers with the control task. On a small PLC this can stretch the scan
-cycle until the watchdog trips and the controller stops, or until the
+An aggressive Modbus poller shares the controller's CPU and memory
+with the control task. On a small PLC this can stretch the scan cycle
+until the watchdog trips and the controller stops, or until the
 communication stack drops the HMI's own connections, so the operator
 loses sight of the process. Neither needs malicious intent: a
 misconfigured scanner or historian is enough. Of the four Part~B
 types, \textbf{coils} (FC5/15) and \textbf{holding registers} (FC6/16)
-can be written from the network; neither has authentication.
+can be written from the network; neither has authentication, as the
+FC5 write in Step~4 and the FC6 write in Step~8 showed.
 \end{solutionbox}
 
 \needspace{10\baselineskip}
 \begin{solutionbox}{Common student mistakes}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item Running \texttt{docker compose} outside
-        \texttt{bachelor/labs/\_stack/} (no configuration file found).
-  \item Using \texttt{127.0.0.1:502} inside the student container; that
-        is the student itself. Containers use \texttt{172.28.0.10} or
-        \texttt{openplc}.
-  \item Trace in Q2 giving \texttt{Motor = 0} for the third vector,
-        which misses the seal-in.
-  \item Calling \texttt{Stop = TRUE} ``pressed''; it is normally
-        closed, \texttt{TRUE} means \emph{not} pressed.
+  \item Running the Python steps on their own computer instead of in
+        the attacker terminal (no route to 172.18.0.3 from the host).
+  \item Treating \texttt{gst}/\texttt{hpt} as inputs \texttt{\%IX}
+        because they are measurements; in this program they are
+        \texttt{\%MW} words written over Modbus.
+  \item Q2 giving latch 1 in row 5, or 0 in row 3: missing the
+        hysteresis.
+  \item Q3 believing the comment (254) over the code (240).
+  \item Confusing the 500\,ms Refresh Rate or the 1\,s HMI poll with
+        the 50\,ms scan.
   \item Reporting ``no difference under load'' without checking that
-        the noise process was running during the measurement.
-  \item Naming input registers as write-capable; they are read-only
-        (FC4).
-  \item Leaving the motor latched after Step~8, which changes the
-        starting state for the next lab.
+        the noise ran; or leaving noise clients running afterwards.
+  \item Naming input registers or discrete inputs as write-capable;
+        they are read-only (FC4, FC2).
+  \item Leaving the plant stopped or in manual mode after Step~8.
 \end{itemize}
 \end{solutionbox}
 
@@ -297,24 +337,25 @@ can be written from the network; neither has authentication.
 \begin{rubricbox}
 Total 20 pts; pass mark 10. Mapped to the six deliverable items.
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{1. Annotated \texttt{conveyor.st} (5 pts):} Q1 (1);
-        Q2, all four vectors right (2); Q3 names the 20\,ms task
-        (1); seal-in explained in own words (1).
-  \item \textbf{2. Monitoring screenshot (2 pts):} \texttt{Motor}
-        latched with \texttt{Start} released (2).
-  \item \textbf{3. Step 4 output (3 pts):} all three function codes
-        (1); idle pattern plausible (1); bits 1--3 named as
-        \texttt{Stop}/\texttt{Guard1}/\texttt{Guard2} (1).
-  \item \textbf{4. Timing table (4 pts):} idle values (1); load values
-        (1); percentage increase computed (1); comment on the shape
-        (tail grows most) or why the host absorbed the load (1).
+  \item \textbf{1. Reading of \texttt{cybICS.st} (5 pts):} Q1 (1);
+        Q2, all six rows right (2); Q3 code over comment (1); Q4 names
+        the 50\,ms task (1).
+  \item \textbf{2. HMI screenshot (2 pts):} plant \texttt{Stopped} by
+        the wire write (1); Step~2 prediction with the reason ``the
+        program assigns it every scan'' (1).
+  \item \textbf{3. Step 4 output (3 pts):} all four read function codes
+        and the write (1); values mapped to variables (1); explains why
+        the write is gone (1).
+  \item \textbf{4. Timing table (4 pts):} idle round trips (1); scan
+        time from the heartbeat with 40 scans per period (1); load
+        values (1); percentage change and comment on what moved (1).
   \item \textbf{5. Paragraph (4 pts):} plausible availability mechanism
         (2); coils and holding registers named (2).
   \item \textbf{6. Comparison table (2 pts):} complete (1); one own
         observation from Step~9 (1).
 \end{itemize}
-Deduct 2 pts if the student published port 502 beyond loopback or
-probed anything outside \texttt{172.28.0.0/16}.
+Deduct 2 pts if the student probed anything outside the lab network
+\texttt{172.18.0.0/24}, or left the plant stopped or in manual mode.
 \end{rubricbox}
 
 \end{document}

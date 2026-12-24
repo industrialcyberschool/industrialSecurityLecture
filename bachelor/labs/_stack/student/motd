@@ -1,0 +1,18 @@
+
+  Industrial Security course lab -- attacker terminal (172.18.0.100)
+  Industrial Cyber School. The plant is CybICS (MIT).
+
+    172.18.0.2   hwio       process simulation, plant view 8090
+    172.18.0.3   openplc    PLC: Modbus 502, S7 102, DNP3 20000, ENIP 44818, web 8080, API 8443
+    172.18.0.4   fuxa       HMI 1881
+    172.18.0.5   opcua      OPC UA 4840
+    172.18.0.6   s7com      S7comm 1102
+    172.18.0.30  mqtt       MQTT broker 1883
+    172.18.0.31  gateway    IIoT edge gateway (Modbus -> MQTT)
+
+  /labs/scripts    course scripts (read only)
+  /labs/captures   save captures here; they appear in _stack/captures on your computer
+  /labs/zeek-logs  the Zeek sensor's logs (read only)
+
+  Only attack systems you own or are allowed to test.
+

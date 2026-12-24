@@ -15,7 +15,7 @@
 \labheader
 
 \begin{goalbox}
-Stand up a passive ICS-aware IDS (Zeek) on the lab network, baseline the ``normal'' Modbus chatter coming out of OpenPLC, then write and tune a custom detection rule against a simulated attack. By the end you will be able to read a Zeek policy script the way you read a Suricata signature -- and explain why ``policy-as-code'' is the right vocabulary for what we are doing.
+Use the passive ICS-aware IDS (Zeek) that watches the CybICS PLC, baseline the ``normal'' Modbus chatter of the HMI, the OPC UA server and the edge gateway, then write and tune your own detection rule against a simulated attack. By the end you will be able to read a Zeek policy script the way you read a Suricata signature -- and explain why ``policy-as-code'' is the right vocabulary for what we are doing.
 \end{goalbox}
 
 \begin{notebox}
@@ -23,93 +23,95 @@ Stand up a passive ICS-aware IDS (Zeek) on the lab network, baseline the ``norma
 You do not need a PLC background. Use these one-line analogues whenever a piece of OT jargon appears:
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item \textbf{Modbus TCP} $\approx$ HTTP for the plant -- a request/response protocol on port 502, but with no auth, no TLS, no host header.
-  \item \textbf{\texttt{modbus.log}} $\approx$ \texttt{access.log} for the PLC -- one line per request/response, with a verb (\emph{function code}) and an object (register or coil address).
+  \item \textbf{\texttt{modbus.log}} $\approx$ \texttt{access.log} for the PLC -- one line per request/response, with a verb (\emph{function code}). Unlike an access log it does \emph{not} record the object (register address) -- you will fix that in Step~11.
   \item \textbf{Function code} $\approx$ HTTP verb. FC1/2/3/4 = ``GET'' (read). FC5/6/15/16 = ``POST/PUT'' (write). The interesting ones are the writes.
   \item \textbf{\texttt{local.zeek}} $\approx$ a Suricata rules file -- except it is a real (Turing-complete) scripting language, not a flat signature list. We call this \emph{policy-as-code}.
   \item \textbf{\texttt{notice.log}} $\approx$ \texttt{alerts.json} -- one line per Zeek-raised alert, ready for SIEM ingest.
 \end{itemize}
 \end{notebox}
 
+\noindent\textbf{Where you type.} \emph{Attacker terminal} means the browser terminal at \url{http://127.0.0.1:7681} (or \texttt{./lab shell}); it is the student workstation 172.18.0.100 and sees the Zeek logs read only in \texttt{/labs/zeek-logs/}. \emph{On your computer} means a terminal in \texttt{bachelor/labs/\_stack} of the repository.
+
 % ---------------------------------------------------------------------------
 \section*{Pre-flight}
 % ---------------------------------------------------------------------------
 
-\begin{stepbox}{0 -- Stack up and Zeek alive}
-From the repo root, bring up the full lab stack and confirm Zeek is producing logs. The Zeek container shares OpenPLC's network namespace (\texttt{network\_mode: service:openplc} in \texttt{docker-compose.yml}), so its \texttt{eth0} sees every packet to/from the PLC -- the Docker equivalent of a SPAN port hanging off the process switch.
+\begin{stepbox}{0 -- Lab up and Zeek alive}
+On your computer, start the lab and check it:
 \begin{lstlisting}[language=bash]
 cd bachelor/labs/_stack
-docker compose up -d
-docker compose ps zeek openplc student
+./lab up
+./lab check
 \end{lstlisting}
-\par\noindent\begin{minipage}{\linewidth}
-All three services must show \texttt{Up}. Confirm Zeek has begun writing to the host-mounted log directory:
+\texttt{./lab check} ends with \texttt{The lab is healthy and contained.} One of its lines is \texttt{the Zeek sensor writes its logs}. The Zeek container shares the PLC's network stack (\texttt{network\_mode: service:openplc} in \texttt{compose.yml}), so its \texttt{eth0} sees every packet to and from 172.18.0.3 -- the Docker equivalent of a SPAN port on the PLC's switch port. In the attacker terminal:
 \begin{lstlisting}[language=bash]
-ls zeek-logs/
+ls /labs/zeek-logs/
 \end{lstlisting}
-\end{minipage}\par
-You should see at least \texttt{conn.log} and \texttt{packet\_filter.log}. \texttt{modbus.log} appears the first time a Modbus packet is seen.
+You should see at least \texttt{conn.log}, \texttt{known\_modbus.log}, \texttt{modbus.log} and \texttt{packet\_filter.log}.
 \end{stepbox}
 
 \begin{stepbox}{0a -- Sanity check the dissector}
+In the attacker terminal, read the plant once and find your own requests in the log:
 \begin{lstlisting}[language=bash]
-docker compose exec student python3 /labs/scripts/modbus_read.py
+python3 /labs/scripts/modbus_read.py
 sleep 2
-ls zeek-logs/ | grep modbus
-tail -n 2 zeek-logs/modbus.log
+grep '"172.18.0.100"' /labs/zeek-logs/modbus.log | tail -n 4 \
+    | jq -c '{func, pdu_type}'
 \end{lstlisting}
-Expected: two JSON lines, one with \texttt{"pdu\_type":"REQ"} and one with \texttt{"pdu\_type":"RESP"}, both naming the function (e.g.\ \texttt{READ\_HOLDING\_REGISTERS}). If you see no \texttt{modbus.log}, Zeek either did not bind to \texttt{eth0} or the Modbus analyzer is not loaded -- check \texttt{docker compose logs zeek}.
+Expected: four JSON lines, a \texttt{REQ} and a \texttt{RESP} for \texttt{READ\_HOLDING\_REGISTERS} and for \texttt{READ\_COILS}. If you see none, check \texttt{./lab check} again.
 \end{stepbox}
 
 % ---------------------------------------------------------------------------
 \section*{Part A -- Baseline}
 % ---------------------------------------------------------------------------
 
-\begin{stepbox}{1 -- Generate one minute of legitimate traffic}
-Before you can detect ``abnormal'' you need to know what ``normal'' looks like. Start the polling helper in the background and let it run for sixty seconds:
+\begin{stepbox}{1 -- Who talks Modbus, and how often?}
+Before you can detect ``abnormal'' you need to know what ``normal'' looks like. You do not have to generate it: the plant's own Modbus masters poll the PLC all the time. Count their requests in the last minute of \texttt{modbus.log}:
 \begin{lstlisting}[language=bash]
-docker compose exec -d student python3 /labs/scripts/modbus_poll_loop.py
-sleep 60
-docker compose exec student pkill -f modbus_poll_loop
+cd /labs/zeek-logs
+T=$(tail -n 1 modbus.log | jq .ts)
+jq -r --argjson t "$T" 'select(.ts > $t - 60 and .pdu_type == "REQ")
+    | "\(."id.orig_h")\t\(.func)"' modbus.log | sort | uniq -c
 \end{lstlisting}
-The helper issues one \texttt{READ\_HOLDING\_REGISTERS} (FC3) every two seconds -- the kind of polling rhythm an HMI maintains in real life.
+\par\noindent\begin{minipage}{\linewidth}
+Expected (counts vary by a few):
+\begin{lstlisting}
+     59 172.18.0.31     READ_COILS
+     59 172.18.0.31     READ_HOLDING_REGISTERS
+     60 172.18.0.4      READ_COILS
+     60 172.18.0.4      READ_HOLDING_REGISTERS
+    180 172.18.0.5      READ_HOLDING_REGISTERS
+\end{lstlisting}
+\end{minipage}\par
+Name each source with the address list in the terminal's welcome text (or \texttt{PLANT.md}): the HMI, the OPC UA server and the IIoT edge gateway. The process simulation (172.18.0.2) writes the PLC about 50 times a second but is missing: Zeek is started with \texttt{-f "not host 172.18.0.2"}. Why is that a defensible choice? (Hint: what does that link stand for in a real plant?)
 \end{stepbox}
 
 \begin{stepbox}{2 -- Inspect \texttt{conn.log} (the netflow view)}
-Look at the connection summary first. \texttt{conn.log} is Zeek's equivalent of a NetFlow record: one line per TCP/UDP flow, with byte counts, duration, and the application-layer service Zeek decoded:
+\texttt{conn.log} is Zeek's equivalent of a NetFlow record: one line per TCP/UDP flow, with byte counts, duration, and the application-layer service Zeek decoded:
 \begin{lstlisting}[language=bash]
-tail -n 5 zeek-logs/conn.log | jq '{ts, "src":."id.orig_h", "dst":."id.resp_h",
-                                     dport:."id.resp_p", service, duration,
-                                     orig_bytes, resp_bytes}'
+jq -c 'select(."id.resp_p" == 502) | {src: ."id.orig_h", duration,
+       orig_bytes, resp_bytes, service}' /labs/zeek-logs/conn.log
 \end{lstlisting}
-Expected: at least one row with \texttt{"service":"modbus"}, source \texttt{172.28.0.20} (the student container), destination \texttt{172.28.0.10} (OpenPLC), destination port \texttt{502}. \emph{This is the only flow your baseline should show on port 502.} Anything else is a finding.
+Expected: a few short connections from \texttt{172.18.0.100} (your Step~0a read, and the probes of \texttt{./lab check}) -- but \emph{no line} for the HMI, the OPC UA server or the gateway, although they send three requests a second. Explain why. (Hint: when does Zeek write a flow record?) What does that mean for an analyst who only looks at flow data?
 \end{stepbox}
 
 \begin{stepbox}{3 -- Inspect \texttt{modbus.log} (the application view)}
 Now drop down one layer to the Modbus dissector output:
 \begin{lstlisting}[language=bash]
 jq -r '[.ts, ."id.orig_h", ."id.resp_h", .func, .pdu_type] | @tsv' \
-    zeek-logs/modbus.log | head -10
+    /labs/zeek-logs/modbus.log | tail -n 4
 \end{lstlisting}
-\par\noindent\begin{minipage}{\linewidth}
-Expected output (timestamps will differ):
-\begin{lstlisting}[language=bash]
-1779125580.566   172.28.0.20   172.28.0.10   READ_HOLDING_REGISTERS   REQ
-1779125580.570   172.28.0.20   172.28.0.10   READ_HOLDING_REGISTERS   RESP
-1779125582.567   172.28.0.20   172.28.0.10   READ_HOLDING_REGISTERS   REQ
-1779125582.571   172.28.0.20   172.28.0.10   READ_HOLDING_REGISTERS   RESP
-...
-\end{lstlisting}
-\end{minipage}\par
 The IP columns describe the TCP connection, not the PDU, so RESP lines keep the client-to-server direction.
 
-\textbf{Record the baseline as a set of \emph{(source IP, destination IP, function)} triples} -- this is the inventory of ``legitimate Modbus conversations'' for the rest of the lab:
+\textbf{Record the baseline as a set of \emph{(source IP, destination IP, function)} triples} -- this is the inventory of ``legitimate Modbus conversations'' for the rest of the lab. Save it in \texttt{/labs/captures}, which is also \texttt{\_stack/captures} on your computer:
 \begin{lstlisting}[language=bash]
-jq -r '"\(."id.orig_h")\t\(."id.resp_h")\t\(.func)"' zeek-logs/modbus.log \
-    | sort -u > /tmp/baseline_triples.tsv
-cat /tmp/baseline_triples.tsv
-cp zeek-logs/modbus.log /tmp/baseline_modbus.log
+cd /labs/zeek-logs
+jq -r '"\(."id.orig_h")\t\(."id.resp_h")\t\(.func)"' modbus.log \
+    | sort -u > /labs/captures/b08-baseline_triples.tsv
+cat /labs/captures/b08-baseline_triples.tsv
+head -n 5 modbus.log > /labs/captures/b08-baseline_modbus.log
 \end{lstlisting}
-You should see exactly one triple (REQ and RESP collapse into it). Keep both files: Zeek replaces its logs after the restart in Step~8, so the copy is your only baseline.
+Expected: five triples of the plant's masters (REQ and RESP collapse into one), plus two for \texttt{172.18.0.100} from Step~0a. Mark those two as ``student workstation, read only''.
 \end{stepbox}
 
 % ---------------------------------------------------------------------------
@@ -117,10 +119,10 @@ You should see exactly one triple (REQ and RESP collapse into it). Keep both fil
 % ---------------------------------------------------------------------------
 
 \begin{stepbox}{4 -- Walk through \texttt{local.zeek} in plain English}
-Open \texttt{bachelor/labs/\_stack/zeek/local.zeek} in your editor. The file is short on purpose -- read every line. Below is the same script annotated for an IT reader:
+On your computer, open \texttt{bachelor/labs/\_stack/zeek/local.zeek} (\texttt{less zeek/local.zeek}). The file is short on purpose -- read every line. Below is the same script annotated for an IT reader:
 \begin{lstlisting}[language=bash]
 @load base/protocols/modbus                       # turn on the dissector
-@load policy/protocols/modbus/known-masters-slaves# enumerate hosts seen on 502
+@load policy/protocols/modbus/known-masters-slaves  # enumerate hosts seen on 502
 
 redef LogAscii::use_json = T;                     # log as JSON, not TSV
 
@@ -142,7 +144,7 @@ event modbus_message(c: connection, headers: ModbusHeaders, is_orig: bool) {
 What each line does, in IT terms:
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item \texttt{@load base/protocols/modbus} -- enable the Modbus \emph{analyzer} (``install the Wireshark dissector inside Zeek''). Without it, port 502 is just a TCP byte stream.
-  \item \texttt{@load policy/protocols/modbus/known-masters-slaves} -- a built-in policy that produces \texttt{known\_modbus.log}, a unique-pair inventory of who talked Modbus to whom. Asset-discovery freebie.
+  \item \texttt{@load policy/protocols/modbus/known-masters-slaves} -- a built-in policy that produces \texttt{known\_modbus.log}, a unique-host inventory of Modbus masters and slaves. Asset-discovery freebie: compare it with your Step~1 list.
   \item \texttt{redef LogAscii::use\_json = T} -- emit JSON so SIEMs ingest it without a custom parser.
   \item \texttt{module ModbusWatch} -- declare a namespace so our notice type does not clash with Zeek-shipped ones.
   \item \texttt{redef enum Notice::Type += \{ Unsolicited\_Write \}} -- register a new alert category. Notices are Zeek's first-class alert primitive; they land in \texttt{notice.log} with a stable identifier you can pivot on in the SOC.
@@ -157,34 +159,36 @@ What each line does, in IT terms:
 \section*{Part C -- Trigger the existing detection}
 % ---------------------------------------------------------------------------
 
+\begin{warnbox}
+The next step stops the CybICS plant: one unauthenticated write switches the compressor, the system valve and the refill off. Do it only on the course lab, with the HMI (\url{http://127.0.0.1:1881}) or the plant view (\url{http://127.0.0.1:8090}) open, and always put the plant back with \texttt{run}. Never point the scripts at a system you are not allowed to change.
+\end{warnbox}
+
 \begin{stepbox}{5 -- Fire the attack and watch \texttt{notice.log}}
-Re-run a few baseline polls to make sure the noise is still flowing, then inject a single unauthenticated write to coil~0:
+In the attacker terminal, write the PLC's stop flag (HR~1128), look at the plant, and start it again:
 \begin{lstlisting}[language=bash]
-docker compose exec -d student python3 /labs/scripts/modbus_poll_loop.py
-sleep 5
-docker compose exec student python3 /labs/scripts/modbus_inject.py
-sleep 2
-tail -n 3 zeek-logs/notice.log
+python3 /labs/scripts/modbus_inject.py stop
+python3 /labs/scripts/modbus_read.py
+python3 /labs/scripts/modbus_inject.py run
+tail -n 2 /labs/zeek-logs/notice.log | jq -c '{note, msg}'
 \end{lstlisting}
-Expected line (JSON, one field per attribute):
-\begin{lstlisting}[language=bash]
-{"ts":...,"note":"ModbusWatch::Unsolicited_Write",
- "msg":"Modbus write from 172.28.0.20 to 172.28.0.10 (FC=5)",
- "id.orig_h":"172.28.0.20","id.resp_h":"172.28.0.10",...}
+\par\noindent\begin{minipage}{\linewidth}
+Expected: \texttt{stop 1} and every output 0 in the reading, then two notices like this one (one line each, wrapped here):
+\begin{lstlisting}
+{"note":"ModbusWatch::Unsolicited_Write",
+ "msg":"Modbus write from 172.18.0.100 to 172.18.0.3 (FC=6)"}
 \end{lstlisting}
-Stop the poller before continuing:
-\begin{lstlisting}[language=bash]
-docker compose exec student pkill -f modbus_poll_loop
-\end{lstlisting}
+\end{minipage}\par
+FC~6 is \emph{Write Single Register}: the script sets HR~1128 to 1, then to 0.
 \end{stepbox}
 
 \begin{stepbox}{6 -- Confirm the alert in \texttt{modbus.log} too}
 Cross-check by grepping the application log for any write function code:
 \begin{lstlisting}[language=bash]
 jq -r 'select(.func | test("WRITE"))
-       | [.ts, ."id.orig_h", .func, .pdu_type] | @tsv' zeek-logs/modbus.log
+       | [.ts, ."id.orig_h", .func, .pdu_type] | @tsv' \
+    /labs/zeek-logs/modbus.log
 \end{lstlisting}
-Expected: two lines per injected write, both \texttt{WRITE\_SINGLE\_COIL}: the request (\texttt{REQ}) and the PLC's echo (\texttt{RESP}). If \texttt{notice.log} has the alert but \texttt{modbus.log} does not show the write, your dissector is misconfigured -- not your detection.
+Expected: two lines per write, both \texttt{WRITE\_SINGLE\_REGISTER}: the request (\texttt{REQ}) and the PLC's echo (\texttt{RESP}). Nothing in either log says \emph{which} register was written: you know ``1128'' only from the script. If \texttt{notice.log} has the alert but \texttt{modbus.log} does not show the write, your dissector is misconfigured -- not your detection.
 \end{stepbox}
 
 % ---------------------------------------------------------------------------
@@ -192,15 +196,18 @@ Expected: two lines per injected write, both \texttt{WRITE\_SINGLE\_COIL}: the r
 % ---------------------------------------------------------------------------
 
 \begin{stepbox}{7 -- The new rule: ``a source that has never written before''}
-\textbf{Problem statement.} The default rule alerts on \emph{every} write. In a real plant the engineering workstation legitimately writes during change windows -- so the rule is noisy. A better question is: \emph{has this source IP ever written before?} The first write from a previously read-only source is the detection that catches Stuxnet-shaped attacks.
+\textbf{Problem statement.} The default rule alerts on \emph{every} write. In a real plant the HMI and the engineering workstation legitimately write -- so the rule is noisy. A better question is: \emph{has this source IP ever written before?} The first write from a previously read-only source is the detection that catches Stuxnet-shaped attacks.
 
 \textbf{Approach.} Maintain a stateful set of \texttt{(src,dst)} pairs that have ever sent a write. On each write packet, check the set; if the pair is new, raise a different notice (\texttt{First\_Time\_Writer}) and add the pair.
 
-Open \texttt{bachelor/labs/\_stack/zeek/local.zeek} and \textbf{append} the following block (do not delete the existing handler -- the two will coexist):
+\textbf{Where your rules live.} The sensor's own \texttt{local.zeek} stays as it is (it is mounted read only, and later labs rely on it). You write your rules into a file of your own and run a \emph{second} Zeek next to the sensor, on the same interface, that loads the shipped rules \emph{and} yours. In the attacker terminal, create the file:
+\begin{lstlisting}[language=bash]
+nano /labs/captures/b08.zeek
+\end{lstlisting}
+and type this block:
 \begin{lstlisting}[language=bash]
 # --- Rule 2: first-time writer ----------------------------------------
 module ModbusWatch;
-
 export {
     redef enum Notice::Type += { First_Time_Writer };
 }
@@ -216,7 +223,6 @@ event modbus_message(c: connection, headers: ModbusHeaders, is_orig: bool)
 
     local src = c$id$orig_h;
     local dst = c$id$resp_h;
-
     if ([src, dst] in seen_writers) return;     # already known: be quiet
     add seen_writers[src, dst];
 
@@ -229,54 +235,55 @@ event modbus_message(c: connection, headers: ModbusHeaders, is_orig: bool)
 Things worth pointing out:
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item \texttt{global seen\_writers: set[addr, addr]} -- Zeek has first-class sets keyed on any tuple of typed values. This is the bit you cannot do in Suricata.
-  \item \texttt{\&priority=-5} -- when two handlers respond to the same event, Zeek runs the higher priority first. Negative priority means ``after the other one,'' so Rule~1's alert is chronologically before Rule~2's in \texttt{notice.log}.
-  \item State is per Zeek process, in memory. It resets every time you restart the container. For real deployments you would persist via \texttt{Broker} or an external store -- out of scope here.
+  \item \texttt{\&priority=-5} -- when two handlers respond to the same event, Zeek runs the higher priority first. Negative priority means ``after the other one,'' so Rule~1's alert is logged before Rule~2's.
+  \item State is per Zeek process, in memory. It resets every time you restart your Zeek. For real deployments you would persist via \texttt{Broker} or an external store -- out of scope here.
 \end{itemize}
 \end{stepbox}
 
-\begin{stepbox}{8 -- Reload Zeek and retrigger the attack}
+\begin{stepbox}{8 -- Load your rules and retrigger the attack}
+On your computer, in \texttt{bachelor/labs/\_stack}: copy the file into the Zeek container, check that it parses, and start your Zeek in the background. Its logs go to \texttt{b08/}, which the attacker terminal sees as \texttt{/labs/zeek-logs/b08/}:
 \begin{lstlisting}[language=bash]
-docker compose restart zeek
-sleep 3
-docker compose logs --tail=20 zeek    # confirm clean startup, no syntax errors
+docker compose exec zeek mkdir -p b08
+docker compose cp captures/b08.zeek zeek:/usr/local/zeek/logs/b08/
+docker compose exec -w /usr/local/zeek/logs/b08 zeek zeek -a local b08.zeek
+docker compose exec -d -w /usr/local/zeek/logs/b08 zeek \
+    zeek -C -i eth0 -f "not host 172.18.0.2" local b08.zeek
 \end{lstlisting}
-If Zeek fails to start, the logs show the exact line and column of the syntax error -- fix and try again.
+\texttt{zeek -a} only parses: it prints nothing if the script is fine, or the file, line and error. \texttt{local} is the sensor's own \texttt{local.zeek} (Rule~1); \texttt{-C} ignores checksums, \texttt{-f} is the same capture filter the sensor uses.
 
-\par\noindent\begin{minipage}{\linewidth}
-Generate fresh baseline, then attack:
+\medskip\par\noindent\begin{minipage}{\linewidth}
+\textbf{To reload} after every change to \texttt{b08.zeek}: stop your Zeek, then repeat the \texttt{cp}, \texttt{-a} and \texttt{-d} lines above.
 \begin{lstlisting}[language=bash]
-docker compose exec -d student python3 /labs/scripts/modbus_poll_loop.py
-sleep 5
-docker compose exec student python3 /labs/scripts/modbus_inject.py
+docker compose exec zeek pkill -f b08.zeek
+\end{lstlisting}
+\end{minipage}\par
+\par\noindent\begin{minipage}{\linewidth}
+Now attack. \texttt{run} writes 0 to the stop flag, which is 0 already: the plant does not change, but it is still an unauthenticated write. In the attacker terminal:
+\begin{lstlisting}[language=bash]
+python3 /labs/scripts/modbus_inject.py run
 sleep 2
-docker compose exec student pkill -f modbus_poll_loop
+jq -r '[.ts, .note, .msg] | @tsv' /labs/zeek-logs/b08/notice.log
 \end{lstlisting}
 \end{minipage}\par
-\par\noindent\begin{minipage}{\linewidth}
-Inspect \texttt{notice.log}:
-\begin{lstlisting}[language=bash]
-jq -r 'select(.note | test("ModbusWatch")) | [.ts, .note, .msg] | @tsv' \
-    zeek-logs/notice.log
-\end{lstlisting}
-\end{minipage}\par
-Expected: \textbf{two} ModbusWatch notices in chronological order -- first \texttt{Unsolicited\_Write} (Rule~1), then \texttt{First\_Time\_Writer} (Rule~2). If you run \texttt{modbus\_inject.py} a second time without restarting Zeek, only Rule~1 fires -- Rule~2 stays silent because the writer is no longer first-time. \emph{Confirm this experimentally.}
+Expected: \textbf{two} ModbusWatch notices with the same timestamp, first \texttt{Unsolicited\_Write} (Rule~1), then \texttt{First\_Time\_Writer} (Rule~2). If you run \texttt{modbus\_inject.py run} a second time without restarting your Zeek, only Rule~1 fires -- Rule~2 stays silent because the writer is no longer first-time. \emph{Confirm this experimentally.}
 \end{stepbox}
 
 % ---------------------------------------------------------------------------
 \section*{Part E -- Tune one false positive}
 % ---------------------------------------------------------------------------
 
-\begin{stepbox}{9 -- Pick a noise source and silence it}
-In this lab the student workstation (\texttt{172.28.0.20}) \emph{is} our sanctioned engineering host. Treating its writes as alerts is the textbook false-positive case in any new IDS deployment.
+\begin{stepbox}{9 -- The HMI is not an attacker}
+Open the HMI (\url{http://127.0.0.1:1881}), log in as operator (\texttt{operator} / \texttt{operator}, the operator login CybICS documents), press \textbf{STOP}, wait a few seconds and start the plant again. Look at \texttt{/labs/zeek-logs/b08/notice.log}: every click is an alert from \texttt{172.18.0.4} -- the HMI writes the same register you attacked. Treating the sanctioned HMI's writes as alerts is the textbook false positive of every new IDS deployment.
 
-Add a \emph{suppression}: any write where the source is \texttt{172.28.0.20} and the destination is \texttt{172.28.0.10} is acknowledged engineering-workstation behaviour. \textbf{Append} this block below your second rule:
+\par\noindent\begin{minipage}{\linewidth}
+Add a \emph{suppression}: any write from the HMI to the PLC is acknowledged operator behaviour. \textbf{Append} this block to \texttt{b08.zeek}:
 \begin{lstlisting}[language=bash]
-# --- Tuning: trusted engineering workstation --------------------------
+# --- Tuning: the HMI is a sanctioned writer ---------------------------
 module ModbusWatch;
 
-# (src,dst) pairs that are sanctioned engineering channels
+# (src,dst) pairs that are sanctioned write channels
 global trusted_writers: set[addr, addr] = {
-    [172.28.0.20, 172.28.0.10],
+    [172.18.0.4, 172.18.0.3],     # FUXA HMI -> PLC
 };
 
 hook Notice::policy(n: Notice::Info)
@@ -287,26 +294,28 @@ hook Notice::policy(n: Notice::Info)
         delete n$actions[Notice::ACTION_LOG];
 }
 \end{lstlisting}
-Zeek's notice framework adds \texttt{ACTION\_LOG} to every notice in its own policy hook; deleting it here means the notice is never written. Why a hook rather than editing the rules themselves? Separation of concerns. Detection logic answers \emph{``is this suspicious?''} The notice policy answers \emph{``do we care right now?''} A real SOC tunes the second without touching the first -- so on day two, when the engineering host moves to \texttt{172.28.0.21}, you update one set.
+\end{minipage}\par
+Zeek's notice framework adds \texttt{ACTION\_LOG} to every notice in its own policy hook; deleting it here means the notice is never written. Why a hook rather than editing the rules themselves? Separation of concerns. Detection logic answers \emph{``is this suspicious?''} The notice policy answers \emph{``do we care right now?''} A real SOC tunes the second without touching the first -- so when a second HMI is added, you update one set.
 
 \par\noindent\begin{minipage}{\linewidth}
-Reload and verify the noise is gone:
+Reload your Zeek (Step~8), press STOP and start again on the HMI, then attack once more from the attacker terminal:
 \begin{lstlisting}[language=bash]
-docker compose restart zeek
-sleep 3
-# empty notice.log for a clean before/after (the file is root-owned,
-# so truncate it from inside the Zeek container)
-docker compose exec zeek truncate -s 0 notice.log
-docker compose exec -d student python3 /labs/scripts/modbus_poll_loop.py
-sleep 5
-docker compose exec student python3 /labs/scripts/modbus_inject.py
+python3 /labs/scripts/modbus_inject.py run
 sleep 2
-docker compose exec student pkill -f modbus_poll_loop
-wc -l zeek-logs/notice.log
-docker compose ps zeek            # must still show Up
+jq -r '[.ts, .note, .msg] | @tsv' /labs/zeek-logs/b08/notice.log
+jq -r 'select(.func | test("WRITE")) | [."id.orig_h", .func] | @tsv' \
+    /labs/zeek-logs/b08/modbus.log
 \end{lstlisting}
 \end{minipage}\par
-Expected: \texttt{0 zeek-logs/notice.log} \emph{and} Zeek still \texttt{Up} -- a crashed sensor also reports zero alerts. The polls are still logged in \texttt{modbus.log} and the write is still logged in \texttt{modbus.log} -- nothing is hidden, only \emph{the alert} is suppressed. Real-world principle: never delete the evidence, only suppress the page.
+\par\noindent\begin{minipage}{\linewidth}
+On your computer, check that your Zeek still runs -- a crashed sensor also reports zero alerts:
+\begin{lstlisting}[language=bash]
+docker compose exec zeek pgrep -f b08.zeek
+\end{lstlisting}
+\end{minipage}\par
+Expected: no notice from \texttt{172.18.0.4}, but your write from \texttt{172.18.0.100} still raises both notices, and \texttt{pgrep} prints a process number. The HMI's writes are still in \texttt{modbus.log} -- nothing is hidden, only \emph{the alert} is suppressed. Real-world principle: never delete the evidence, only suppress the page.
+
+\textbf{Think about it.} The trust is placed in an \emph{address}. Who else can make the HMI write? \textbf{Go further:} CybICS challenge \emph{Trusted Writer} on the landing page (\texttt{/ctf}).
 \end{stepbox}
 
 % ---------------------------------------------------------------------------
@@ -356,46 +365,60 @@ Reflection question (write the answer in your notes): \emph{which one stage, if 
 % ---------------------------------------------------------------------------
 
 \begin{stepbox}{11 -- Build an incident one-liner (stretch goal)}
-The classic Zeek tool is \texttt{zeek-cut}, which selects columns from a TSV log. Our \texttt{local.zeek} sets \texttt{LogAscii::use\_json = T}, so \texttt{notice.log} is JSON -- the modern equivalent is \texttt{jq}. Both paths are shown. \textbf{Order:} the Step~9 hook hides every notice from \texttt{172.28.0.20}, so first comment out the whole \texttt{Notice::policy} hook, restart Zeek and re-run the attack.
+The classic Zeek tool is \texttt{zeek-cut}, which selects columns from a TSV log. Our \texttt{local.zeek} sets \texttt{LogAscii::use\_json = T}, so \texttt{notice.log} is JSON -- the modern equivalent is \texttt{jq}. Both paths are shown; do Path~A first.
 
-\textbf{Path A: \texttt{jq} on the current JSON logs} (recommended):
+\textbf{Path A: \texttt{jq} on the JSON logs} (recommended), in the attacker terminal:
 \begin{lstlisting}[language=bash]
 jq -r 'select(.note=="ModbusWatch::First_Time_Writer") |
-       "[\(.ts | todate)] src=\(."id.orig_h") fc=write attacker_msg=\(.msg)"' \
-    zeek-logs/notice.log
+       "[\(.ts | todate)] src=\(."id.orig_h") fc=write msg=\(.msg)"' \
+    /labs/zeek-logs/b08/notice.log
 \end{lstlisting}
 \par\noindent\begin{minipage}{\linewidth}
-\texttt{modbus.log} records only the function code, not the coil address or value. To get them, append a handler for the FC5-specific event, which Zeek calls with both as arguments:
+\texttt{modbus.log} records only the function code, not the register address or value. To get them, append a handler for the FC6-specific event, which Zeek calls with both as arguments:
 \begin{lstlisting}[language=bash]
+# --- Stretch: which register, which value -----------------------------
 module ModbusWatch;
-export { redef enum Notice::Type += { Coil_Write }; }
+export { redef enum Notice::Type += { Register_Write }; }
 
-event modbus_write_single_coil_request(c: connection, headers: ModbusHeaders,
-                                       address: count, value: bool)
+event modbus_write_single_register_request(c: connection,
+        headers: ModbusHeaders, address: count, value: count)
 {
-    NOTICE([$note=Coil_Write,
-            $msg=fmt("coil %d set to %s by %s", address, value, c$id$orig_h),
+    NOTICE([$note=Register_Write,
+            $msg=fmt("HR %d set to %d by %s", address, value, c$id$orig_h),
             $conn=c]);
 }
 \end{lstlisting}
 \end{minipage}\par
-Restart Zeek, re-run the attack and print the notice; its UID matches the first-time-writer alert:
+Reload your Zeek, write once from the attacker terminal (\texttt{modbus\_inject.py run}) and press STOP / start on the HMI, then print the notices; the UID of your write matches its \texttt{Unsolicited\_Write} alert:
 \begin{lstlisting}[language=bash]
-jq -r 'select(.note=="ModbusWatch::Coil_Write") |
+jq -r 'select(.note=="ModbusWatch::Register_Write") |
        "[\(.ts | todate)] \(.msg) dst=\(."id.resp_h") uid=\(.uid)"' \
-    zeek-logs/notice.log
+    /labs/zeek-logs/b08/notice.log
 \end{lstlisting}
-\textbf{Path B: classic \texttt{zeek-cut}.} Toggle Zeek back to TSV first by commenting out the \texttt{redef LogAscii::use\_json = T;} line in \texttt{local.zeek}, restart Zeek, retrigger the attack, then:
+Look up the register in \texttt{PLANT.md}. Why do the HMI's writes show up here although Step~9 suppresses them?
+
+\textbf{Path B: classic \texttt{zeek-cut}.} Switch your Zeek to TSV by appending \texttt{redef LogAscii::use\_json = F;} as the last line of \texttt{b08.zeek}, reload, write once more, then on your computer:
 \begin{lstlisting}[language=bash]
-docker compose exec zeek bash -c \
-   'cat /usr/local/zeek/logs/notice.log | \
-    zeek-cut -d ts src note msg | grep First_Time_Writer'
+docker compose exec zeek sh -c \
+    'zeek-cut -d ts src note msg < b08/notice.log'
 \end{lstlisting}
-Expected output (single line, columns tab-separated):
-\begin{lstlisting}[language=bash]
-2026-05-19T14:32:07+0000   172.28.0.20   ModbusWatch::First_Time_Writer  ...
+\par\noindent\begin{minipage}{\linewidth}
+Expected (tab-separated, one line per notice):
+\begin{lstlisting}
+2026-12-24T21:40:54+0000  172.18.0.100  ModbusWatch::Unsolicited_Write ...
+2026-12-24T21:40:54+0000  172.18.0.100  ModbusWatch::First_Time_Writer ...
+2026-12-24T21:40:54+0000  172.18.0.100  ModbusWatch::Register_Write    ...
 \end{lstlisting}
+\end{minipage}\par
 Either path gives the SOC the four facts they need to triage in under a minute: \emph{when, who, what, where}. Paste your one-liner into the deliverable.
+\end{stepbox}
+
+\begin{stepbox}{12 -- Clean up}
+On your computer, stop your Zeek; the sensor keeps running with the shipped rules:
+\begin{lstlisting}[language=bash]
+docker compose exec zeek pkill -f b08.zeek
+\end{lstlisting}
+Check on the HMI that the plant runs (\texttt{stop} is 0). Your files stay in \texttt{captures/}; \texttt{./lab reset} removes all Zeek logs, including \texttt{b08/}.
 \end{stepbox}
 
 \needspace{18\baselineskip}
@@ -406,10 +429,10 @@ Either path gives the SOC the four facts they need to triage in under a minute: 
 \begin{deliverbox}
 Hand in a single PDF or text file with:
 \begin{enumerate}\setlength{\itemsep}{1pt}
-  \item Your \texttt{/tmp/baseline\_triples.tsv} (the legitimate Modbus inventory).
-  \item The first 5 lines of \texttt{/tmp/baseline\_modbus.log} and the offending lines during the attack.
-  \item \texttt{notice.log} excerpts at three checkpoints: (i) after Step~5 with one alert, (ii) after Step~8 with two alerts, (iii) after Step~9 with zero alerts.
-  \item Your modified \texttt{local.zeek}, complete.
+  \item Your \texttt{b08-baseline\_triples.tsv} (the legitimate Modbus inventory), with every source named.
+  \item \texttt{b08-baseline\_modbus.log} and the offending \texttt{modbus.log} lines during the attack.
+  \item \texttt{notice.log} excerpts at three checkpoints: (i) after Step~5 (the sensor's alerts on your writes), (ii) after Step~8 with two alerts for one write, (iii) after Step~9 with no HMI alert but your write still alerting.
+  \item Your \texttt{b08.zeek}, complete.
   \item Your layered-defence sketch with FR labels (Step~10).
   \item The one-line incident summary from Step~11.
   \item A 5-line answer to: \emph{``If this alert lands in the SOC at 03:00, who is paged, what is their first action, and what is the one piece of evidence they should preserve before doing anything else?''}

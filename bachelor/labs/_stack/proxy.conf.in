@@ -1,0 +1,99 @@
+# ./lab up writes .run/proxy.conf from this file, with your ports (@PORT_<NAME>@). Adapted from the public course lab
+# of Industrial Cyber School (github.com/industrialcyberschool/labs): fixed upstream addresses only, no name lookups;
+# the Host must be 127.0.0.1:<port> or localhost:<port>, and requests that another website sends are refused.
+worker_processes 1;
+pid /tmp/nginx.pid;
+error_log /dev/stderr warn;
+events { worker_connections 256; }
+http {
+  access_log off;
+  server_tokens off;
+  client_body_temp_path /tmp/cb; proxy_temp_path /tmp/pt; fastcgi_temp_path /tmp/fc;
+  uwsgi_temp_path /tmp/uw; scgi_temp_path /tmp/sc;
+  client_max_body_size 50m;
+  map $http_upgrade $connection_upgrade { default upgrade; '' close; }
+  server {   # landing: Landing page, Theory Path, CTF (CybICS)
+    listen 172.19.250.2:10000;
+    if ($http_host !~ "^(127\.0\.0\.1|localhost):@PORT_LANDING@$") { return 403; }
+    if ($http_origin !~ "^(http://(127\.0\.0\.1|localhost):@PORT_LANDING@)?$") { return 403; }
+    if ($http_sec_fetch_site = "cross-site") { return 403 "Refused: links from other websites cannot open the lab. Type the address into your browser yourself.\n"; }
+    location /api/webshell/ { return 403; }   # unauthenticated shell; the course uses the attacker terminal
+    location = /webshell { return 403; }
+    location / { proxy_pass http://172.18.0.20:80; proxy_http_version 1.1; proxy_set_header Host $http_host;
+      proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection $connection_upgrade;
+      proxy_read_timeout 1h; proxy_buffering off; proxy_connect_timeout 3s; }
+  }
+  server {   # plant: Plant view (hwio)
+    listen 172.19.250.2:10001;
+    if ($http_host !~ "^(127\.0\.0\.1|localhost):@PORT_PLANT@$") { return 403; }
+    if ($http_origin !~ "^(http://(127\.0\.0\.1|localhost):@PORT_PLANT@)?$") { return 403; }
+    if ($http_sec_fetch_site = "cross-site") { return 403 "Refused: links from other websites cannot open the lab. Type the address into your browser yourself.\n"; }
+    location / { proxy_pass http://172.18.0.2:8090; proxy_http_version 1.1; proxy_set_header Host $http_host;
+      proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection $connection_upgrade;
+      proxy_read_timeout 1h; proxy_buffering off; proxy_connect_timeout 3s; }
+  }
+  server {   # hmi: HMI (FUXA)
+    listen 172.19.250.2:10002;
+    if ($http_host !~ "^(127\.0\.0\.1|localhost):@PORT_HMI@$") { return 403; }
+    if ($http_origin !~ "^(http://(127\.0\.0\.1|localhost):@PORT_HMI@)?$") { return 403; }
+    if ($http_sec_fetch_site = "cross-site") { return 403 "Refused: links from other websites cannot open the lab. Type the address into your browser yourself.\n"; }
+    location / { proxy_pass http://172.18.0.4:1881; proxy_http_version 1.1; proxy_set_header Host $http_host;
+      proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection $connection_upgrade;
+      proxy_read_timeout 1h; proxy_buffering off; proxy_connect_timeout 3s; }
+  }
+  server {   # openplc: OpenPLC
+    listen 172.19.250.2:10003;
+    if ($http_host !~ "^(127\.0\.0\.1|localhost):@PORT_OPENPLC@$") { return 403; }
+    if ($http_origin !~ "^(http://(127\.0\.0\.1|localhost):@PORT_OPENPLC@)?$") { return 403; }
+    if ($http_sec_fetch_site = "cross-site") { return 403 "Refused: links from other websites cannot open the lab. Type the address into your browser yourself.\n"; }
+    location / { proxy_pass http://172.18.0.3:8080; proxy_http_version 1.1; proxy_set_header Host $http_host;
+      proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection $connection_upgrade;
+      proxy_read_timeout 1h; proxy_buffering off; proxy_connect_timeout 3s; }
+  }
+  server {   # ids: IDS (CybICS)
+    listen 172.19.250.2:10004;
+    if ($http_host !~ "^(127\.0\.0\.1|localhost):@PORT_IDS@$") { return 403; }
+    if ($http_origin !~ "^(http://(127\.0\.0\.1|localhost):@PORT_IDS@)?$") { return 403; }
+    if ($http_sec_fetch_site = "cross-site") { return 403 "Refused: links from other websites cannot open the lab. Type the address into your browser yourself.\n"; }
+    location / { proxy_pass http://172.18.0.21:8443; proxy_http_version 1.1; proxy_set_header Host $http_host;
+      proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection $connection_upgrade;
+      proxy_read_timeout 1h; proxy_buffering off; proxy_connect_timeout 3s; }
+  }
+  server {   # terminal: Attacker terminal
+    listen 172.19.250.2:10005;
+    if ($http_host !~ "^(127\.0\.0\.1|localhost):@PORT_TERMINAL@$") { return 403; }
+    if ($http_origin !~ "^(http://(127\.0\.0\.1|localhost):@PORT_TERMINAL@)?$") { return 403; }
+    if ($http_sec_fetch_site = "cross-site") { return 403 "Refused: links from other websites cannot open the lab. Type the address into your browser yourself.\n"; }
+    location / { proxy_pass http://172.18.0.100:7681; proxy_http_version 1.1; proxy_set_header Host $http_host;
+      proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection $connection_upgrade;
+      proxy_read_timeout 1h; proxy_buffering off; proxy_connect_timeout 3s; }
+  }
+  server {   # kali: Kali desktop (full)
+    listen 172.19.250.2:10006;
+    if ($http_host !~ "^(127\.0\.0\.1|localhost):@PORT_KALI@$") { return 403; }
+    if ($http_origin !~ "^(http://(127\.0\.0\.1|localhost):@PORT_KALI@)?$") { return 403; }
+    if ($http_sec_fetch_site = "cross-site") { return 403 "Refused: links from other websites cannot open the lab. Type the address into your browser yourself.\n"; }
+    location / { proxy_pass http://172.18.0.100:6081; proxy_http_version 1.1; proxy_set_header Host $http_host;
+      proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection $connection_upgrade;
+      proxy_read_timeout 1h; proxy_buffering off; proxy_connect_timeout 3s; }
+  }
+  server {   # ews: Engineering workstation (full)
+    listen 172.19.250.2:10007;
+    if ($http_host !~ "^(127\.0\.0\.1|localhost):@PORT_EWS@$") { return 403; }
+    if ($http_origin !~ "^(http://(127\.0\.0\.1|localhost):@PORT_EWS@)?$") { return 403; }
+    if ($http_sec_fetch_site = "cross-site") { return 403 "Refused: links from other websites cannot open the lab. Type the address into your browser yourself.\n"; }
+    location / { proxy_pass http://172.18.0.10:6080; proxy_http_version 1.1; proxy_set_header Host $http_host;
+      proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection $connection_upgrade;
+      proxy_read_timeout 1h; proxy_buffering off; proxy_connect_timeout 3s; }
+  }
+  server {   # course: the course page and the lab sheets (static files, read only)
+    listen 172.19.250.2:10008;
+    if ($http_host !~ "^(127\.0\.0\.1|localhost):@PORT_COURSE@$") { return 403; }
+    if ($http_origin !~ "^(http://(127\.0\.0\.1|localhost):@PORT_COURSE@)?$") { return 403; }
+    if ($http_sec_fetch_site = "cross-site") { return 403 "Refused: links from other websites cannot open the lab. Type the address into your browser yourself.\n"; }
+    include /etc/nginx/mime.types;
+    root /course;
+    index index.html;
+    location / { try_files $uri $uri/ =404; }
+  }
+}

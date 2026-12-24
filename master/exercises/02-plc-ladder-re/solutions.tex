@@ -134,12 +134,12 @@ note that the bomb survives a functional test because the trigger is cumulative 
 \textbf{Exercise 2.5 -- Scan-cycle impact.}\\[2pt]
 (1)~Added cost = 0.3 + 0.5 + 64\,\texttimes\,1.1 = 0.8 + 70.4 = 71.2\,µs. New body
 = 40 + 71.2 = 111.2\,µs. As a fraction of the clean body:
-71.2/40 = 178\,\% added (the body is now ≈\,2.78\,\texttimes its original cost). As a fraction of
+71.2/40 = 178\,\% added (the body is now ≈\,2.78\,\texttimes\ its original cost). As a fraction of
 the 20\,ms period: 111.2\,µs\,/\,20\,000\,µs = 0.56\,\% of the budget
 used (added load alone = 0.36\,\%).\\
 (2)~Overrun risk appears when total scan work (body + I/O update + task overhead) approaches
 the 20\,ms period. Even ignoring overhead, the body would need to grow to ≈\,20\,000\,µs
--- roughly 500\,\texttimes its clean cost -- before the period is threatened. The attacker's
+-- roughly 500\,\texttimes\ its clean cost -- before the period is threatened. The attacker's
 71.2\,µs is nowhere near the ≈\,19\,960\,µs of added work that would be needed; it is
 invisible at the period scale.\\
 (3)~``Measure the scan time'' is weak because realistic malicious logic adds microseconds against a

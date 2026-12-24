@@ -6,9 +6,10 @@
 #   ./preflight.sh --lab NN    # only check prerequisites for one lab (NN = 01..08)
 #
 # The script does NOT install anything; it only reports presence / absence
-# and prints a per-lab verdict. The Bachelor `bachelor/labs/_stack/`
-# services are checked separately because most Master labs assume the
-# Bachelor stack is up.
+# and prints a per-lab verdict. Every tool listed here (except Ghidra) is
+# also in the Master analysis box of the course lab (`./lab up master`,
+# then `./lab shell master-extras`), so MISSING on the host is fine if you
+# work there. The lab itself is tested by bachelor/labs/preflight.sh --master.
 
 set -u
 
@@ -43,17 +44,22 @@ check_py_module() {                               # check_py_module <module> <pr
     else miss "$2 (Python module \`$1\`) -- \`pip install $1\`"; fi
 }
 
-# --- Bachelor stack health (most Master labs assume it is up) -------------
-echo "${BOLD}== Bachelor lab stack (most Master labs depend on it) ==${RST}"
+# --- the course lab (most Master labs use it) -----------------------------
+echo "${BOLD}== Course lab (the CybICS plant; most Master labs use it) ==${RST}"
 if have_cmd docker; then
     ok "docker"
-    if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx is-openplc; then
-        ok "is-openplc container running"
+    if [[ -n "$(docker ps -q --filter label=com.docker.compose.project=ics-course --filter label=com.docker.compose.service=openplc 2>/dev/null)" ]]; then
+        ok "the course lab is running"
+        if [[ -n "$(docker ps -q --filter label=com.docker.compose.project=ics-course --filter label=com.docker.compose.service=master-extras 2>/dev/null)" ]]; then
+            ok "the Master analysis box is running"
+        else
+            warn "the Master analysis box is not running -- start it with: bachelor/labs/_stack/lab up master"
+        fi
     else
-        warn "is-openplc not running -- bring the Bachelor stack up with: cd bachelor/labs/_stack && docker compose up -d"
+        warn "the course lab is not running -- start it with: bachelor/labs/_stack/lab up master"
     fi
 else
-    miss "docker -- install Docker Engine + Compose plugin"
+    miss "docker -- install Docker Engine 28+ with the Compose plugin (or Docker Desktop)"
 fi
 
 # --- Lab 01: Firmware RE --------------------------------------------------
@@ -117,8 +123,8 @@ fi
 if run_lab 04; then
     header 04 "Offensive ICS in Authorised Labs"
     check_cmd nmap          "nmap"
-    check_cmd docker        "docker (everything attacker-side runs inside \`is-student\`)"
-    # pymodbus / asyncua live in the is-student container, not on the host.
+    check_cmd docker        "docker (everything attacker-side runs in the lab's attacker terminal)"
+    # nmap, pymodbus, snap7 and asyncua live in the attacker terminal, not on the host.
 fi
 
 # --- Lab 05: Secure-by-Design Architectures -------------------------------

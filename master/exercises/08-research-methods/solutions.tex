@@ -21,10 +21,10 @@ answer over an ambitious vague one.
 \textbf{Exercise 8.1 -- Vague topic to falsifiable RQ.}
 \textbf{RQ:} ``Does the Modbus/TCP write-coil injection rate (writes/s) change the
 per-minute count of unsolicited-write notices raised by a Zeek monitor on the
-Bachelor OpenPLC stack?'' \textbf{H1:} a higher injection rate increases the
+course lab (the OpenPLC of CybICS)?'' \textbf{H1:} a higher injection rate increases the
 detection count by a measurable margin. \textbf{H0:} injection rate has no
 measurable effect on the detection count. \textbf{Scope IN:} one protocol
-(Modbus/TCP), one component (OpenPLC + Zeek), one metric (notices/min). \textbf{Scope OUT:}
+(Modbus/TCP), one component (the CybICS PLC + Zeek), one metric (notices/min). \textbf{Scope OUT:}
 all other protocols, real plants, evasion variants.
 \textit{FINER:} \emph{Feasible} -- runs in one session on hardware you own;
 \emph{Interesting} -- detection scaling informs sensor tuning; \emph{Novel} --
@@ -72,7 +72,7 @@ imbalanced data and a difference-of-means with no variance are the two classic O
 \midrule
 Independent variable & Modbus write-coil rate, levels \{1, 10, 50\} writes/s \\
 Dependent variable & Zeek unsolicited-write notices per minute (count/min) \\
-Controlled variables & stack commit hash, container CPU/mem limits, payload size, MTU, target coil range, capture interface \\
+Controlled variables & lab commit hash (CybICS images pinned by digest), container CPU/mem limits, payload size, target coil or register, capture point \\
 Baseline / control & idle poll loop only, zero injection \\
 Metric definition & notices/min = \texttt{grep -c} of the notice tag over a fixed 60\,s window \\
 Repetitions \& order & ≥\,5 runs per level; level order randomised to defeat warm-up bias \\
@@ -86,6 +86,10 @@ with rate across levels (e.g.\ a trend test, or non-overlapping CIs between 1 an
 result. \textbf{Rubric:} every table row present; a real baseline (idle, not just
 ``low rate''); ≥\,5 reps and randomised order; at least two confounds each with
 a concrete mitigation; an explicit decision rule for rejecting H0.
+\textit{Pilot note:} on the course lab the ModbusWatch rule raises one notice
+per write, so a pilot run already shows notices = writes sent (measured up to
+1000 writes/s). Credit a student who predicts this and says what it means: the
+experiment tests the sensor's capacity, not the rule's logic.
 \end{solutionbox}
 
 \begin{solutionbox}
@@ -166,16 +170,16 @@ rejects ``proves''; states a concrete bar for belief.
 \texttt{data/} (raw CSV or fetch script, with provenance); \texttt{results/} +
 \texttt{figures/} (regenerated outputs + \texttt{CHECKSUMS}); \texttt{requirements.txt}
 (\texttt{pip freeze}, exact versions); \texttt{docs/env.txt} (Docker + compose
-versions, pinned Bachelor-stack commit hash); \texttt{LICENSE} (permissive).
+versions, pinned course-lab commit hash); \texttt{LICENSE} (permissive).
 \textit{Three ICS reproducibility killers + the pin that defeats each:}
-(1)~closed-source or unpinned dependencies $\to$ open tools only (OpenPLC, Zeek,
+(1)~closed-source or unpinned dependencies $\to$ open tools only (CybICS, OpenPLC, Zeek,
 pymodbus), \texttt{requirements.txt} from \texttt{pip freeze} and a fixed base image
 digest; (2)~``works only on the author's testbed'' $\to$
-ship against the public Bachelor Docker stack pinned to a recorded commit hash;
+ship against the public course lab (CybICS, MIT) pinned to a recorded commit hash;
 (3)~NDA-bound or vanishing data $\to$ capture only on your own testbed (no NDA), commit
 the raw CSV (or a hashed fetch script) with a \texttt{CHECKSUMS} file so a re-runner
 confirms a byte match. \textit{One-command
-path:} \texttt{git clone \dots\ \&\& docker compose up -d \&\& ./scripts/run\_all.sh}
+path:} \texttt{git clone \dots\ \&\& bachelor/labs/\_stack/lab up \&\& ./scripts/run\_all.sh}
 $\to$ \texttt{figures/result.png}, hash-checked against \texttt{CHECKSUMS}.
 \textbf{Rubric:} maps to ACM Available + Reusable (env pinning + runnable, not just
 posted); names three killers from the lecture (closed-source dependencies,

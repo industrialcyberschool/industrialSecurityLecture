@@ -52,7 +52,7 @@
 OT cybersecurity sits awkwardly between two worlds. IT-trained students don't know what a PLC is; control engineers don't know what a CVE is; the textbooks assume one and skip the other. This course is the bridge. It is:
 
 - **Heavily IT-flavoured.** Every ICS concept is introduced with an IT analogue so an SRE, web-app engineer, or pen-tester can follow without a primer on relay logic.
-- **Hands-on.** Ten labs, all running locally on a single `docker compose up -d`. OpenPLC, OPC UA, MQTT, Zeek, and a "student" container with everything pre-installed.
+- **Hands-on.** Eighteen labs on one local lab, started with `./lab up`: the [CybICS](https://github.com/CybICS-lab/CybICS) training plant (a real OpenPLC runtime controlling a simulated gas-pressure process, a FUXA HMI, OPC UA and S7), plus an MQTT edge gateway, a Zeek sensor and an attacker terminal with everything pre-installed. Contained: no route to the internet or your network.
 - **Anchored to the standards practitioners actually cite.** IEC 62443 is the spine — every section ties back to specific parts (1-1 concepts, 2-1 program, 3-2 risk/zones, 3-3 FRs 1–7, 4-1 SDL, 4-2 components).
 - **Part of [Industrial Cyber School](https://industrialcyberschool.com/).** Same brand, palette and errata channel as the [OT Security Notes](https://industrialcyberschool.com/notes/): hands-on OT security, from PLC to policy.
 - **Rebrandable in two minutes.** Point `branding.tex` at your own logo, set two hex codes and a series line, re-run `make`. Done.
@@ -131,33 +131,29 @@ make verify          # builds every PDF; fails if any LaTeX log has 'Overfull'
 
 A green `make verify` means every slide, exercise, lab, and handout has compiled cleanly and nothing overflows a page.
 
-### Bring up the lab stack
+### Bring up the lab
+
+Needs Docker 28 or newer (Docker Desktop with WSL 2 on Windows) and about 8 GB of disk.
 
 ```bash
 cd bachelor/labs/_stack
-docker compose up -d                     # OpenPLC + OPC UA + MQTT + Zeek + student
-docker compose exec student bash         # drop into the student VM-equivalent
+./lab up                 # the CybICS plant + course services; checks that the lab is contained
+./lab shell              # the attacker terminal (also in the browser: http://127.0.0.1:7681)
 
-# Smoke test from inside the student container:
+# inside the attacker terminal:
 python3 /labs/scripts/modbus_read.py
-# → Registers 0..9: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+# → GST  80 bar | HPT  84 bar | stop 0 | manual 0 | operational 1 | blowout 0 || compressor 1 | valve 1 | ...
 ```
 
-Open the lab landing page at <http://127.0.0.1:8000> — brand-consistent overview of all 10 labs, deep-linking to the PDFs, with a quick-reference strip (Modbus function codes, addressing, one-liners) and a troubleshooting cheat sheet.
+`./lab up` prints the web pages, all on 127.0.0.1 only: the course page with every lab sheet (<http://127.0.0.1:8000>), the HMI (1881), the plant view (8090), OpenPLC (8080), and CybICS's own landing page with its Theory Path and CTF (8082). `./lab up master` adds the Master analysis box, `./lab up full` the Kali desktop and the engineering workstation of CybICS.
 
-> **PDFs are built from source, not committed to git.** The landing page links to lab PDFs; on a fresh clone they don't exist yet. Build them once — either with the top-level `make` (above), or, if you only have Docker, with the opt-in build service:
->
-> ```bash
-> # From bachelor/labs/_stack/ — uses TeX Live in a container (~2 GB, one-time):
-> docker compose --profile docs run --rm build-docs
-> ```
->
-> After it finishes, reload the landing page and every "Open lab" button works. The normal `docker compose up -d` stays lightweight and never pulls TeX Live.
+> **PDFs are built from source, not committed to git.** On a fresh clone the course page has no PDFs yet. Build them once with the top-level `make` (above), or, with Docker only, with `./lab docs` (TeX Live in a container, about 5 GB, one-time).
 
-### Tear it all down
+### Stop it
 
 ```bash
-docker compose down -v   # also drops captured PCAPs
+./lab down     # stop the lab (captures in _stack/captures/ stay)
+./lab reset    # back to the start state
 ```
 
 ## Course outline
@@ -167,7 +163,7 @@ docker compose down -v   # also drops captured PCAPs
 | #  | Section                                | IEC 62443 anchor                       | Lab                                          | Lab time     |
 |----|----------------------------------------|----------------------------------------|----------------------------------------------|--------------|
 | 01 | Introduction to Industrial Security    | 1-1 concepts                           | Orientation + first Modbus read              | 60–90 min    |
-| 02 | ICS & SCADA Fundamentals               | 1-2 glossary, 4-2 components           | Control-loop end-to-end on OpenPLC           | 60–90 min    |
+| 02 | ICS & SCADA Fundamentals               | 1-2 glossary, 4-2 components           | Control loop end-to-end on the CybICS plant  | 60–90 min    |
 | 03 | Industrial Network Architectures       | 3-2 zones & conduits, 3-3 SR 5         | Purdue mapping + firewall ruleset            | 75–90 min    |
 | 04 | Industrial Protocols                   | 3-3 FR 1–7, 4-2 CRs                    | Modbus + OPC UA + MQTT side-by-side          | 90–120 min   |
 | 05 | Threat Landscape & Case Studies        | 1-1 threat actors, 3-3 SL 1–4          | Reproduce a Stuxnet-shape, detect in Zeek    | 90–120 min   |
@@ -186,47 +182,42 @@ Day-by-day pacing is in `bachelor/handouts/delivery-schedule.pdf`.
 | 01 | Firmware Reverse Engineering           | OWASP FSTM + 62443-4-1 + ISO/IEC 29147          | binwalk → Ghidra on a real firmware image            |
 | 02 | PLC Ladder Reverse Engineering         | IEC 61131-3 + 62443-4-2 CR 3.4                  | Lift ST/LD from OpenPLC artefacts, spot logic bombs  |
 | 03 | Advanced ICS Protocols                 | IEC 62351 + IEC 61850 + OPC UA Parts 2/4        | S7commPlus dissection, GOOSE spoof in Wireshark      |
-| 04 | Offensive ICS in Authorised Labs       | MITRE ATT&CK for ICS + ICS Cyber Kill Chain     | Contained pentest of the Bachelor lab stack          |
+| 04 | Offensive ICS in Authorised Labs       | MITRE ATT&CK for ICS + ICS Cyber Kill Chain     | Contained pentest of the CybICS lab                  |
 | 05 | Secure-by-Design Architectures         | IEC 62443-3-2 / -3-3 / -4-1 / -4-2 + NIST 800-207 | SL-T derivation + vendor SDL contract pack         |
 | 06 | Threat Intelligence for OT             | Diamond Model + ATT&CK for ICS + STIX 2.1       | Industroyer2 walk-through; PIR authoring             |
 | 07 | Safety / Security Co-Engineering       | IEC 61508 + 61511 + 62443 + ISA TR84.00.09      | Cyber-HAZOP / SECOP table on a worked node           |
 | 08 | Research Methods and Seminar Work      | ACM AE badging + Cook & Campbell + ISO 29147    | Reproducible artefact + seminar presentation         |
 
-## Lab stack architecture
+## Lab architecture
 
-All 10 Bachelor labs run on **one** Docker Compose stack — no cloud account, no licence dance, no PLC hardware. The whole plant fits on a laptop.
+All labs, Bachelor and Master, run on **one** local lab: no cloud account, no licence, no PLC hardware. The plant is [CybICS](https://github.com/CybICS-lab/CybICS) v1.2.8 (MIT), pinned by image digest, in the same contained setup as the [course lab of Industrial Cyber School](https://github.com/industrialcyberschool/labs); the course adds its own services next to it.
 
 ```
-┌─────────────────────────────────────────────────────────────────────────┐
-│  Host (your laptop)                                                     │
-│                                                                         │
-│    Browser ── http://127.0.0.1:8000 ─► landing  (nginx, lab overview)   │
-│    Browser ── http://127.0.0.1:8080 ─► openplc   (web UI)               │
-│    tshark / Wireshark on .pcap files in bachelor/labs/_stack/captures/  │
-│                                                                         │
-│  ┌────────────── Docker network is-lab (172.28.0.0/16) ──────────────┐  │
-│  │                                                                   │  │
-│  │   openplc (172.28.0.10)  ──Modbus/502── student (172.28.0.20)     │  │
-│  │      └── runs conveyor.st ladder logic                            │  │
-│  │      └── zeek shares its netns ──► passive IDS on every packet    │  │
-│  │                                                                   │  │
-│  │   opcua   (172.28.0.11) :4840   open62541 example server          │  │
-│  │   mqtt    (172.28.0.12) :1883   Mosquitto broker                  │  │
-│  │   landing (172.28.0.5)  :80     brand-consistent overview         │  │
-│  │   student (172.28.0.20)         debian + pymodbus + asyncua +     │  │
-│  │                                  paho-mqtt + tshark + nmap        │  │
-│  └───────────────────────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────┐
+│  Your computer: web pages on 127.0.0.1 only, through one proxy (ui)        │
+│    8000 course page + lab sheets   7681 attacker terminal   1881 HMI       │
+│    8090 plant view   8080 OpenPLC   8082 CybICS landing/CTF   8443 IDS     │
+│    captures (pcap) in bachelor/labs/_stack/captures/                       │
+│                                                                            │
+│  ┌── lab network 172.18.0.0/24: internal, no route out ──────────────────┐ │
+│  │ CybICS  hwio .2 (process simulation)   fuxa .4 (HMI)                  │ │
+│  │         openplc .3 (Modbus 502, S7 102, DNP3, EtherNet/IP, web 8080)  │ │
+│  │         opcua .5   s7com .6   landing .20   ids .21                   │ │
+│  │ course  mqtt .30 (broker)   gateway .31 (Modbus -> MQTT)              │ │
+│  │         zeek + span: in the PLC's network stack (sensor, SPAN port)   │ │
+│  │         attack-shell .100 (attacker terminal)   master-extras .40     │ │
+│  └───────────────────────────────────────────────────────────────────────┘ │
+└────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Auto-bootstrap: the one-shot `openplc-init` sidecar waits for OpenPLC to report healthy, then uploads and compiles `scripts/ladder/conveyor.st` (it stops with the compiler error if that fails), switches on *Start OpenPLC in RUN mode* so the program survives a container restart, and starts the PLC. By the time `docker compose up -d` returns, Modbus on port 502 is live — no manual web-UI clicking required.
+The register map, the process rules and every address are in [`bachelor/labs/_stack/PLANT.md`](bachelor/labs/_stack/PLANT.md). `./lab up` and `./lab check` run `checks/containment.sh`: the lab network is internal, nothing is privileged or uses the host network, only the proxy publishes pages (on 127.0.0.1), the lab cannot reach the internet or your computer, and the plant, the gateway and Zeek work.
 
-**Before Day 1**, run `bachelor/labs/preflight.sh` to verify every service starts and the smoke tests pass:
+**Before Day 1**, run the preflight. It starts the lab, tests every service the labs use and stops it again:
 
 ```bash
-bachelor/labs/preflight.sh           # default: build, test, tear down
-bachelor/labs/preflight.sh --pull    # refresh images first
-bachelor/labs/preflight.sh --keep    # leave the stack running afterwards
+bachelor/labs/preflight.sh            # start, test, stop
+bachelor/labs/preflight.sh --master   # also the Master analysis box
+bachelor/labs/preflight.sh --keep     # leave the lab running afterwards
 ```
 
 ## Repository layout
@@ -266,9 +257,8 @@ bachelor/labs/preflight.sh --keep    # leave the stack running afterwards
 │   ├── sections/NN-topic/     ← slides.tex → slides.pdf + notes.pdf
 │   ├── exercises/NN-topic/    ← exercises.tex + solutions.tex
 │   └── labs/
-│       ├── preflight.sh       ← smoke-test the docker stack
-│       ├── deep-test.sh       ← per-lab regression run
-│       ├── _stack/            ← docker-compose.yml + scripts/ + zeek/ + mqtt/
+│       ├── preflight.sh       ← test the lab before Day 1
+│       ├── _stack/            ← ./lab, compose.yml, PLANT.md, scripts/, zeek/, mqtt/
 │       └── NN-topic/lab.tex
 │
 └── master/                    ← advanced course (~60 h, lecture-ready)
@@ -333,7 +323,7 @@ The repository ships three GitHub Actions workflows:
 |---------------------|------------------------------------------|--------------|
 | `build.yml`         | every push / PR to `main`                | Build all PDFs in a TeX Live container; run `make verify`; upload artefacts |
 | `release.yml`       | git tag `v*`                             | Build PDFs; attach them to a GitHub Release |
-| `lab-stack.yml`     | weekly + manual                          | `docker compose up -d`; run preflight; tear down |
+| `lab-stack.yml`     | weekly, manual, and on lab changes       | `preflight.sh --master`: `./lab up`, containment check, service tests; stop |
 
 Workflow definitions live in `.github/workflows/`. They build inside the official `texlive/texlive` container image (LuaLaTeX), so contributors don't need TeX Live locally to verify their changes will pass CI.
 
@@ -352,7 +342,7 @@ Issue templates and a PR template live in `.github/`.
 
 - [x] Bachelor: 10 sections (slides + notes), 10 labs, 10 exercise+solution pairs, 3 handouts
 - [x] Master: 8 sections (slides + notes), 8 labs, 8 exercise+solution pairs
-- [x] One-command Docker lab stack with auto-bootstrap
+- [x] One-command contained lab on the CybICS plant (`./lab up`)
 - [x] IEC 62443 anchor frame in every section
 - [x] IT-student-friendly glossary frame and inline IT analogues throughout Bachelor
 - [x] Cross-references between Bachelor and Master sections
@@ -360,8 +350,8 @@ Issue templates and a PR template live in `.github/`.
 - [x] CI/CD: build + verify on every PR; PDF artefacts on tagged release
 - [x] Speaker-notes PDFs gated by `make verify` (no silent overflow)
 - [ ] Translations: DE (and EN if you write in another language)
-- [ ] OPC UA secure-mode lab variant (currently anonymous + None)
-- [ ] Add a S7 / EtherNet/IP lab using `snap7` and `pycomm3`
+- [ ] OPC UA secure-mode lab variant
+- [ ] Add an EtherNet/IP lab using `pycomm3`
 - [ ] Per-section flashcards (Anki deck export)
 
 ## License

@@ -179,18 +179,20 @@ behavioural detection \emph{and} one concrete signal.
 
 \begin{solutionbox}
 \textbf{Exercise 4.7 -- ``Impact'' section (model).}\\[2pt]
-\emph{Model narrative.} Any host on the control VLAN can command the conveyor PLC directly: with no
-authentication and no write allow-list, a single unauthenticated Modbus write sets or clears the
-motor output, overriding the operator and the control logic. The immediate process consequence is
-uncommanded actuator motion -- the conveyor can start or stop on an attacker's timing, independent
-of the start/stop and guard interlocks as seen at the protocol layer. The worst credible outcome is
-motion while a guard should hold the line stopped (maintenance, a cleared jam), creating an
-entrapment or crush hazard; a sustained write storm can hold the output against the interlock for as
-long as the attacker is on the wire. The safety dimension is therefore real: this finding can place
-a demand on the protective function and, in the worst case, contribute to personal injury, so it is
-a safety-relevant finding, not merely an availability one. Likelihood is high \emph{given} VLAN
-access -- the action needs only L2 reach and a standard Modbus client, no credentials, no exploit
-and no special knowledge beyond the coil address. We rate the process impact \textbf{High /
+\emph{Model narrative.} Any host on the control VLAN can command the compression unit's PLC
+directly: with no authentication and no write allow-list, a single unauthenticated Modbus write
+stops the unit, switches it to manual, or sets the compressor and valve outputs, overriding the
+operator and the control logic. The immediate process consequence is uncommanded actuator
+action -- the compressor can run with the outlet valve shut on an attacker's timing, independent
+of the PLC's pressure limits, and a sustained write storm holds it there even against the
+operator's STOP. The worst credible outcome is overpressure of the high-pressure tank up to and
+beyond the mechanical relief valve, which in the lab vents more slowly than the compressor fills:
+loss of containment, a gas release, rupture of the vessel or its piping. The safety dimension is
+therefore real: this finding defeats the control-layer protections and leaves only the mechanical
+relief, so it can contribute to personal injury and is a safety-relevant finding, not merely an
+availability one. Likelihood is high \emph{given} VLAN access -- the action needs only L2 reach and
+a standard Modbus client, no credentials, no exploit and no special knowledge beyond the register
+map. We rate the process impact \textbf{High /
 safety-relevant}: low attacker effort, direct actuator control, and a credible path to physical
 harm; the CVSS-E score is secondary to that process-and-safety judgement.\\[2pt]
 \emph{Mark scheme:} must cover process consequence + worst credible outcome, the safety dimension

@@ -16,263 +16,292 @@
 \labheader
 
 \begin{goalbox}
-Lecturer / TA reference for Lab 05: what each attack step actually does
-to \texttt{conveyor.st} on OpenPLC, what Zeek's \texttt{local.zeek}
-policy will and will not flag, model answers, recurring mistakes, and a
-rubric mapped to the seven deliverable items. Values that depend on
-timing are given as ranges or described by shape.
+Lecturer / TA reference for Lab 05: what each attack step does to the
+CybICS plant (v1.2.8, \texttt{cybICS.st} on OpenPLC), what Zeek's
+\texttt{local.zeek} policy will and will not flag, model answers,
+recurring mistakes, and a rubric mapped to the seven deliverable items.
+All outputs were measured on the course lab in Dec 2026; values that
+depend on timing are given as ranges or described by shape.
 \end{goalbox}
 
 \begin{solutionbox}{The one fact that explains Parts 3--5}
-OpenPLC's Modbus server writes straight into the same I/O image the
-scan reads. The ladder recomputes every 20\,ms:
-\texttt{Motor := (Start OR Motor) AND Stop AND Guard1 AND Guard2;
-Lamp := Motor;}. Consequences:
+Two kinds of PLC memory, two outcomes for a forged write
+(\texttt{\_stack/PLANT.md}):
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item A write of \texttt{TRUE} to coil~0 (\texttt{Motor}) is
-        \emph{kept}: the seal-in term treats it like a start command,
-        as long as \texttt{Stop} and both guards are closed.
-  \item A write to coil~1 (\texttt{Lamp}) lasts only until the next
-        scan, at most 20\,ms, because \texttt{Lamp} is reassigned from
-        \texttt{Motor} every cycle.
-  \item Holding registers are not used by the program. OpenPLC backs
-        them with an internal buffer, so written values persist until
-        the runtime restarts.
+  \item \textbf{Forced values} are rewritten all the time: GST, HPT,
+        \emph{operational} and blowout by the process simulation (\texttt{hwio},
+        \texttt{172.18.0.2}, about every 20\,ms); the heartbeat and,
+        in automatic mode, the compressor, valve and refill coils by
+        the PLC program every 50\,ms scan. A forged write lasts one
+        update.
+  \item \textbf{Setpoints} -- \texttt{stop} and \texttt{manual} --
+        are written only by the HMI. A
+        forged write stays until someone writes it back.
+        \texttt{stop}~≠~0 makes the program switch every output
+        off in the next scan.
 \end{itemize}
+The lab uses only \texttt{stop}, which is safe: a stopped plant freezes
+(valve closed, compressor off). It never uses \texttt{manual} to drive
+the outputs: that path leads to the blowout and is the CybICS challenge
+\emph{Understanding the Physical Process}.
 \end{solutionbox}
 
 \solsection{Pre-flight and Part 1 -- Reconnaissance}
 
-\begin{solutionbox}{Step 0 -- Stack check}
-\texttt{curl} prints \texttt{HTTP 200}, but that only proves the web UI
-answers; the program could still be stopped. A stronger check is the
-last line of \texttt{docker compose logs openplc-init}
-(\texttt{OpenPLC is running 'conveyor'. Modbus on 127.0.0.1:502 is open.})
-or a successful \texttt{modbus\_read.py}. Mention this to students who
-lose time on a stopped PLC.
-\end{solutionbox}
-
-\needspace{10\baselineskip}
-\begin{solutionbox}{1.1 -- Nmap}
-Open: \texttt{502/tcp} and \texttt{8080/tcp}, nothing else up to 10000.
-With \texttt{-sV}, nmap~7.93 reports 502 as \texttt{modbus Modbus TCP}
-and 8080 as \texttt{http Werkzeug httpd 1.0.1 (Python 2.7.18rc1)}
-(OpenPLC's web UI is a Flask application on Python~2.7); other nmap or
-image versions may word this differently. Grade the two ports and the
-role of each. Model notes:
-port 502 means ``probably a PLC''; port 8080 is the engineering
-interface, and the upstream default login
-\texttt{openplc}\,/\,\texttt{openplc} works because the bootstrap
-script uses it.
+\begin{solutionbox}{Step 0 -- Lab check}
+\texttt{./lab check} passing proves containment and that the plant
+runs (the HPT changes over 3\,s). It does \emph{not} catch a plant left
+in \texttt{stop} by an earlier group: the check still passes. The
+\texttt{modbus\_read.py} line in Step~0 does: \texttt{stop} must be 0.
+If it is 1, \texttt{python3 /labs/scripts/modbus\_inject.py run}, or
+\texttt{./lab reset} on the host.
 \end{solutionbox}
 
 \needspace{12\baselineskip}
+\begin{solutionbox}{1.1 -- Nmap}
+Measured (nmap 7.99, 66\,s): open \texttt{102/tcp} (\texttt{Siemens S7
+PLC}), \texttt{502/tcp} (\texttt{Modbus TCP}), \texttt{8080/tcp} and
+\texttt{8443/tcp} (\texttt{Werkzeug httpd 2.3.7 (Python 3.11.2)}, the
+second as \texttt{ssl/http}). DNP3 (20000) and EtherNet/IP (44818) are
+open too but outside \texttt{1-10000}; Lab~06 scans them. Roles: 102
+is OpenPLC's S7 server (Snap7), 8080 the OpenPLC web UI (login
+\texttt{openplc}\,/\,\texttt{openplc}), 8443 OpenPLC's REST API over
+HTTPS (its own user database; that is the challenge \emph{The Forgotten
+API}, do not hand out how to get in). Grade ports and roles, not the
+exact version strings.
+\end{solutionbox}
+
+\needspace{10\baselineskip}
 \begin{solutionbox}{1.2 -- \texttt{modbus-discover}}
-The script sends function code 17 (Report Slave ID). OpenPLC's Modbus
-server implements only the read and write codes (1--6, 15, 16) plus
-its own debug codes and answers anything else with exception~1. With
-the default arguments, nmap stops at the first unit ID that answers,
-so the output is \texttt{sid 0x1: error: ILLEGAL FUNCTION}, as in
-the sheet. Model answer: no banner here, but the \emph{pattern} of
-supported and unsupported function codes fingerprints the
-implementation, and on many commercial PLCs FC17 or FC43 does return
-vendor and firmware strings.
+The script sends function code 17. OpenPLC's Modbus server implements
+the read and write codes (1--6, 15, 16) and answers anything else with
+exception~1, so the output is \texttt{sid 0x1: error: ILLEGAL
+FUNCTION}, as in the sheet (measured, 0.6\,s). Model answer: no banner
+here, but the \emph{pattern} of supported and unsupported function codes
+fingerprints the implementation, and on many commercial PLCs FC17 or
+FC43 does return vendor and firmware strings.
 \end{solutionbox}
 
 \solsection{Part 2 -- Baseline}
 
-\begin{solutionbox}{2.1 -- Baseline read}
-Registers: ten zeros, unless Step~4.2 was run earlier without a PLC
-restart (then registers 0 and~1 read 9000 and 1500). Idle bits:
-\begin{lstlisting}
-coils 0..7   : [False, False, False, False, False, False, False, False]
-discrete 0..7: [False, True, True, True, False, False, False, False]
-\end{lstlisting}
-The mapping list in the sheet is correct.
+\begin{solutionbox}{2.1 -- Map and writers}
+The table in the sheet is correct. Expected observations: HPT
+saw-tooth between about 60 and 90\,bar (compressor latch: on below 60
+while GST > 50, off at 90); valve open and \emph{operational} 1 while
+HPT is between 50 and 100; GST refilled below 60 up to 240. Strong
+students notice the refill and compressor are latches (hysteresis);
+finding the latch words in the PLC's memory is the CybICS challenge
+\emph{Register Map Recon} (do not give their addresses).
 \end{solutionbox}
 
-\needspace{8\baselineskip}
-\begin{solutionbox}{2.2 -- 60-second baseline}
-\texttt{modbus\_poll\_loop.py} reads ten holding registers every 2\,s,
-so 60\,s gives about 30 requests (29--31) on one TCP connection, with
-transaction IDs counting up from~1. In Zeek: one \texttt{conn.log}
-flow from \texttt{172.28.0.20} to \texttt{172.28.0.10:502} and about
-30 \texttt{READ\_HOLDING\_REGISTERS} records in \texttt{modbus.log}.
-No notice.
+\needspace{12\baselineskip}
+\begin{solutionbox}{2.2--2.3 -- Recording and baseline}
+\texttt{./lab shell span} opens bash in the \texttt{span} container
+(it prints the attacker terminal's banner because it uses the same
+image; its address is the PLC's). \texttt{timeout 60} ends tcpdump
+cleanly, which then prints the packet count. Measured: 1335 packets,
+123\,KB. Requests in 60\,s:
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item HMI \texttt{.4}: 59--60 each of FC~3 and FC~1 (one poll a
+        second);
+  \item gateway \texttt{.31}: 60 + 60, same rhythm;
+  \item OPC UA server \texttt{.5}: 180 FC~3 (it mirrors the values
+        for its clients);
+  \item attacker \texttt{.100}: about 30 FC~3 + 28--30 FC~1 (poll loop
+        every 2\,s for 55\,s) and 2 FC~6.
+\end{itemize}
+The FC~6 lines: \texttt{172.18.0.100 1128 1}, \texttt{172.18.0.3 1128
+1} (echo), then the same with 0, 10\,s later. Without \texttt{not host
+172.18.0.2} the file grows by about 50 simulation writes a second
+(FC~16, FC~6 and FC~1 from \texttt{.2}) and the table is dominated by them.
 \end{solutionbox}
 
 \solsection{Part 3 -- Record and replay}
 
-\begin{solutionbox}{3.1 -- Capture}
-About 30 request/response pairs, all FC3, from \texttt{.20} to
-\texttt{.10} and back. The tshark summary lines show ``Query'' and
-``Response'' pairs; the field output in the sheet shows source,
-destination, transaction ID (counting up from~1) and function code~3.
-The command runs \texttt{tshark} inside the student container, so the
-host needs no Wireshark.
+\begin{solutionbox}{3.1 -- Replay of the reads}
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item scapy 2.7 is in the attacker image; the
+        \texttt{warnings.simplefilter} line hides a
+        \texttt{CryptographyDeprecationWarning} it prints on import.
+  \item N is the number of recorded FC~3 requests from \texttt{.100},
+        30 measured: 28 from the poll loop plus the read-back of each
+        \texttt{modbus\_inject.py} run, which is also FC~3. Run time
+        about 4\,s (scapy loads the 1300-packet file first, the
+        replay itself takes 1.6\,s).
+  \item Each request is the full TCP payload, MBAP header included, so
+        the replay repeats the old transaction IDs (1, 3, 5, \ldots:
+        the poll alternated FC~3 and FC~1) on a fresh connection.
+  \item The HMI shows no change: reads have no effect.
+\end{itemize}
+The replay is \emph{not} indistinguishable on the wire: one request
+every 50\,ms instead of every 2\,s on a new connection. Step~5.3 uses
+that.
 \end{solutionbox}
 
-\needspace{12\baselineskip}
-\begin{solutionbox}{3.2 -- Replay}
-\begin{itemize}\setlength{\itemsep}{1pt}
-  \item scapy ships in the \texttt{student} image. A
-        \texttt{ModuleNotFoundError: No module named 'scapy'} means the
-        image predates that: \texttt{docker compose build student}, then
-        \texttt{docker compose up -d student}.
-  \item With scapy, N equals the number of client segments with
-        payload, about 30 (more if TCP retransmitted). Progress lines
-        appear for packets 1, 11, 21 and so on, as in the sheet.
-  \item Each ``PDU'' is the full TCP payload, MBAP header included, so
-        the replay also repeats the old transaction IDs 1, 2, 3 \ldots
-        on a fresh connection.
-  \item The HMI shows no change: reads have no effect on the process.
-\end{itemize}
-The replay is \emph{not} indistinguishable on the wire: it sends one
-request every 50\,ms instead of every 2\,s, a forty-fold rate increase
-on a new connection. The sheet points this out; Step~5.3 asks students
-to use it.
+\needspace{8\baselineskip}
+\begin{solutionbox}{3.2 -- Replay of the stop}
+\texttt{replay.py 6 1} sends the first recorded FC~6 request: the
+twelve bytes of \texttt{modbus\_inject.py stop}, transaction ID 1. The
+PLC answers with the echo and the plant stops, exactly as with the
+original command (measured: \texttt{stop 1}, \texttt{operational 0},
+all outputs 0). Without the count, \texttt{replay.py 6} replays stop
+\emph{and} run 50\,ms apart: the plant blinks, and a student may think
+the replay failed. Model sentence: ``Modbus requests carry no
+freshness (nonce, timestamp, sequence bound to a session) and no
+sender identity, so any recorded request is valid forever, from
+anyone.''
 \end{solutionbox}
 
 \solsection{Part 4 -- Set-point spoofing}
 
-\begin{solutionbox}{4.1 -- What the spoofing loop really shows}
-\begin{itemize}\setlength{\itemsep}{1pt}
-  \item Output: \texttt{wrote N pairs in 30 s} with N a little
-        \emph{under} 600: each iteration sleeps 50\,ms \emph{plus} two
-        Modbus round trips. On a slow host N can be much lower; any
-        value is fine.
-  \item \texttt{Motor} goes \texttt{TRUE} on the first write and stays
-        \texttt{TRUE}, sealed in by the ladder. It does not override
-        the ladder; the ladder accepts the write as a start command.
-  \item \texttt{Lamp} is \texttt{FALSE} only between a write and the
-        next scan (at most 20\,ms out of each loop of about 55\,ms). The
-        Monitoring page samples it, so most refreshes show
-        \texttt{Lamp = TRUE}; a disagreement shows up in roughly one
-        sample in four (measured: 48 of 200 random reads during the
-        loop), so the lamp flickers but never stays off.
-  \item After the loop ends, the motor keeps running and the lamp is
-        \texttt{TRUE}. The sheet's reset command writes coil~0
-        \texttt{False}. (The HMI's Force option has no effect in this
-        OpenPLC build.)
-\end{itemize}
-Model insight for the write-up: to keep a lie on screen, the attacker
-must either out-run the scan cycle or change what the HMI reads. Real
-deception (Stuxnet) did the second: it fed recorded values to the
-operator display instead of fighting the controller's logic.
+\begin{solutionbox}{4.1 -- Which variable sticks}
+Reasoning only. A forged HPT lasts until the next simulation update
+(about 20\,ms); holding it needs a write flood faster than the field,
+which is the subject of the CybICS challenges named in the sheet. Do
+not walk students through the flood: \emph{Flood \& Overwrite} is a
+challenge, and what the flood does to the plant is its solution.
 \end{solutionbox}
 
-\needspace{8\baselineskip}
-\begin{solutionbox}{4.2 -- Holding-register set-point}
-The output is \texttt{[9000, 1500]} as in the sheet: two FC6 writes,
-then one FC3 read. Both values persist until OpenPLC restarts, so they
-reappear in later \texttt{modbus\_read.py} runs. Expected answer to the
-thought experiment: the HMI plots whatever register it was configured
-to read; if that is register~1, the operator sees 1500 while the
-target is 9000.
+\needspace{14\baselineskip}
+\begin{solutionbox}{4.2 -- What the deception really shows}
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item The two publishers send 40 messages each, 0.5\,s apart, so the
+        lie lasts about 20\,s; the plant is stopped for that time and
+        resumes with \texttt{run}. The pressures freeze while it is
+        stopped.
+  \item The gateway publishes every topic once a second, retained, so
+        the dashboard sees two fake messages for each real one.
+        Measured over 12\,s: \texttt{stop 0} 22 times and
+        \texttt{stop 1} 11 times; \texttt{operational} 1 22 times and
+        0 11 times. A dashboard showing the last value shows a running
+        plant about two thirds of the time.
+  \item Retained messages: the gateway's real value is what a
+        \emph{new} subscriber gets first, because the fakes are not
+        retained. With \texttt{mosquitto\_pub -r} the attacker
+        could make the lie the first thing a new dashboard sees, but
+        the gateway overwrites the retained value within a second.
+  \item The HMI reads the PLC over Modbus and shows STOP throughout;
+        the screenshot in deliverable 4 should show that contrast.
+\end{itemize}
+Model insight: an attacker who can only add messages cannot remove the
+truth. To make a display lie for good, the attacker must sit in the
+path (ARP spoofing and a Modbus or MQTT proxy: the CybICS
+\emph{Man-in-the-Middle} challenge), or own the source of the values
+(the gateway, or the PLC itself as Stuxnet did).
 \end{solutionbox}
 
 \solsection{Part 5 -- Detection}
 
 \begin{solutionbox}{5.1 -- Log files}
 \texttt{local.zeek} turns on JSON output and loads the Modbus analyzer
-and \texttt{known-masters-slaves}, so expect at least
-\texttt{conn.log}, \texttt{modbus.log}, \texttt{notice.log} and
-\texttt{known\_modbus.log} (master \texttt{.20}, slave \texttt{.10}).
-Other files appear depending on traffic. For example,
-\texttt{http.log} records the host browser's visits to the web UI:
-they arrive on OpenPLC's \texttt{eth0} from the bridge gateway
-\texttt{172.28.0.1} through the port forward. The Monitoring page's
-own Modbus polling runs over OpenPLC's loopback interface and is
-\emph{not} seen by Zeek.
+and \texttt{known-masters-slaves}. Expect \texttt{conn.log},
+\texttt{modbus.log} (large: the HMI, gateway and OPC UA server poll all
+the time), \texttt{notice.log}, \texttt{known\_modbus.log} (masters
+\texttt{.4}, \texttt{.5}, \texttt{.31}, \texttt{.100}; slave
+\texttt{.3}), plus \texttt{packet\_filter.log}, \texttt{weird.log} and,
+after the nmap scan of Part~1, \texttt{http.log}, \texttt{ssl.log},
+\texttt{dns.log} and others from the probes. The simulation's traffic
+is not there: the sensor's BPF filter excludes \texttt{172.18.0.2}.
 \end{solutionbox}
 
 \needspace{12\baselineskip}
 \begin{solutionbox}{5.2 -- Writes and notices}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \texttt{modbus.log}: about two \texttt{WRITE\_SINGLE\_COIL}
-        records per loop iteration from 4.1, plus two
-        \texttt{WRITE\_SINGLE\_REGISTER} records from 4.2. In JSON,
-        fields with no value are left out rather than printed as
-        \texttt{null}, and recent Zeek versions name the unit field
-        \texttt{unit}, not \texttt{unit\_id}. Accept the student's
-        actual field names.
-  \item \texttt{notice.log}: one \texttt{ModbusWatch::Unsolicited\_Write}
-        per write request, with the message
-        \texttt{Modbus write from 172.28.0.20 to 172.28.0.10 (FC=5)}
-        (\texttt{FC=6} for 4.2). The \texttt{NOTICE} call sets no
-        identifier, so nothing is suppressed: expect hundreds of
-        notices from one spoofing run (two per loop iteration).
-  \item \texttt{jq} runs inside the Zeek container (the image ships
-        it), so the host needs no extra tools. \texttt{todate} prints
-        UTC, e.g.\ \texttt{2026-12-24T09:15:02Z}.
+  \item \texttt{modbus.log}: a \texttt{WRITE\_SINGLE\_REGISTER} request
+        and response for every FC~6: two from Step 2.2, one or two from
+        3.2 (with the \texttt{run}), two from 4.2. Fields with no value
+        are left out; the unit field is \texttt{unit}. There is no
+        address or value field.
+  \item \texttt{notice.log}: one
+        \texttt{ModbusWatch::Unsolicited\_Write} per write request,
+        \texttt{Modbus write from 172.18.0.100 to 172.18.0.3 (FC=6)}.
+        The \texttt{NOTICE} call sets no identifier, so nothing is
+        suppressed.
+  \item \texttt{todate} prints UTC, e.g.\
+        \texttt{2026-12-24T21:54:06Z}. The first malicious write is
+        the replayed stop of 3.2 or, if the student counts the
+        engineer's commands as malicious too, the first one of 2.2;
+        accept either with a reason.
+  \item If a student clicked in the HMI, its writes appear with
+        \texttt{172.18.0.4} as the source.
 \end{itemize}
 \end{solutionbox}
 
-\needspace{8\baselineskip}
-\begin{solutionbox}{5.3 -- Replay detection}
-Correct: the replay produces only FC3 records and no notice. A new
-\texttt{conn.log} flow from the same client appears.
-Behavioural features that do expose it:
+\needspace{12\baselineskip}
+\begin{solutionbox}{5.3--5.4 -- Replay and deception}
+Correct: the replayed reads give only FC~3 records and no notice; the
+replayed stop gives exactly the notice the original gave. In
+\texttt{conn.log} (measured): the poll loop 55.59\,s and 116 packets,
+the read replay 1.59\,s and 64 packets, each \texttt{modbus\_inject.py}
+run under 0.1\,s and 6--7 packets. Behavioural features that do expose
+the replay:
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item request rate on the connection (one every 50\,ms against the
         2\,s baseline);
   \item transaction IDs restarting at 1 and repeating a sequence
-        already seen;
-  \item a new connection from a known master outside its usual
-        schedule.
+        already seen (needs the pcap or a Zeek script that keeps
+        history);
+  \item a write from a host that is not the HMI (\texttt{.4}).
 \end{itemize}
+5.4 prints \texttt{0}: no connection to the broker passes the PLC's
+link. (The query matches the broker as responder; nmap probes of
+1883 on the PLC itself do not count.)
 \end{solutionbox}
 
 \solsection{Part 6 -- Stretch and cleanup}
 
 \begin{solutionbox}{6.1 -- Mini-Shodan}
-OpenPLC does not implement FC43 (Read Device Identification) and
-returns exception~1, so \texttt{rr.isError()} is true and all three
-fields stay \texttt{'?'}, as in the sheet. (Note for students who
-adapt the script: pymodbus 3.6.9 names the unit argument
-\texttt{slave}; an \texttt{unit=} keyword is silently ignored and the
-request goes to unit~0.) The sweep takes about a minute: each unused
-address waits out the 0.2\,s connect timeout. In Zeek, the FC43
-request and its exception appear in \texttt{modbus.log}, as does the
-FC17 probe from Step~1.2. Reconnaissance leaves traces too.
+\raggedright
+OpenPLC does not implement FC~43 and returns exception~1
+(\texttt{ExceptionResponse(\ldots function\_code=171,
+exception\_code=1)}), so \texttt{rr.isError()} is true and all three
+fields stay \texttt{'?'}. Only \texttt{172.18.0.3} answers on 502.
+The sweep took 49\,s: each unused address waits out the 0.2\,s connect
+timeout. pymodbus 3.11 names the unit argument \texttt{device\_id};
+\texttt{slave=} from older examples raises a \texttt{TypeError}. In
+Zeek, the FC~43 request and its exception appear in
+\texttt{modbus.log}, as does the FC~17 probe from Step~1.2.
+Reconnaissance leaves traces too.
 \end{solutionbox}
 
 \needspace{8\baselineskip}
 \begin{solutionbox}{Cleanup}
-\texttt{docker compose down -v} recreates the containers on the next
-\texttt{up}, which clears the latched motor and the holding registers.
-The bind-mounted \texttt{captures/} and \texttt{zeek-logs/} folders on
-the host are \emph{not} removed by \texttt{-v}. Delete them by hand if
-Lab~08 should start from an empty baseline.
+\texttt{./lab reset} recreates the containers and volumes: the plant
+starts from its initial state and the Zeek logs are emptied, so Lab~08
+starts from a clean baseline. \texttt{captures/} is a folder on the
+host and stays.
 \end{solutionbox}
 
 \needspace{12\baselineskip}
 \begin{solutionbox}{Deliverable 6 -- model answer}
 The write-only rule in \texttt{local.zeek} flags every FC5/6/15/16, so
-it \emph{does} see set-point spoofing (4.2) and the coil writes behind
-the lying display (4.1). It misses the \textbf{replay}, which uses only
-FC3. It also cannot tell a malicious write from a legitimate
-engineering change, because it alerts on every write from anyone.
-Additions: an allow-list of hosts permitted to write (seeded from
-\texttt{known\_modbus.log}), per-connection rate and
-transaction-sequence baselines for reads, value-range checks on written
-registers (9000 is outside the safe band), and a process-consistency
-check (\texttt{Lamp} must equal \texttt{Motor}).
+it \emph{does} see the set-point spoofing (4.2) and the replayed stop
+(3.2). It misses the \textbf{replay of reads}, which uses only FC~3,
+and it cannot see the \textbf{lying display} at all: the fake MQTT
+messages never cross the PLC's link. It also cannot tell a malicious
+write from a legitimate one: it alerts on every write from anyone and
+does not even log which register or value. Additions: an allow-list of
+hosts permitted to write (the HMI, seeded from
+\texttt{known\_modbus.log}), a Zeek script that logs address and value
+of writes, per-connection rate and transaction-sequence baselines for
+reads, a sensor (or broker ACLs and logs) on the MQTT path, and a
+process-consistency check (the telemetry must agree with the PLC).
 \end{solutionbox}
 
 \needspace{10\baselineskip}
 \begin{solutionbox}{Common student mistakes}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item Running \texttt{docker compose} commands outside
-        \texttt{bachelor/labs/\_stack} (no configuration file found).
-  \item Starting the replay before the capture finished (an empty or
-        truncated pcap gives ``replaying 0 Modbus PDUs'').
-  \item Reporting the 4.1 lie as ``worked'' from one lucky
-        screenshot, without noting how short the windows are.
-  \item Leaving the motor latched and registers at 9000/1500, which
-        confuses the next lab.
-  \item Claiming the IDS missed the spoofing; it raised a notice for
-        every write.
+  \item Capturing in the attacker terminal instead of \texttt{span}:
+        the pcap then holds only the student's own traffic and Step
+        2.3 shows no HMI, gateway or OPC UA rows.
+  \item Forgetting \texttt{not host 172.18.0.2}: a huge pcap full of
+        simulation writes.
+  \item Running \texttt{replay.py} before the capture finished, or
+        with another source address: ``replaying 0 recorded
+        requests''.
+  \item Leaving the plant stopped after 3.2 or 4.2.
+  \item Claiming the IDS missed the spoofing: it raised a notice for
+        every write. What it missed is the deception.
 \end{itemize}
 \end{solutionbox}
 
@@ -280,27 +309,25 @@ check (\texttt{Lamp} must equal \texttt{Motor}).
 \begin{rubricbox}
 Total 20 pts; pass mark 10. Mapped to the seven deliverable items.
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{1. Nmap (3 pts):} 502 and 8080 identified (2); roles
-        named (1).
-  \item \textbf{2. Baseline (3 pts):} registers and coil/input bits
-        (2); mapping to \texttt{conveyor.st} (1).
-  \item \textbf{3. Replay in \texttt{modbus.log} (3 pts):} ten lines
-        (1); function code annotated as 3 (1); notes the faster rate or
-        the repeated transaction IDs (1).
-  \item \textbf{4. Monitoring screenshot (3 pts):} screenshot (1);
-        correct explanation of the 20\,ms scan window and of what a
-        slowly sampling HMI sees (1); names a way to make the lie stick,
-        such as changing the PLC logic or what the HMI reads (1).
+  \item \textbf{1. Nmap (3 pts):} 102, 502, 8080, 8443 identified (2);
+        roles named (1).
+  \item \textbf{2. Baseline (3 pts):} clients and rates (2); notes
+        that only the attacker writes (1).
+  \item \textbf{3. Replays (3 pts):} both outputs (1); plant stopped by
+        the replayed command (1); freshness/identity explained (1).
+  \item \textbf{4. Deception (3 pts):} transcript and HMI screenshot
+        (1); why the lie only flickers (1); names a way to make it
+        stick, such as a man-in-the-middle or owning the source (1).
   \item \textbf{5. Notice excerpt (3 pts):} correct notice and FC (2);
-        human-readable time of the first write (1).
-  \item \textbf{6. IDS answer (5 pts):} replay identified as missed
-        (2); notes that writes \emph{are} flagged but not judged (1);
-        two concrete additions (2).
+        human-readable time of the first malicious write (1).
+  \item \textbf{6. IDS answer (5 pts):} read replay and deception
+        identified as missed (2); notes that writes \emph{are} flagged
+        but not judged (1); two concrete additions (2).
   \item \textbf{7. Stretch (2 pts, bonus):} scanner output, with credit
         for explaining the \texttt{'?'} fields.
 \end{itemize}
-Auto-fail: any scan, replay or write aimed outside
-\texttt{172.28.0.0/16}.
+Auto-fail: any scan, replay or write aimed outside the lab network
+\texttt{172.18.0.0/24}.
 \end{rubricbox}
 
 \end{document}

@@ -2,7 +2,7 @@
 
 \def\courseTitle{Industrial Security (Bachelor)}
 \def\labNumber{07}
-\def\labTitle{Cyber-PHA on the Conveyor Plant -- Solutions}
+\def\labTitle{Cyber-PHA on the CybICS Gas Plant -- Solutions}
 \def\labSection{07}
 \def\labTime{60\textendash{}90 min}
 
@@ -16,69 +16,70 @@
 \labheader
 
 \begin{goalbox}
-Lecturer / TA reference for Lab 07. It follows the lab sheet part by part (A1 to H): model answers for every worksheet, all derived from the ladder source \texttt{\_stack/scripts/ladder/conveyor.st} that the stack loads at boot, plus facilitation notes, common mistakes and a grading rubric that matches the deliverable list.
+Lecturer / TA reference for Lab 07. It follows the lab sheet part by part (A1 to H): model answers for every worksheet, all derived from the PLC program \texttt{\_stack/scripts/ladder/cybICS.st} (CybICS v1.2.8) and the plant description \texttt{\_stack/PLANT.md}, plus facilitation notes, common mistakes and a grading rubric that matches the deliverable list.
 \end{goalbox}
 
 \begin{notebox}\raggedright
-\textbf{One fact drives most answers.} The program is a single seal-in latch,
-\texttt{Motor := (Start OR Motor) AND Stop AND Guard1 AND Guard2; Lamp := Motor;},
-scanned every 20\,ms (\texttt{TASK MainTask(INTERVAL := T\#20ms)}). In OpenPLC, \texttt{\%QX0.0} (Motor) and \texttt{\%QX0.1} (Lamp) are Modbus \emph{coils} 0 and 1 (writable, function code 5/15); \texttt{\%IX0.0..3} are \emph{discrete inputs} 0 to 3 (read-only, function code 2). Two consequences students should find on their own:
+\textbf{Facts that drive most answers} (PLANT.md, checked on the live lab in Dec 2026).
 \begin{itemize}[leftmargin=*, nosep]
-  \item A coil write \texttt{Motor = 1} (Lab 04's \texttt{modbus\_inject.py}) \emph{latches}: \texttt{(Start OR Motor)} is now TRUE, so the motor stays on as long as Stop and both guards read TRUE. It does \emph{not} override an open guard: the next scan recomputes Motor and drops it within 20\,ms.
-  \item A coil write to Lamp is overwritten on the next scan (\texttt{Lamp := Motor}); input bits cannot be written over Modbus at all. Defeating the guards or the lamp therefore needs either a spoofed field signal or a new program (IE-2, IE-3).
+  \item The PLC has no field wiring. The process simulation (\texttt{hwio}, 172.18.0.2) writes \texttt{gst}, \texttt{hpt}, \texttt{systemSen}, \texttt{boSen} into HR~1124--1134 about 50 times a second and reads the coils. A Modbus write to HR~1126 therefore fools the PLC only until the next update: measured, one write of 250 to HR~1126 closed the system valve for about one scan (30\,ms), then the real value came back. To hold a spoofed value an attacker must flood the register faster than the simulation writes it.
+  \item In automatic mode (and in stop) the PLC assigns coils 1--3 every scan, so a coil write is overwritten within one scan (measured: valve coil back on within 30\,ms). In manual mode (\texttt{manual} $\neq$ 0, HR~1130) the PLC stops assigning them: the coils keep whatever was last written. \texttt{stop} and \texttt{manual} are setpoints and persist.
+  \item The interlocks (compressor off at HPT\,$\geq$\,90 or GST\,$\leq$\,50; valve open only while 50\,<\,HPT\,<\,100) are code inside the \texttt{IF manual < 1} branch: in manual mode none of them runs.
+  \item The blowout valve is mechanical (in the simulation, not in the PLC): open above 220, closed below 201, vents 0--1\,bar per tick while the compressor adds 1\,bar per tick. PLANT.md records a live run: it opened at 220 and the HPT still rose to 225 (not repeated for this guide).
 \end{itemize}
 \end{notebox}
 
 \needspace{14\baselineskip}
-\section*{Part A -- Pre-flight: read the ladder logic}
+\section*{Part A -- Pre-flight}
 
-\begin{solutionbox}{A1 -- Read \texttt{conveyor.st}}
-No written answer is required. Check that students found the file in the stack (\texttt{bachelor/labs/\_stack/scripts/ladder/conveyor.st}) and can say in their own words what the seal-in does: once Start is pressed, Motor holds itself on until Stop, Guard1 or Guard2 goes FALSE. The defaults in the \texttt{VAR} block (\texttt{Stop}, \texttt{Guard1}, \texttt{Guard2 := TRUE}) mean ``healthy'' is TRUE for all three: they are fail-safe (normally-closed) signals.
+\begin{solutionbox}{A1 / A1b -- Program and one cycle}
+No written answer for A1. In A1b students should see the compressor switch on at about 59--60\,bar and off at 90, with the HPT falling by 0--2\,bar a second while the compressor is off and the valve open (observed: on at HPT 60, rising about 1\,bar a second). Check that they can say in their own words that the interlocks live in the automatic branch of the program.
 \end{solutionbox}
 
 \needspace{20\baselineskip}
 \begin{solutionbox}{A2 -- I/O inventory (model)}
 \begin{center}\footnotesize
-\begin{tabular}{@{}L{1.4cm}L{1.4cm}L{1.7cm}L{10.5cm}@{}}
+\begin{tabular}{@{}L{2.1cm}L{1.4cm}L{1.6cm}L{9.8cm}@{}}
 \toprule
-\textbf{Tag} & \textbf{Address} & \textbf{Kind} & \textbf{Consequence if stuck wrong} \\
+\textbf{Tag} & \textbf{Modbus} & \textbf{Kind} & \textbf{Consequence if stuck wrong} \\
 \midrule
-Start & \%IX0.0 & sensor & Stuck TRUE: motor restarts by itself whenever Stop and both guards are healthy, e.g.\ the moment a guard is closed again (unexpected restart). Stuck FALSE: line cannot be started \\
-Stop & \%IX0.1 & sensor (NC) & Stuck TRUE: pressing the e-stop does nothing in the PLC, the line cannot be stopped from the panel. Stuck FALSE: line never runs \\
-Guard1 & \%IX0.2 & sensor (NC) & Stuck TRUE: motor runs with the guard open, pinch injury (TE-A). Stuck FALSE: nuisance trip, line halted \\
-Guard2 & \%IX0.3 & sensor (NC) & As Guard1; either guard alone is enough to block the motor, so both must be defeated to run with both open \\
-Motor & \%QX0.0 & actuator & Stuck TRUE (contactor welded or output forced): drive runs regardless of logic, jam leads to overheating and fire (TE-B). Stuck FALSE: no production \\
-Lamp & \%QX0.1 & actuator (indication) & Stuck FALSE while running: operator believes the belt is stopped and reaches in. Stuck TRUE: false indication, operators learn to ignore it \\
+\texttt{gst} & HR 1124 & sensor & Stuck high: the PLC never refills and lets the compressor run although the GST is empty (it then moves no gas). Stuck low ($\leq$\,50): compressor never starts, HPT runs down, supply lost \\
+\texttt{hpt} & HR 1126 & sensor & Stuck low: compressor runs on and valve stays closed, HPT rises into the blowout range (TE-B). Stuck high: compressor off, valve closed, consumer without gas \\
+\texttt{stop} & HR 1128 & setpoint & Stuck $\neq$\,0: all outputs off, production stop. Stuck 0: the HMI STOP button has no effect (TE-C) \\
+\texttt{manual} & HR 1130 & setpoint & Stuck $\neq$\,0: no automatic control and no interlocks; outputs keep their last value \\
+\texttt{compressor} & coil 1 & actuator & Stuck on (in manual, or a welded contactor): HPT rises without limit except the blowout valve. Stuck off: supply lost \\
+\texttt{systemValve} & coil 2 & actuator & Stuck closed with the compressor on: fastest path to TE-B. Stuck open: HPT drains, supply pressure lost \\
+\texttt{gstSig} & coil 3 & actuator & Stuck on: GST fills to 251 and keeps feeding the compressor (longer overpressure). Stuck off: GST empties, compressor stops moving gas \\
 \bottomrule
 \end{tabular}
 \end{center}
-``Logic state'': the only internal state is the latch itself, which is stored in Motor (the output), not in a separate variable. That design detail matters for A3 and H.
 \end{solutionbox}
 
 \begin{solutionbox}{A3 -- Trust assumptions (model sentence)}
-\emph{The PLC trusts that the four input bits truthfully reflect the field (button, e-stop, guards) and that only its own logic changes Motor.} Over Modbus/TCP neither holds: Lab 04 showed that any host on the network can write coil 0 without authentication, and the input values are only as trustworthy as the wiring or remote I/O link that delivers them. Bonus: Motor is both the latch memory and a Modbus-writable coil, so a network write becomes part of the program state.
+\emph{The PLC trusts that HR~1124/1126 hold the real tank pressures and that only the HMI writes \texttt{stop} and \texttt{manual}.} Over Modbus/TCP neither holds: any host on the network can write all four registers without authentication (lab~04), and the PLC cannot tell the simulation's writes, the HMI's writes and an attacker's apart. Bonus: one register (\texttt{manual}) switches off every interlock at once.
 \end{solutionbox}
 
 \needspace{14\baselineskip}
-\section*{Part B -- Bow-tie: define the top event}
+\section*{Part B -- Bow-tie}
 
 \begin{solutionbox}{B1 -- Top event}
-TE-B is fixed by the sheet. Good students note the key gap: \texttt{conveyor.st} has \emph{no input} for jam, overload or belt temperature, so nothing in the PLC can detect the TE-B condition. Protection against a jam is entirely outside the program (motor overload relay, if fitted).
+TE-B is fixed by the sheet. Good students note: the PLC has no high-pressure alarm and no trip of its own above 100\,bar (it just closes the valve, which \emph{raises} the HPT pressure if the compressor keeps running); the only protection above that is mechanical.
 \end{solutionbox}
 
 \needspace{14\baselineskip}
 \begin{solutionbox}{B2 -- Cyber initiating events (model)}
 \begin{center}\footnotesize
-\begin{tabular}{@{}L{1.0cm}L{3.6cm}L{10.6cm}@{}}
+\begin{tabular}{@{}L{1.0cm}L{3.4cm}L{10.8cm}@{}}
 \toprule
 \textbf{ID} & \textbf{Initiating event} & \textbf{Concrete attack action} \\
 \midrule
-IE-1 & Setpoint write via Modbus & \texttt{write\_coil(address=0, value=True)} to \texttt{172.28.0.10:502}: Motor latches on with nobody at the panel; repeated after every stop it keeps the belt running into a jam. (Per the note above it does not beat an open guard.) \\
-IE-2 & Spoofed sensor read & Make Guard1/Guard2 (or Stop) read TRUE while the real contact is open: tamper with the field wiring, or spoof the remote-I/O link on a real plant. Not possible through Modbus on OpenPLC, where inputs are read-only \\
-IE-3 & Logic bypass via reprogramming & Log in to \texttt{http://172.28.0.10:8080} with the default \texttt{openplc / openplc} (the same credentials \texttt{bootstrap-openplc.sh} uses) and upload a program with \texttt{Motor := TRUE;} or with the guard and stop terms removed \\
+IE-1 & Command write via Modbus & Write HR~1130 := 1 (manual) to \texttt{172.18.0.3:502}, then the actuator coils (compressor on, system valve closed). No interlock runs in manual mode; the STOP button still works, if someone presses it \\
+IE-2 & Spoofed sensor value & Write a low value (e.g.\ 40) to HR~1126 faster than the simulation updates it: the PLC keeps the compressor latched on and the valve closed while the real HPT rises. A single write lasts one scan; it takes a flood \\
+IE-3 & Logic bypass via reprogramming & Log in to the OpenPLC web UI (\texttt{http://172.18.0.3:8080}, CybICS's documented default \texttt{openplc / openplc}) and upload a program without the 90-bar limit, e.g.\ \texttt{compressor := TRUE;} \\
 \bottomrule
 \end{tabular}
 \end{center}
+Do not demonstrate IE-1 or IE-2 in class: they are the plant's own CTF challenges (\emph{Understanding the Physical Process}, \emph{Flood \& Overwrite}); the analysis is enough here.
 \end{solutionbox}
 
 \needspace{12\baselineskip}
@@ -86,11 +87,11 @@ IE-3 & Logic bypass via reprogramming & Log in to \texttt{http://172.28.0.10:808
 \begin{center}\footnotesize
 \begin{tabular}{@{}L{2.4cm}L{13.1cm}@{}}
 \toprule
-\textbf{Safety} & Burns or smoke inhalation for staff fighting the fire; evacuation of the warehouse \\
-\textbf{Environment} & Smoke and combustion products released; contaminated fire-fighting water \\
-\textbf{Production} & Line and warehouse stock lost; days to weeks until the conveyor is rebuilt \\
-\textbf{Regulatory} & Workplace-safety investigation; incident reporting if the operator is an NIS2 entity \\
-\textbf{Reputation} & Late deliveries to customers; local press coverage of a fire caused by an attack \\
+\textbf{Safety} & Gas released at the blowout valve near people; if the pressure keeps rising, tank or piping failure and flying fragments \\
+\textbf{Environment} & Process gas vented to atmosphere (emission permit breach if the gas is toxic or a greenhouse gas) \\
+\textbf{Production} & Plant shut down for inspection and pressure re-test of the HPT; consumer without gas for days \\
+\textbf{Regulatory} & Pressure-equipment and emission reporting; incident report if the operator is an NIS2 entity \\
+\textbf{Reputation} & ``Hackers vented a gas tank'' in the local press; customers ask for audits \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -98,43 +99,44 @@ Any concrete, plant-specific line per category is acceptable. ``Bad'' or ``loss 
 \end{solutionbox}
 
 \needspace{14\baselineskip}
-\section*{Part C -- Cyber-HAZOP: walk the guide words}
+\section*{Part C -- Cyber-HAZOP}
 
-\begin{solutionbox}{C1 -- Parameter: Motor (\%QX0.0)}
+\begin{solutionbox}{C1 -- Parameter: HPT pressure}
 \begin{center}\footnotesize
 \begin{tabular}{@{}L{1.7cm}L{3.0cm}L{5.4cm}L{4.9cm}@{}}
 \toprule
 \textbf{Guide word} & \textbf{Deviation} & \textbf{Cyber cause} & \textbf{Consequence} \\
 \midrule
-No & Motor never runs & Coil 0 written FALSE in a loop; PLC stopped from the web UI; program replaced; Stop forced FALSE & Line halted, lost shift \\
-More & Motor runs longer than commanded & Coil 0 written TRUE (latches, IE-1), re-written after every stop; or \texttt{Motor := TRUE} uploaded (IE-3) & Belt keeps running into a jam: overheating, fire (TE-B) \\
-Less & Motor chatters & Coil 0 toggled TRUE/FALSE faster than the operator can react (a write every few scans) & Contactor wear, motor thermal stress, mechanical shock, product damage \\
-Reverse & Motor runs backwards & N/A: hardware-fixed single direction, no direction bit in the program & -- \\
-As Well As & Motor runs and lamp shows off & Program uploaded with \texttt{Lamp := FALSE} (a coil write to Lamp is overwritten next scan, so only IE-3 works) & Operator thinks the belt is stopped and reaches in: injury \\
+No & No pressure in the HPT & \texttt{stop} := 1 held; or manual mode with compressor off and valve open; GST refill switched off & Consumer without gas, production stop \\
+More & HPT too high & IE-1 (manual, compressor on, valve closed); IE-2 (spoofed low HPT); IE-3 (program without limit) & Blowout valve vents; above its capacity, overpressure of the tank (TE-B) \\
+Less & HPT too low & Manual mode with the valve forced open; spoofed high HPT (compressor stays off) & Plant ``not operational'', supply loss \\
+Reverse & Backflow HPT\,$\rightarrow$\,GST & N/A: no reverse path in the plant or in \texttt{cybICS.st} & -- \\
+As Well As & Pressure high and HMI shows normal & HMI view falsified (man-in-the-middle between PLC and HMI) while IE-1 runs; or spoofed \texttt{hpt} seen by HMI and PLC alike & Operator does not press STOP: the last automated barrier is the mechanical valve \\
 \bottomrule
 \end{tabular}
 \end{center}
 \end{solutionbox}
 
 \needspace{14\baselineskip}
-\begin{solutionbox}{C2 -- Parameter: Guard1 (\%IX0.2)}
+\begin{solutionbox}{C2 -- Parameter: compressor (coil 1)}
 \begin{center}\footnotesize
 \begin{tabular}{@{}L{1.7cm}L{3.0cm}L{5.4cm}L{4.9cm}@{}}
 \toprule
 \textbf{Guide word} & \textbf{Deviation} & \textbf{Cyber cause} & \textbf{Consequence} \\
 \midrule
-No & Guard signal lost (reads FALSE / open) & Remote-I/O link jammed or flooded; program changed to treat Guard1 as FALSE & Nuisance trips, line cannot run (availability attack) \\
-More / Less & Boolean, degenerate & N/A & N/A \\
-Reverse & Guard reads closed while open & IE-2 spoofed contact; or IE-3 program with Guard1 removed from the expression & Motor runs with the guard open: pinch injury (TE-A) \\
-As Well As & Guard reads OK and attacker writes Motor = 1 & IE-2 combined with IE-1: guard spoofed, then a coil write starts the belt remotely & Remote start with a person inside the guarded area: serious injury \\
+No & Compressor never runs & \texttt{stop} := 1; spoofed GST $\leq$\,50 or HPT $\geq$\,90; program replaced & HPT drains, supply lost \\
+More & Boolean, degenerate & N/A & N/A \\
+Less & Compressor chatters & Manual mode, coil 1 toggled every few scans; or GST spoofed around 50 (the interlock already chatters there in normal operation) & Motor and contactor wear, pressure swings \\
+Reverse & No reverse direction & N/A & N/A \\
+As Well As & On \emph{and} valve closed & IE-1 in manual mode, or IE-2 with HPT spoofed below 50 (valve closes, compressor latches on) & Fastest route to TE-B \\
 \bottomrule
 \end{tabular}
 \end{center}
-\textbf{Most credible scenario.} ``More'' on Motor (IE-1): it needs only network access and Lab 04's script, and the seal-in does the attacker's work by holding the motor on.
+\textbf{Most credible scenario.} ``More'' on HPT via IE-1: two unauthenticated register/coil writes, no special knowledge beyond PLANT.md, and it switches every interlock off at once.
 \end{solutionbox}
 
 \needspace{14\baselineskip}
-\section*{Part D -- LOPA: count the layers}
+\section*{Part D -- LOPA}
 
 \begin{solutionbox}{D1 -- Protection layers for TE-B (model)}
 \begin{center}\footnotesize
@@ -142,26 +144,27 @@ As Well As & Guard reads OK and attacker writes Motor = 1 & IE-2 combined with I
 \toprule
 \textbf{Layer} & \textbf{Exists?} & \textbf{Cyber-defeatable?} & \textbf{Reason} \\
 \midrule
-Process design (inherent) & N & -- & Nothing in the plant description says the motor stalls safely; a design claim with no evidence gets no credit \\
-BPCS (main controller) & Y & Y & It \emph{is} the attacked system; in LOPA the BPCS cannot both cause the event and protect against it \\
-Alarms + operator action & Y & Y & The lamp is \texttt{Lamp := Motor} in the same PLC; there is no jam alarm at all \\
-SIS (independent safety) & N & -- & Stop is a PLC input (\%IX0.1); there is no hard-wired e-stop outside the PLC \\
-Physical protection & Y / N & N & A mechanical guard prevents pinch injury (TE-A) but does nothing against a belt fire (TE-B): no credit for TE-B \\
-Emergency response & Y & N & Post-event mitigation; CCPS LOPA does not credit it as an independent protection layer \\
+Process design (inherent) & N & -- & The HPT ``sensor'' range is 0--255; nothing says the tank is rated above what the compressor can reach. A design claim without evidence gets no credit \\
+BPCS (main controller) & Y & Y & The interlocks in \texttt{cybICS.st} are the attacked system; manual mode alone switches them off. In LOPA the BPCS cannot both cause and stop the event \\
+Alarms + operator action & Y & Y & HMI pressure display and STOP button go through the same PLC and Modbus; the display can be falsified (C1 ``As Well As''), STOP is a PLC function. There is no independent high-pressure alarm \\
+SIS (independent safety) & \textbf{N} & -- & The plant has \textbf{no SIS}; say so in the report rather than inventing one \\
+Physical protection & Y & N & The blowout valve is mechanical and not reachable over the network, but it is \emph{not effective}: it vents more slowly than the compressor fills (HPT rose to 225 after it opened). No credit as an IPL for overpressure beyond its set point \\
+Emergency response & Y (assumed) & N & Post-event mitigation; CCPS LOPA does not credit it as an independent protection layer \\
 \bottomrule
 \end{tabular}
 \end{center}
+Discussion point: the only layer an attacker cannot reach is the mechanical one, and it is undersized. Independence without effectiveness earns nothing.
 \end{solutionbox}
 
 \needspace{12\baselineskip}
 \begin{solutionbox}{D2 -- Residual frequency (model)}
-f\textsubscript{IE} = 1 per year. Independent layers that exist \emph{and} are not cyber-defeatable, credited against TE-B: none. Every PFD is therefore 1:
+f\textsubscript{IE} = 1 per year. Independent, effective layers that are not cyber-defeatable: none. Every PFD is 1:
 \begin{center}
 f\textsubscript{TE} = 1/yr \texttimes{} 1 \texttimes{} 1 = \textbf{1 per year}
 \end{center}
-This is far above the 10\textsuperscript{\textminus2}/yr sanity line: not ALARP. Worked improvement to discuss: a hard-wired motor-protection trip or e-stop chain outside the PLC rated SIL~2 gives f\textsubscript{TE} = 1 \texttimes{} \tenpow{2} = \tenpow{2}/yr, which is \emph{still} at the threshold; adding an inherently safer design (non-combustible belt, no cardboard stored next to the line, \tenpow{3}) brings it to \tenpow{5}/yr.
+Far above the 10\textsuperscript{\textminus2}/yr line: not ALARP. Worked improvement: a relief valve sized for the full compressor flow (\tenpow{2}) gives \tenpow{2}/yr, still at the threshold; adding a hard-wired high-pressure switch that cuts the compressor's power outside the PLC, rated SIL~2 (\tenpow{2}), brings it to \tenpow{4}/yr.
 
-Accept a different f\textsubscript{TE} only if the student's D1 credits a layer with a stated reason. Crediting the lamp (\tenpow{1}) is the classic error.
+Accept a different f\textsubscript{TE} only if D1 credits a layer with a stated reason. Crediting the blowout valve without discussing its capacity, or the HMI operator, are the classic errors.
 \end{solutionbox}
 
 \needspace{14\baselineskip}
@@ -173,13 +176,13 @@ Accept a different f\textsubscript{TE} only if the student's D1 credits a layer 
 \toprule
 \textbf{Zone} & \textbf{Threat} & \textbf{Vulnerability} & \textbf{Likelihood} & \textbf{Consequence} & \textbf{Residual} \\
 \midrule
-Z-CONV-01: Conveyor cell PLC & Unauthenticated attacker on the OT LAN & Modbus accepts unauthenticated coil writes; Motor coil is the latch memory; no jam input & 4: network-reachable, public tooling, no authentication & 5: belt fire, B3 safety row & 4 \texttimes{} 5 = 20 (no LOPA credit, D2), red \\
+Z-GAS-01: Gas plant control cell & Unauthenticated attacker on the OT LAN & Modbus accepts unauthenticated register and coil writes; one register (\texttt{manual}) disables every interlock & 4: network-reachable, public tooling, register map in public documentation & 5: HPT overpressure, B3 safety row & 4 \texttimes{} 5 = 20 (no LOPA credit, D2), red \\
 \bottomrule
 \end{tabular}
 \end{center}
 \begin{itemize}[leftmargin=*, nosep]
-  \item \textbf{Controls in place:} none that are independent of the PLC; the lamp and the program interlocks are defeatable by the same attack.
-  \item \textbf{Treatment:} allow TCP/502 to the PLC only from the HMI host; restrict the web UI (8080) and change the default password; add a hard-wired overload / e-stop chain outside the PLC.
+  \item \textbf{Controls in place:} the mechanical blowout valve (not sized for the scenario); nothing independent of the PLC.
+  \item \textbf{Treatment:} allow TCP/502 writes to the PLC only from the HMI; keep a hard-wired high-pressure trip outside the PLC; move the overpressure interlock out of the manual branch; size the relief valve for full compressor flow; change the OpenPLC default password.
   \item \textbf{Owner:} the plant or operations manager who owns the process risk (not the CISO). \textbf{Review:} 6 months, and after any change to the cell. \textbf{SL-T:} 2 (intentional attack with simple means and generic skills, IEC 62443-3-3); accept 3 if the student argues that the attacker needs IACS-specific skills.
 \end{itemize}
 Accept other rows (IE-2, IE-3) with the same level of concreteness. Residual must use the D2 result, not a fresh guess.
@@ -189,7 +192,7 @@ Accept other rows (IE-2, IE-3) with the same level of concreteness. Residual mus
 \section*{Part F -- Risk response decision}
 
 \begin{solutionbox}{F1 -- Response (model)}
-\textbf{Mitigate}: the conveyor needs its HMI, so the network cannot simply be removed; a firewall allow-list plus a hard-wired trip reduces both L and C at low cost. \textbf{Avoid} is equally good if the student shows the PLC has no legitimate network peer (the sheet's hint). \textbf{Transfer} is weak: insurance moves money, not the duty to protect workers. \textbf{Accept} for a fire-class consequence with residual 20 should be marked down unless it is time-bound and signed by the risk owner.
+\textbf{Mitigate}: the plant needs its HMI, gateway and OPC UA server on Modbus, so the network cannot simply be removed; a write allow-list for TCP/502 plus a hard-wired high-pressure trip reduces both L and C at low cost. \textbf{Avoid} is a good answer for a part of the risk: switch off the unused S7, DNP3 and EtherNet/IP listeners and remote manual mode (the sheet's hint). \textbf{Transfer} is weak: insurance moves money, not the duty to protect workers. \textbf{Accept} for an overpressure consequence with residual 20 should be marked down unless it is time-bound and signed by the risk owner.
 
 Note for the lecturer: ISO 31000:2018 (clause 6.5.2) lists seven treatment options (avoid, take or increase risk, remove the source, change likelihood, change consequences, share, retain); the sheet says so and uses the common four-way condensation. Do not penalise students who answer with the longer list.
 \end{solutionbox}
@@ -208,14 +211,14 @@ Vulnerability & 0.9 & No authentication on Modbus, default web credentials \\
 \textbf{LEF} & \textbf{0.9 /yr} & 1 \texttimes{} 0.9 \\
 \midrule
 Production loss & EUR 200\,000 & EUR 5\,000/h \texttimes{} 48\,h, rounded to one significant digit \\
-Recovery + forensics & EUR 30\,000 & Rebuild PLC and wiring, a few IR retainer days \\
-Regulatory & EUR 0 (expected) & The NIS2 ceiling is a maximum, not an expected loss; a single conveyor site may not be in scope at all \\
+Recovery + forensics & EUR 30\,000 & Rebuild PLC, re-test the HPT, a few IR retainer days \\
+Regulatory & EUR 0 (expected) & The NIS2 ceiling is a maximum, not an expected loss; a single small gas site may not be in scope at all \\
 Customer penalties & EUR 50\,000 & Late-delivery clauses \\
 \textbf{LM total} & \textbf{EUR 300\,000} & 280\,000 rounded \\
 \bottomrule
 \end{tabular}
 \end{center}
-ALE = LEF \texttimes{} LM = 0.9 \texttimes{} EUR 300\,000 = \textbf{about EUR 300\,000/yr} (one significant digit). A firewall rule, a password change and a hard-wired overload trip cost far less than one year of ALE: an easy win.
+ALE = LEF \texttimes{} LM = 0.9 \texttimes{} EUR 300\,000 = \textbf{about EUR 300\,000/yr} (one significant digit). A firewall rule, a password change and a hard-wired pressure trip cost far less than one year of ALE: an easy win.
 
 What to check: one sentence of basis per number; EUR throughout; no figure for injury or death (the warnbox on the sheet). If a student quotes the NIS2 ceiling (for essential entities, EUR 10 million or 2\,\% of worldwide annual turnover, whichever is higher; Directive (EU) 2022/2555, Art.~34) as the regulatory loss, discuss ceiling versus expectation rather than marking it wrong.
 \end{solutionbox}
@@ -225,9 +228,9 @@ What to check: one sentence of basis per number; EUR throughout; no figure for i
 
 \begin{solutionbox}{H -- Reflection (model one-liners)}
 \begin{itemize}[leftmargin=*, nosep]
-  \item \textbf{Most cyber-resilient layer:} a hard-wired trip or physical design (no logic, no network); here none exists yet, which is the main finding.
-  \item \textbf{Most credible guide word:} ``More'' on Motor, because one unauthenticated coil write latches the motor on.
-  \item \textbf{One-line change:} move the latch into an internal variable that is not Modbus-mapped, e.g.\ \texttt{Run := (Start OR Run) AND Stop AND Guard1 AND Guard2; Motor := Run;} with \texttt{Run : BOOL;} unlocated. A coil write to Motor is then overwritten on the next scan instead of latching. Adding a jam/overload input (\texttt{AND NOT Overload}) is also a good answer. Neither helps against IE-3: a reprogrammed PLC ignores any line you write.
+  \item \textbf{Most cyber-resilient layer:} the mechanical blowout valve (no logic, no network), but it is undersized; a hard-wired trip does not exist yet. That is the main finding.
+  \item \textbf{Most credible guide word:} ``More'' on HPT pressure (IE-1), because one unauthenticated register write switches every interlock off.
+  \item \textbf{One-line change:} put an overpressure interlock \emph{outside} the manual branch, so it runs in every mode, e.g.\ \texttt{IF hpt >= 100 THEN compressor := FALSE; END\_IF;} just before \texttt{END\_PROGRAM}. It defeats IE-1, not IE-2 (the PLC still believes a spoofed \texttt{hpt}) and not IE-3 (a reprogrammed PLC ignores any line you write): hence the hard-wired trip.
   \item \textbf{Limits of qualitative methods:} ordinal scores cannot be multiplied meaningfully, ``likelihood'' of a deliberate attack is a judgement rather than a frequency, and two teams will score the same row differently.
 \end{itemize}
 \end{solutionbox}
@@ -235,19 +238,19 @@ What to check: one sentence of basis per number; EUR throughout; no figure for i
 \needspace{10\baselineskip}
 \begin{solutionbox}{Facilitation notes}
 \begin{itemize}[leftmargin=*, nosep]
-  \item Run Part A together (10 min) and confirm everyone has the latch behaviour right before Part B: almost every later answer depends on it.
+  \item Run Part A together (10 min) and confirm everyone has seen that the interlocks live in the automatic branch and that the sensors are Modbus registers: almost every later answer depends on it.
   \item Time-box C1/C2 to 15 min; students over-invest in ``Reverse''. Writing ``N/A'' is a valid HAZOP output.
-  \item In D1, ask ``which of these layers runs on the PLC?'' The room usually discovers that three layers collapse into one.
+  \item In D1, ask ``which of these layers runs on the PLC?'' The room usually discovers that three layers collapse into one, and then ``is the blowout valve big enough?''
 \end{itemize}
 \end{solutionbox}
 
 \needspace{10\baselineskip}
 \begin{solutionbox}{Common student mistakes}
 \begin{itemize}[leftmargin=*, nosep]
-  \item \textbf{Claiming a coil write overrides the guards.} It does not: the 20\,ms scan recomputes Motor. It \emph{does} latch the motor on while the guards read healthy.
-  \item \textbf{Proposing to write the input bits over Modbus.} \texttt{\%IX} addresses are read-only discrete inputs in OpenPLC.
-  \item \textbf{Crediting the lamp or the PLC Stop input as independent layers} in D1/D2.
-  \item \textbf{Treating TE-B as detectable by the PLC}: there is no jam or temperature input.
+  \item \textbf{Claiming a coil write alone turns the compressor on.} In automatic mode the next scan (50\,ms) overwrites it; it takes manual mode first.
+  \item \textbf{Assuming one spoofed HPT write lasts.} The simulation overwrites it within about 20\,ms; a lasting spoof needs a flood.
+  \item \textbf{Crediting the HMI operator or the PLC STOP as independent layers}, or the blowout valve without discussing its capacity, in D1/D2.
+  \item \textbf{Inventing an SIS}: the plant has none.
   \item \textbf{Naming the CISO as risk owner}, or leaving Review and SL-T blank.
   \item \textbf{Putting a value on a human life} in G2, or quoting a regulatory ceiling as an expected loss.
 \end{itemize}
@@ -258,7 +261,7 @@ What to check: one sentence of basis per number; EUR throughout; no figure for i
 \begin{itemize}[leftmargin=*, nosep]
   \item \textbf{1 pt} -- Completed sheet: A2 inventory with a concrete stuck-wrong consequence per tag, A3 trust sentence.
   \item \textbf{2 pts} -- Bow-tie for TE-B: three concrete cyber causes (IE-1 to IE-3) on the left, five consequence categories on the right.
-  \item \textbf{2 pts} -- Both HAZOP worksheets (Motor, Guard1), with ``Reverse'' and the Boolean verbs correctly marked N/A.
+  \item \textbf{2 pts} -- Both HAZOP worksheets (HPT pressure, compressor), with ``Reverse'' and the Boolean verbs correctly marked N/A.
   \item \textbf{2 pts} -- LOPA table plus f\textsubscript{TE} consistent with the layers credited; no credit for PLC-hosted layers.
   \item \textbf{2 pts} -- One register row fully populated, including controls, treatment, owner, review and SL-T.
   \item \textbf{1 pt} -- One response decision with a one-sentence justification.

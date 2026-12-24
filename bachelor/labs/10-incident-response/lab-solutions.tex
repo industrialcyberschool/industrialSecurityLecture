@@ -21,7 +21,7 @@ Facilitator's reference for Lab 10, part by part: pre-flight checks against the 
 \end{goalbox}
 
 \begin{notebox}
-\textbf{Before class.} The utility is in Germany (two \emph{Landkreise}, BSI as authority), so NIS2 and the BSI reporting chain apply without debate. A2 tells teams to restore the stack's original \texttt{\_stack/zeek/local.zeek} if Lab 08's additions are still in it: the Step 9 hook would suppress the write from \texttt{172.28.0.20}. Check that every team did, otherwise \texttt{notice.log} stays empty.
+\textbf{Before class.} The utility is in Germany (two \emph{Landkreise}, BSI as authority), so NIS2 and the BSI reporting chain apply without debate. Part C reads the sensor's own logs, which Lab 08 leaves untouched (the students' rules ran in a second Zeek writing to \texttt{b08/}). If a team ran \texttt{./lab reset} since, the logs start empty, which is fine: A2 creates the incident. Make sure the plant runs again after A2 (\texttt{stop 0}).
 \end{notebox}
 
 \needspace{14\baselineskip}
@@ -34,14 +34,13 @@ Confirm before T+0 that the on-call engineer and the plant manager are different
 \needspace{14\baselineskip}
 \section*{Part A -- Pre-flight}
 
-\begin{solutionbox}{A1 -- Stack and artefacts}
-\texttt{docker compose ps}: \texttt{landing}, \texttt{openplc} (\texttt{healthy}), \texttt{opcua}, \texttt{mqtt}, \texttt{student}, \texttt{zeek} running; \texttt{openplc-init} has exited after loading \texttt{conveyor.st}. The OpenPLC web UI is published on \texttt{127.0.0.1:8080} (default login \texttt{openplc / openplc}, the one the bootstrap uses); the program list shows the bootstrap's upload named \texttt{conveyor}.
+\begin{solutionbox}{A1 -- Lab and artefacts}
+\texttt{./lab check}: nine \texttt{ok} lines and \texttt{The lab is healthy and contained.} \texttt{/labs/zeek-logs/} holds \texttt{conn.log}, \texttt{known\_modbus.log}, \texttt{modbus.log}, \texttt{packet\_filter.log}, and \texttt{notice.log} once anybody has written to the PLC (possibly \texttt{dns.log} with the host's own IPv6 multicast, and \texttt{b08/} from Lab 08). OpenPLC's web UI runs the CybICS program (\texttt{cybICS.st}); its login is the documented default \texttt{openplc / openplc}.
 \end{solutionbox}
 
 \needspace{12\baselineskip}
-\begin{solutionbox}{A2 -- Fresh evidence, with a PCAP}
-With the original \texttt{local.zeek}, the sheet's commands produce one \texttt{ModbusWatch::Unsolicited\_Write} (FC=5, \texttt{172.28.0.20} to \texttt{172.28.0.10}) in \texttt{notice.log}, and \texttt{captures/lab10-incident.pcap} holds the poll reads plus the FC5 write. Older Lab 04/05 PCAPs do not contain the injection (\texttt{lab04-mb.pcap} holds one FC3 read), which is why the sheet captures during A2.
-Side effect to mention in the debrief: the write latches the conveyor motor on (\texttt{Motor} is coil 0 and its own seal-in, Lab 07).
+\begin{solutionbox}{A2 -- The staged incident (verified)}
+\texttt{modbus\_inject.py stop} prints \texttt{FC 06 write HR 1128 := 1: accepted; read back 1}; the HMI shows the plant stopped (compressor, valve, refill off; ``not operational''). The operator's restart on the HMI is an FC~6 write of 0 to HR~1128 from \texttt{172.18.0.4}. \texttt{notice.log} then holds two \texttt{ModbusWatch::Unsolicited\_Write} notices, eight seconds apart in our run: \texttt{172.18.0.100} and \texttt{172.18.0.4}. The capture (about 15\,s) holds the three masters' polls plus the two writes. If the team used \texttt{modbus\_inject.py run} instead of the HMI, both writes come from \texttt{172.18.0.100}; the rest is the same.
 \end{solutionbox}
 
 \begin{solutionbox}{A3 -- Clock}
@@ -132,21 +131,35 @@ Note: Art.\,23 applies to essential \emph{and} important entities (as D1 says); 
 \section*{Part C -- Hands-on forensics}
 
 \begin{solutionbox}{C1 -- Rank the talkers}
-The sheet's one-liner leaves out \texttt{ts}, so \texttt{uniq -c} counts connections per tuple (verified on Zeek 9 JSON logs). Expected top rows: \texttt{172.28.0.20 172.28.0.10 502 tcp} (one row per Modbus connection: each script run opens one), and, if \texttt{conn.log} has not been replaced by a Zeek restart since the stack came up, \texttt{172.28.0.6 172.28.0.10 8080 tcp} (the bootstrap's HTTP requests). A byte-volume ranking would need \texttt{orig\_bytes} / \texttt{resp\_bytes}; there the poller's long connection dominates. Suspicious source: \texttt{172.28.0.20}.
+The \texttt{jq} line leaves out \texttt{ts}, so \texttt{uniq -c} counts connections per tuple (verified). Expected top row: \texttt{172.18.0.100 172.18.0.3 502 tcp} (each script run opens one connection, and \texttt{./lab check} adds two). After Lab 09's nmap sweep (\texttt{-p-}), \texttt{conn.log} also holds one row per scanned PLC port, about 65\,000 rows and 25\,MB (measured), each with count 1: that is reconnaissance, and good teams say so. Possible extra rows: IPv6 link-local mDNS (\texttt{ff02::fb 5353 udp}) from the host computer. The three masters have at most one short row each: they hold one connection open since the lab started, and Zeek writes a flow only when it ends. Suspicious source: \texttt{172.18.0.100}.
 \end{solutionbox}
 
 \needspace{10\baselineskip}
-\begin{solutionbox}{C2 -- Function codes and target}
-Expected tail: \texttt{READ\_HOLDING\_REGISTERS} lines from \texttt{172.28.0.20} (REQ and RESP; the \texttt{id.*} fields keep the connection direction) and \textbf{two} \texttt{WRITE\_SINGLE\_COIL} lines (request and response) at the injection time. As the sheet says, \texttt{modbus.log} does \emph{not} record the coil address: ``coil 0'' comes from \texttt{modbus\_inject.py} (\texttt{write\_coil(address=0, value=True, slave=1)}) or from the A2 PCAP (the C3 \texttt{tshark} command shows reference number 0). Process meaning: \texttt{conveyor.st} line 7 declares \texttt{Motor AT \%QX0.0}; line 15 is the seal-in that keeps it on.
+\begin{solutionbox}{C2 -- Function codes and writers}
+Expected (verified; ports and UIDs differ):
+\begin{keep}
+\begin{lstlisting}
+2026-12-24T22:04:46Z  172.18.0.100  WRITE_SINGLE_REGISTER  REQ   Cl8f...
+2026-12-24T22:04:46Z  172.18.0.100  WRITE_SINGLE_REGISTER  RESP  Cl8f...
+2026-12-24T22:04:54Z  172.18.0.4    WRITE_SINGLE_REGISTER  REQ   Co5k...
+2026-12-24T22:04:54Z  172.18.0.4    WRITE_SINGLE_REGISTER  RESP  Co5k...
+\end{lstlisting}
+\end{keep}
+and the matching two \texttt{Unsolicited\_Write} notices with the same UIDs. The incident is the \texttt{.100} write; the HMI write is the operator's response, on the HMI's long-lived polling connection. Strong teams note that the sensor alerts on both alike: the rule cannot tell them apart (Lab 08).
 \end{solutionbox}
 
 \needspace{12\baselineskip}
-\begin{solutionbox}{C3 -- Timestamp and hashes}
-\begin{itemize}[leftmargin=*, nosep]
-  \item The notice \texttt{ts} is the network time of the write request; it equals the REQ line's \texttt{ts} in \texttt{modbus.log}. Python 3.12 and later print a deprecation warning for \texttt{utcfromtimestamp}; the result is still correct. The \texttt{< <(...)} syntax needs bash.
-  \item Hash \emph{copies}, not the live files: Zeek keeps appending to \texttt{conn.log} and \texttt{modbus.log}, so a hash of the live file is stale seconds later. Model: \texttt{mkdir evidence \&\& cp zeek-logs/*.log captures/*.pcap evidence/ \&\& sha256sum evidence/*}.
-  \item The \texttt{tshark} check runs in \texttt{is-student} on \texttt{lab10-incident.pcap}; expected: the FC5 request and response, each with \texttt{Function Code: Write Single Coil (5)} and \texttt{Reference Number: 0}. The case-insensitive \texttt{reference} also matches each frame's \texttt{[Time since reference or first frame: ...]} line; ignore those. An empty result means the capture was not running during the injection.
-\end{itemize}
+\begin{solutionbox}{C3 -- Register and hashes}
+\texttt{tshark} prints (verified):
+\begin{keep}
+\begin{lstlisting}
+2026-12-24T22:04:46.078819000+0000  172.18.0.100  172.18.0.3    1128  1
+2026-12-24T22:04:46.105983000+0000  172.18.0.3    172.18.0.100  1128  1
+2026-12-24T22:04:54.298470000+0000  172.18.0.4    172.18.0.3    1128  0
+2026-12-24T22:04:54.298831000+0000  172.18.0.3    172.18.0.4    1128  0
+\end{lstlisting}
+\end{keep}
+(request and the PLC's echo for each write; the tshark of the attacker terminal prints \texttt{frame.time} in ISO 8601, older versions print e.g.\ \texttt{Dec 24, 2026 22:04:46...}). HR~1128 is \texttt{stop} (\texttt{PLANT.md}; \texttt{stop AT \%MW104}, line 12 of \texttt{cybICS.st}). Any value other than 0 sends the program into the \texttt{ELSE} branch, lines 76--81: compressor, system valve and refill off, latches reset. \texttt{sha256sum} prints four hashes; they change with every run, so check that the team hashed the copies in \texttt{b10-evidence/}. The copies are owned by root on the host (the terminal runs as root); that is fine for an evidence folder.
 \end{solutionbox}
 
 \needspace{20\baselineskip}
@@ -154,14 +167,14 @@ Expected tail: \texttt{READ\_HOLDING\_REGISTERS} lines from \texttt{172.28.0.20}
 \begin{center}\footnotesize
 \begin{tabular}{@{}L{3.4cm}L{11.8cm}@{}}
 \toprule
-1. Incident ID / time & IR-2026-001; detection = \texttt{ts} of the \texttt{Unsolicited\_Write} notice, converted to UTC \\
-2. Source & \texttt{172.28.0.20} (\texttt{is-student}); identified from \texttt{notice.log} \texttt{src}, confirmed in \texttt{conn.log} and \texttt{modbus.log} \\
-3. Destination & \texttt{172.28.0.10}, TCP 502 (OpenPLC) \\
-4. Function codes & FC5 \texttt{WRITE\_SINGLE\_COIL}, coil 0, value ON (address from script source / PCAP); background FC3 reads of holding registers 0 to 9 \\
-5. Process meaning & \texttt{\_stack/scripts/ladder/conveyor.st}, line 7 (\texttt{Motor AT \%QX0.0}) and line 15 (seal-in): the write starts and latches the conveyor motor \\
-6. Evidence files & Copies of \texttt{conn.log}, \texttt{modbus.log}, \texttt{notice.log}, \texttt{lab10-incident.pcap} with SHA-256 and paths \\
-7. Actions taken & Time-stamped list with initials, e.g.\ copy and hash of logs, capture started \\
-8. Not yet known & How the source got onto the network; whether other protocols (8080 program upload, 4840) were used; whether the PLC program changed (compare with golden hash); whether Zeek saw all traffic \\
+1. Incident ID / time & IR-2026-001; detection = \texttt{ts} of the first \texttt{Unsolicited\_Write} notice from \texttt{172.18.0.100}, converted to UTC \\
+2. Source & \texttt{172.18.0.100} (student workstation); identified from \texttt{notice.log} \texttt{src}, confirmed in \texttt{conn.log} and \texttt{modbus.log} \\
+3. Destination & \texttt{172.18.0.3}, TCP 502 (OpenPLC) \\
+4. Function codes & FC~6 \texttt{WRITE\_SINGLE\_REGISTER}, HR~1128 := 1 (from the capture); followed by the HMI's (\texttt{172.18.0.4}) FC~6 HR~1128 := 0, the operator's restart; background FC~1/FC~3 polls of the three masters \\
+5. Process meaning & \texttt{\_stack/scripts/ladder/cybICS.st}, line 12 (\texttt{stop AT \%MW104}) and lines 76--81 (stop branch): the write shuts the plant down \\
+6. Evidence files & Copies in \texttt{captures/b10-evidence/}: \texttt{conn.log}, \texttt{modbus.log}, \texttt{notice.log}, \texttt{b10-incident.pcap}, with SHA-256 \\
+7. Actions taken & Time-stamped list with initials, e.g.\ capture started, plant restarted from the HMI, logs copied and hashed \\
+8. Not yet known & How the source got onto the network; whether other protocols (8080 program upload, S7, DNP3) were used; whether the PLC program changed (compare with \texttt{cybICS.st}); whether the sensor saw everything (it filters \texttt{172.18.0.2}) \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -173,7 +186,7 @@ Mark down attribution claims (``nation-state''), screenshots without hashes, and
 
 \begin{solutionbox}{D1 -- Model early warning (scenario, not lab)}
 \begin{quote}\small
-\textbf{Early warning under Art.\,23(4)(a) Directive (EU) 2022/2555.} \emph{[Utility name]}, drinking-water supply, contact: \emph{[OT security manager, 24/7 phone, e-mail]}. \textbf{What we know:} at 02:08 local time (\emph{[UTC]}) our network monitoring recorded an unauthorised Modbus write command from an unrecognised device in the engineering network to a process controller at our treatment plant; from 02:10 we received customer complaints about water taste in one supply area. We suspect a malicious act. Cross-border impact: not expected (single regional supply area). Indicators: source \emph{[IP]}, Modbus function code 5 to \emph{[controller]}. Containment: write access from the source blocked, monitoring and field sampling in progress. \textbf{What we do not yet know:} the route of entry, whether process values were altered, and whether water quality was affected. Next update: incident notification within 72 hours of awareness, earlier if field results change the assessment.
+\textbf{Early warning under Art.\,23(4)(a) Directive (EU) 2022/2555.} \emph{[Utility name]}, drinking-water supply, contact: \emph{[OT security manager, 24/7 phone, e-mail]}. \textbf{What we know:} at 02:08 local time (\emph{[UTC]}) our network monitoring recorded an unauthorised Modbus write command from an unrecognised device in the engineering network to a process controller at our treatment plant; from 02:10 we received customer complaints about water taste in one supply area. We suspect a malicious act. Cross-border impact: not expected (single regional supply area). Indicators: source \emph{[IP]}, Modbus function code 6 (write single register) to \emph{[controller]}. Containment: write access from the source blocked, monitoring and field sampling in progress. \textbf{What we do not yet know:} the route of entry, whether process values were altered, and whether water quality was affected. Next update: incident notification within 72 hours of awareness, earlier if field results change the assessment.
 \end{quote}
 Check: facts separated from unknowns; no attribution; no admission of liability; any money figure written as ``EUR 250\,000''; the plant manager would sign it.
 \end{solutionbox}
@@ -224,7 +237,7 @@ The sheet's examples use NIST CSF 1.1 identifiers (\texttt{DE.AE-3}, \texttt{RS.
   \item \textbf{1.5 pts} -- Decision log: every entry in \texttt{HH:MM | role | decision | rationale} form, blameless tone.
   \item \textbf{1.5 pts} -- Mini-RACI: one accountable role per decision; shutdown authority with the plant manager; disagreements recorded.
   \item \textbf{1 pt} -- Recovery table: evidence (hashes, witnessed checks, rotated credentials) for all six steps, never ``HMI green''.
-  \item \textbf{2 pts} -- Evidence packet: eight fields, correct source / target / FC5 / coil 0, hashes of copies, explicit unknowns.
+  \item \textbf{2 pts} -- Evidence packet: eight fields, correct source / target / FC~6 / HR~1128, the HMI write identified as the response, hashes of copies, explicit unknowns.
   \item \textbf{2 pts} -- NIS2 early warning: 8 to 12 lines, Art.\,23(4)(a) content, known / unknown separation, contact point, 72-hour follow-up.
   \item \textbf{2 pts} -- After-action: 8 to 12 decisions made, 3 to 6 missed, each with owner, due date and tracking ID.
   \item \textbf{Bonus 1 pt} -- CSF / D3FEND mapping with the CSF version named.

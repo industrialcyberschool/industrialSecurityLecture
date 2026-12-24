@@ -19,181 +19,164 @@
 \labheader
 
 \begin{goalbox}
-Lecturer / TA reference for Lab 08, step by step (Step 0 to Step 11): expected log content, the corrected policy files, the FR mapping, the SOC answer and a grading rubric that matches the seven deliverable items.
+Lecturer / TA reference for Lab 08, step by step (Step 0 to Step 12): expected log content, the complete \texttt{b08.zeek}, the FR mapping, the SOC answer and a grading rubric that matches the seven deliverable items.
 \end{goalbox}
 
 \begin{notebox}
-\textbf{Verified against the stack.} The expectations below come from \texttt{\_stack/docker-compose.yml}, \texttt{\_stack/zeek/local.zeek} and the helper scripts, and were checked by running the lab's policy code (Rules 1 and 2, the Step 9 hook, the Step 11 handler) on Zeek 9.0 (the current \texttt{zeek/zeek:latest}) against Modbus traffic shaped like the helpers'.
+\textbf{Verified on the live lab} (Dec 2026, Zeek 9.0.2, CybICS v1.2.8): every command of the sheet was run against a running course lab, including the second Zeek with the complete \texttt{b08.zeek}, the HMI writes from FUXA (\texttt{172.18.0.4}, FC~6 to HR~1128), the suppression and both stretch paths. Outputs below are from that run; timestamps and counts differ per run.
 \end{notebox}
 
 \needspace{12\baselineskip}
 \section*{Pre-flight}
 
-\begin{solutionbox}{Step 0 -- Stack up and Zeek alive}
-\texttt{docker compose ps zeek openplc student} lists \texttt{is-zeek}, \texttt{is-openplc} (\texttt{healthy}) and \texttt{is-student}, all \texttt{Up}. Zeek runs \texttt{zeek -C -i eth0 .../site/local.zeek} inside OpenPLC's network namespace, with its working directory on the bind-mounted \texttt{./zeek-logs}.
-
-\texttt{ls zeek-logs/} right after start: \texttt{packet\_filter.log} (written at start-up) and, once a flow has finished, \texttt{conn.log}. The \texttt{openplc-init} bootstrap talks HTTP to \texttt{172.28.0.10:8080} from \texttt{172.28.0.6} while Zeek is already running, so \texttt{conn.log} usually holds those flows too. \texttt{reporter.log} may also appear.
+\begin{solutionbox}{Step 0 -- Lab up and Zeek alive}
+\texttt{./lab check} prints nine \texttt{ok} lines and \texttt{The lab is healthy and contained.} Zeek runs as \texttt{zeek -C -i eth0 -f "not host 172.18.0.2" .../site/local.zeek} in the PLC's network stack; its working directory is the \texttt{zeek-logs} volume, mounted read only at \texttt{/labs/zeek-logs} in the attacker terminal. Right after start: \texttt{conn.log}, \texttt{known\_modbus.log}, \texttt{modbus.log}, \texttt{packet\_filter.log}. A \texttt{dns.log} with IPv6 link-local mDNS/LLMNR queries may appear too: that is the host computer's own multicast on the Docker bridge, not the plant (worth one sentence: it carries the host's name).
 \end{solutionbox}
 
 \needspace{10\baselineskip}
 \begin{solutionbox}{Step 0a -- Sanity check the dissector}
-\texttt{modbus\_read.py} sends one FC3 read of 10 holding registers on unit 1. Expected tail (two lines, the request and its response; timestamps and ports differ):
+\texttt{modbus\_read.py} sends one FC~3 read (HR~1124, 11 registers) and one FC~1 read (coils 0--3), unit 1. Expected:
 \begin{keep}
 \begin{lstlisting}
-{"ts":...,"uid":"C...","id.orig_h":"172.28.0.20","id.orig_p":...,
- "id.resp_h":"172.28.0.10","id.resp_p":502,"tid":1,"unit":1,
- "func":"READ_HOLDING_REGISTERS","pdu_type":"REQ"}
-{"ts":...,"uid":"C...","id.orig_h":"172.28.0.20","id.orig_p":...,
- "id.resp_h":"172.28.0.10","id.resp_p":502,"tid":1,"unit":1,
- "func":"READ_HOLDING_REGISTERS","pdu_type":"RESP"}
+{"func":"READ_HOLDING_REGISTERS","pdu_type":"REQ"}
+{"func":"READ_HOLDING_REGISTERS","pdu_type":"RESP"}
+{"func":"READ_COILS","pdu_type":"REQ"}
+{"func":"READ_COILS","pdu_type":"RESP"}
 \end{lstlisting}
 \end{keep}
-\texttt{known\_modbus.log} appears at the same time, with \texttt{172.28.0.20} as \texttt{Known::MODBUS\_MASTER} and \texttt{172.28.0.10} as \texttt{Known::MODBUS\_SLAVE}.
+\texttt{known\_modbus.log} lists \texttt{172.18.0.31}, \texttt{.4}, \texttt{.5} (and now \texttt{.100}) as \texttt{Known::MODBUS\_MASTER} and \texttt{172.18.0.3} as \texttt{Known::MODBUS\_SLAVE}.
 \end{solutionbox}
 
 \needspace{12\baselineskip}
 \section*{Part A -- Baseline}
 
-\begin{solutionbox}{Step 1 -- One minute of legitimate traffic}
-\texttt{modbus\_poll\_loop.py} opens \emph{one} TCP connection and sends an FC3 read (address 0, count 10, unit 1) every 2\,s: about 30 request/response pairs in 60\,s, all on the same connection UID. \texttt{pkill} sends SIGTERM, the kernel closes the socket, and only then does Zeek write the flow to \texttt{conn.log}.
+\begin{solutionbox}{Step 1 -- Masters and rates}
+Measured over 60\,s: HMI (FUXA, \texttt{172.18.0.4}) 60 FC~1 + 60 FC~3, edge gateway (\texttt{172.18.0.31}) 59 + 59, OPC UA server (\texttt{172.18.0.5}) 180 FC~3, i.e.\ about one poll per second each, the OPC UA server three reads per second. No writes in the baseline: the HMI writes only when an operator clicks. Model answer to the filter question: the simulation's link stands for the PLC's field I/O (wiring or fieldbus in a real plant, not the control network), and at about 50 writes a second it would fill \texttt{modbus.log} and \texttt{notice.log} with megabytes a minute. Strong students add the cost: an attacker who spoofs or floods from \texttt{172.18.0.2} would be invisible to this sensor (the \texttt{span} capture point still sees it).
 \end{solutionbox}
 
 \needspace{10\baselineskip}
 \begin{solutionbox}{Step 2 -- \texttt{conn.log}}
-Expected rows on port 502, all \texttt{172.28.0.20 \textrightarrow{} 172.28.0.10}, \texttt{"service":"modbus"}:
-\begin{itemize}[leftmargin=*, nosep]
-  \item the Step 0a connection: duration well under a second, \texttt{orig\_bytes} 12, \texttt{resp\_bytes} 29 (one 12-byte FC3 request, one 29-byte response carrying 10 registers);
-  \item the poller connection: duration about 60\,s, roughly 30 \texttimes{} 12 = 360 bytes out and 30 \texttimes{} 29 = 870 bytes back.
-\end{itemize}
-Any other source on 502 is a finding. HTTP flows to 8080 from \texttt{172.28.0.6} (the bootstrap) are expected and are not on 502.
+Zeek writes a flow record when the connection ends (or times out). The three masters hold one TCP connection each, open since the lab started, so they have no line until a restart; the short connections of \texttt{172.18.0.100} do. Measured: Step~0a's connection about 0.07\,s, 24 bytes out, 41 back; \texttt{./lab check} leaves two more (a bare TCP connect, and a 4.5\,s Modbus read). A short \texttt{172.18.0.4} connection without service from the HMI's first connect attempt at start-up may also be there. Lesson: flow data alone misses long-lived sessions; a flow-only analyst would report the student host as the only Modbus client.
 \end{solutionbox}
 
 \needspace{12\baselineskip}
 \begin{solutionbox}{Step 3 -- \texttt{modbus.log} and the baseline triples}
-Sample output (RESP lines keep the connection direction, as the sheet says):
 \begin{keep}
 \begin{lstlisting}
-1798...561.75   172.28.0.20   172.28.0.10   READ_HOLDING_REGISTERS   REQ
-1798...561.75   172.28.0.20   172.28.0.10   READ_HOLDING_REGISTERS   RESP
-1798...563.76   172.28.0.20   172.28.0.10   READ_HOLDING_REGISTERS   REQ
-1798...563.76   172.28.0.20   172.28.0.10   READ_HOLDING_REGISTERS   RESP
+172.18.0.100    172.18.0.3      READ_COILS
+172.18.0.100    172.18.0.3      READ_HOLDING_REGISTERS
+172.18.0.31     172.18.0.3      READ_COILS
+172.18.0.31     172.18.0.3      READ_HOLDING_REGISTERS
+172.18.0.4      172.18.0.3      READ_COILS
+172.18.0.4      172.18.0.3      READ_HOLDING_REGISTERS
+172.18.0.5      172.18.0.3      READ_HOLDING_REGISTERS
 \end{lstlisting}
 \end{keep}
-Because \texttt{pdu\_type} is not part of the triple and the direction does not flip, \texttt{/tmp/baseline\_triples.tsv} holds exactly \textbf{one} line:
-\begin{keep}
-\begin{lstlisting}
-172.28.0.20	172.28.0.10	READ_HOLDING_REGISTERS
-\end{lstlisting}
-\end{keep}
-A student who reports more lines ran other traffic (e.g.\ an early write); ask them to explain the file they actually got. \texttt{/tmp/baseline\_modbus.log} is the copy that survives the Step 8 restart.
+Seven lines. A student who also has \texttt{WRITE\_SINGLE\_REGISTER} lines clicked the HMI or ran Part~C early; ask them to explain the file they actually got. Both files are in \texttt{\_stack/captures} on the host and survive \texttt{./lab reset}.
 \end{solutionbox}
 
 \needspace{12\baselineskip}
 \section*{Part B -- Read the existing detection policy}
 
 \begin{solutionbox}{Step 4 -- \texttt{local.zeek} in plain English}
-No output. Check in discussion that students can say: the analyzer turns bytes into \texttt{modbus\_message} events; the handler only looks at requests (\texttt{is\_orig}); FC 5/6/15/16 raise \texttt{ModbusWatch::Unsolicited\_Write}; \texttt{\$conn=c} fills \texttt{uid}, \texttt{id.*}, \texttt{src}, \texttt{dst} and \texttt{p} in \texttt{notice.log}. Notice also that the rule is \emph{stateless}: it cannot tell a sanctioned writer from an attacker.
+No output. Check in discussion that students can say: the analyzer turns bytes into \texttt{modbus\_message} events; the handler only looks at requests (\texttt{is\_orig}); FC 5/6/15/16 raise \texttt{ModbusWatch::Unsolicited\_Write}; \texttt{\$conn=c} fills \texttt{uid}, \texttt{id.*}, \texttt{src}, \texttt{dst} and \texttt{p} in \texttt{notice.log}. Notice also that the rule is \emph{stateless}: it cannot tell the HMI from an attacker.
 \end{solutionbox}
 
 \needspace{14\baselineskip}
 \section*{Part C -- Trigger the existing detection}
 
 \begin{solutionbox}{Step 5 -- \texttt{notice.log} after the injection}
-\texttt{modbus\_inject.py} sends FC5 (write single coil), address 0, value ON, unit 1. Expected record (one line in the file, wrapped here):
+\texttt{modbus\_inject.py stop} prints \texttt{FC 06 write HR 1128 := 1: accepted; read back 1}; the reading shows \texttt{stop 1}, \texttt{operational 0}, compressor, valve and refill 0; \texttt{run} restores it. One full record (one line in the file):
 \begin{keep}
 \begin{lstlisting}
-{"ts":...,"uid":"C...","id.orig_h":"172.28.0.20","id.orig_p":...,
- "id.resp_h":"172.28.0.10","id.resp_p":502,"proto":"tcp",
+{"ts":...,"uid":"C...","id.orig_h":"172.18.0.100","id.orig_p":...,
+ "id.resp_h":"172.18.0.3","id.resp_p":502,"proto":"tcp",
  "note":"ModbusWatch::Unsolicited_Write",
- "msg":"Modbus write from 172.28.0.20 to 172.28.0.10 (FC=5)",
- "src":"172.28.0.20","dst":"172.28.0.10","p":502,
+ "msg":"Modbus write from 172.18.0.100 to 172.18.0.3 (FC=6)",
+ "src":"172.18.0.100","dst":"172.18.0.3","p":502,
  "actions":["Notice::ACTION_LOG"],"email_dest":[],"suppress_for":3600.0}
 \end{lstlisting}
 \end{keep}
-Side effect worth one sentence: coil 0 is \texttt{\%QX0.0} Motor in \texttt{conveyor.st}, so the write latches the conveyor on (Lab 07). \texttt{suppress\_for} has no effect here because the notice carries no \texttt{\$identifier}; every write raises a new notice.
+Two such records, one per script run (each opens its own connection). \texttt{suppress\_for} has no effect because the notice carries no \texttt{\$identifier}; every write raises a new notice.
 \end{solutionbox}
 
 \needspace{8\baselineskip}
 \begin{solutionbox}{Step 6 -- Cross-check in \texttt{modbus.log}}
-Two lines per injected write, both from \texttt{172.28.0.20}, both \texttt{WRITE\_SINGLE\_COIL}: \texttt{REQ} and \texttt{RESP} (an FC5 response echoes the request). Reward students who can say why the RESP line still shows the client as \texttt{id.orig\_h}.
+Four lines: \texttt{WRITE\_SINGLE\_REGISTER} \texttt{REQ} and \texttt{RESP} for each of the two writes, all with \texttt{172.18.0.100} as \texttt{id.orig\_h} (an FC~6 response echoes the request). Reward students who can say why the RESP line still shows the client as \texttt{id.orig\_h}, and who notice that the log cannot tell a stop from a start.
 \end{solutionbox}
 
 \needspace{14\baselineskip}
 \section*{Part D -- Write your own detection}
 
 \begin{solutionbox}{Step 7 -- Rule 2 (first-time writer)}
-The block on the sheet is correct as printed: it parses and runs unchanged. Points to check in the student's file:
+The block on the sheet is correct as printed. Points to check:
 \begin{itemize}[leftmargin=*, nosep]
-  \item Appended, not replacing Rule 1; a second \texttt{module ModbusWatch;} line is harmless.
+  \item It lives in \texttt{captures/b08.zeek}; the sensor's \texttt{zeek/local.zeek} is unchanged (it is mounted \texttt{:ro}, and labs 09--10 read the sensor's logs).
   \item The FC filter returns early for reads, so \texttt{seen\_writers} only holds writers.
   \item \texttt{add} happens \emph{before} the NOTICE, so a burst of writes from one pair still raises only one \texttt{First\_Time\_Writer}.
 \end{itemize}
 \end{solutionbox}
 
 \needspace{12\baselineskip}
-\begin{solutionbox}{Step 8 -- Reload and retrigger}
-\texttt{docker compose logs zeek} shows \texttt{listening on eth0} and no \texttt{error in ...} line. Expected \texttt{jq} output (verified):
+\begin{solutionbox}{Step 8 -- Load and retrigger}
+\texttt{zeek -a} prints nothing for a correct file; a typo gives e.g.\ \texttt{error in ./b08.zeek, line 1: syntax error, at or near "\{"}. The second Zeek runs next to the sensor (\texttt{pgrep -f b08.zeek} shows one process); it writes \texttt{b08/modbus.log}, \texttt{b08/known\_modbus.log}, \texttt{b08/packet\_filter.log} at once and \texttt{b08/notice.log} at the first notice. Output after \texttt{run} (verified):
 \begin{keep}
 \begin{lstlisting}
-<ts>  ModbusWatch::Unsolicited_Write  Modbus write from 172.28.0.20 ...
-<ts>  ModbusWatch::First_Time_Writer  First Modbus write ever seen ...
+1798149306.78902  ModbusWatch::Unsolicited_Write  Modbus write from ...
+1798149306.78902  ModbusWatch::First_Time_Writer  First Modbus write ...
 \end{lstlisting}
 \end{keep}
-Same timestamp on both (same packet), Rule 1 first. A second \texttt{modbus\_inject.py} without restart adds only one more \texttt{Unsolicited\_Write}. After a restart, Zeek replaces each log file the first time it writes to it; until the first new notice, \texttt{notice.log} still shows the previous run's lines. Students who see old notices before the attack have not made a mistake.
+Same timestamp (same packet), Rule 1 first. A second \texttt{run} adds only one \texttt{Unsolicited\_Write}. After a reload, Zeek replaces each log file the first time it writes to it, so \texttt{b08/notice.log} shows the previous run's lines until the first new notice.
 \end{solutionbox}
 
 \needspace{14\baselineskip}
 \section*{Part E -- Tune one false positive}
 
-\begin{solutionbox}{Step 9 -- Working suppression}
-The sheet's hook as printed (verified). In Zeek, logging is itself an action that the framework adds in a \texttt{Notice::policy} hook at priority 10; a later hook removes it:
-\begin{keep}
-\begin{lstlisting}
-hook Notice::policy(n: Notice::Info)
-{
-    if (n$note != Unsolicited_Write && n$note != First_Time_Writer) return;
-    if (!n?$conn) return;
-    if ([n$conn$id$orig_h, n$conn$id$resp_h] in trusted_writers)
-        delete n$actions[Notice::ACTION_LOG];
-}
-\end{lstlisting}
-\end{keep}
-(\texttt{break;} in place of the \texttt{delete} line also works: it stops the notice from being processed. Older material uses \texttt{Notice::ACTION\_IGNORE}, which does not exist: Zeek exits with \texttt{unknown identifier}.) Zeek runs as root, so on a Linux host the files in \texttt{zeek-logs/} are root-owned and a host-side \texttt{> zeek-logs/notice.log} fails with \texttt{permission denied}; that is why the sheet truncates from inside the container. Zeek starts cleanly; after the attack \texttt{wc -l} prints \texttt{0 zeek-logs/notice.log}, and \texttt{modbus.log} still shows the two \texttt{WRITE\_SINGLE\_COIL} lines: the evidence is kept, only the alert is dropped.
+\begin{solutionbox}{Step 9 -- The HMI and the suppression}
+Before the hook, every STOP / start on the HMI raises \texttt{Unsolicited\_Write} from \texttt{172.18.0.4} (FC~6, HR~1128 := 1, then 0), the first one also \texttt{First\_Time\_Writer}. FUXA writes on the connection it polls on, so these notices share the poll connection's UID. The hook as printed works (verified): after the reload the HMI's writes raise nothing, the attacker's \texttt{run} still raises \texttt{Unsolicited\_Write} and \texttt{First\_Time\_Writer}, and \texttt{b08/modbus.log} still has \texttt{WRITE\_SINGLE\_REGISTER} lines from both \texttt{172.18.0.4} and \texttt{172.18.0.100}.
 
-\textbf{Required check.} The sheet's \texttt{docker compose ps zeek} line must show \texttt{Up}; if in doubt, \texttt{docker compose logs --tail=5 zeek}. A student whose hook has a typo gets ``0'' from a dead sensor: that is the most important lesson of the step.
+In Zeek, logging is itself an action that the framework adds in a \texttt{Notice::policy} hook at priority 10; a later hook removes it. (\texttt{break;} in place of the \texttt{delete} line also works. Older material uses \texttt{Notice::ACTION\_IGNORE}, which does not exist: \texttt{zeek -a} reports \texttt{unknown identifier}.)
+
+\textbf{Required check.} \texttt{pgrep -f b08.zeek} must print a process number; without it, ``no HMI alerts'' may come from a dead sensor. That is the most important lesson of the step.
+
+\textbf{Think about it (model).} Anyone who can make FUXA write (a stolen operator login, or the HMI's own interfaces) gets the trusted address for free; an attacker with an ARP man-in-the-middle can also send with that address. Suppression by address is a business decision to accept that risk; a better rule would also check \emph{what} the HMI writes (only HR~1128 / 1130 and, in manual mode, coils 1--3). Do not discuss the \emph{Trusted Writer} challenge's solution in class.
 \end{solutionbox}
 
 \needspace{16\baselineskip}
 \section*{Part F -- Layered defence diagram and 62443 mapping}
 
 \begin{solutionbox}{Step 10 -- Sketch and reflection}
-The sketch should name the real components: \texttt{eth0} of the OpenPLC network namespace (\texttt{is-openplc}, \texttt{172.28.0.10}), \texttt{is-zeek} (dissector and \texttt{local.zeek}), \texttt{./zeek-logs/notice.log} on the host, then a SIEM and SOC that do not exist in the stack (students should say so). FR labels as in the sheet's table: FR3 under capture, FR6 under dissector, policy and log, FR5/FR6 under SIEM forwarding, FR6 under the playbook.
+The sketch should name the real components: \texttt{eth0} of the PLC's network stack (\texttt{openplc}, \texttt{172.18.0.3}), the \texttt{zeek} container (dissector and \texttt{local.zeek}), \texttt{notice.log} on the \texttt{zeek-logs} volume (read by the attacker terminal), then a SIEM and SOC that do not exist in the lab (students should say so). FR labels as in the sheet's table: FR3 under capture, FR6 under dissector, policy and log, FR5/FR6 under SIEM forwarding, FR6 under the playbook.
 
-\textbf{Model reflection.} \emph{Capture}: if the netns / SPAN / TAP stops delivering packets, every later stage keeps running and reports ``no alerts'', which looks exactly like a quiet plant. Accept any stage with a two-sentence argument about silent failure (the dead Zeek in Step 9 is the same failure one stage later); the best answers add a heartbeat, e.g.\ alert when \texttt{modbus.log} receives no HMI poll for a set time.
+\textbf{Model reflection.} \emph{Capture}: if the capture point stops delivering packets, every later stage keeps running and reports ``no alerts'', which looks exactly like a quiet plant. The capture filter is the same failure by design: whatever \texttt{172.18.0.2} sends is never seen. Accept any stage with a two-sentence argument about silent failure (the dead Zeek in Step 9 is the same failure one stage later); the best answers add a heartbeat, e.g.\ alert when \texttt{modbus.log} receives no HMI poll for five seconds (the baseline is one a second).
 \end{solutionbox}
 
 \needspace{16\baselineskip}
 \section*{Part G -- Stretch: one-line incident summary}
 
 \begin{solutionbox}{Step 11 -- One-liner}
-\textbf{Order matters} (the sheet says so). With the Step 9 hook still active the \texttt{First\_Time\_Writer} notice is never logged and Path A prints nothing; students who skip the instruction report an empty result.
-
-Path A, first command (verified format):
+Path A, first command (verified):
 \begin{keep}
 \begin{lstlisting}
-[2026-...T...Z] src=172.28.0.20 fc=write attacker_msg=First Modbus write ever
-seen from 172.28.0.20 to 172.28.0.10 (FC=5)
+[2026-12-24T21:55:06Z] src=172.18.0.100 fc=write msg=First Modbus write
+ever seen from 172.18.0.100 to 172.18.0.3 (FC=6)
 \end{lstlisting}
 \end{keep}
-\texttt{Coil\_Write} handler (parses and runs on Zeek 9; \texttt{modbus.log} itself has no address or value field). The \texttt{jq} command prints (verified):
+\texttt{Register\_Write} handler (parses and runs on Zeek 9.0.2). The \texttt{jq} command prints (verified; the HMI lines appear after a STOP / start):
 \begin{keep}
 \begin{lstlisting}
-[2026-...T...Z] coil 0 set to T by 172.28.0.20 dst=172.28.0.10 uid=C...
+[...] HR 1128 set to 1 by 172.18.0.4 dst=172.18.0.3 uid=C...
+[...] HR 1128 set to 0 by 172.18.0.4 dst=172.18.0.3 uid=C...
+[...] HR 1128 set to 0 by 172.18.0.100 dst=172.18.0.3 uid=C...
 \end{lstlisting}
 \end{keep}
-The UID matches the \texttt{First\_Time\_Writer} notice. The Step 9 hook does not list \texttt{Coil\_Write}, so this notice would be logged even with the suppression active.
+HR~1128 is \texttt{stop} (PLANT.md, \texttt{\%MW104} in \texttt{cybICS.st}). The HMI's writes appear because the Step 9 hook only lists \texttt{Unsolicited\_Write} and \texttt{First\_Time\_Writer}: a suppression is per notice type, which is the answer to the sheet's question. FUXA's writes are FC~6, so this handler sees them; manual-mode coil clicks (FC~5) would need \texttt{modbus\_write\_single\_coil\_request}.
 
-Path B (TSV, \texttt{zeek-cut -d}) prints one tab-separated line: \texttt{2026-...T...+0000}, \texttt{172.28.0.20}, \texttt{ModbusWatch::First\_Time\_Writer} and the message. Either path is full credit if it gives when, who, what and where.
+Path B (\texttt{redef LogAscii::use\_json = F;} as the last line of \texttt{b08.zeek}; it overrides \texttt{local.zeek} because it is loaded later) prints one tab-separated line per notice (verified): \texttt{2026-12-24T21:40:54+0000}, \texttt{172.18.0.100}, the note and the message. Either path is full credit if it gives when, who, what and where. After Path B, the \texttt{jq} commands no longer work on \texttt{b08/} (TSV), hence ``Path A first''.
+\end{solutionbox}
+
+\begin{solutionbox}{Step 12 -- Clean up}
+\texttt{pgrep -f b08.zeek} afterwards prints nothing. The sensor's own logs keep running throughout; Lab 10 uses them.
 \end{solutionbox}
 
 \needspace{14\baselineskip}
@@ -202,10 +185,10 @@ Path B (TSV, \texttt{zeek-cut -d}) prints one tab-separated line: \texttt{2026-.
 \begin{solutionbox}{Deliverable 7 -- the 03:00 SOC answer (model)}
 \begin{enumerate}[leftmargin=*, nosep]
   \item Paged: the on-call OT SOC analyst, or the OT incident-response engineer where no OT shift exists.
-  \item First action: look up \texttt{172.28.0.20} in the asset inventory and the change calendar; is it a sanctioned engineering host in an approved window?
-  \item Call the control room: what does the operator see on the conveyor right now (coil 0 is the motor)?
+  \item First action: look up \texttt{172.18.0.100} in the asset inventory and the change calendar; is it a sanctioned engineering host in an approved window?
+  \item Call the control room: what does the operator see right now (HR~1128 is the plant's stop flag: is the plant stopped)?
   \item If not sanctioned, escalate to OT IR and the plant manager; containment is decided with operations, not by the SOC alone.
-  \item Preserve first: the Zeek records for that connection UID (\texttt{notice.log}, \texttt{modbus.log}, \texttt{conn.log}) copied off the sensor with hashes, before any restart rewrites them (Step 8 behaviour).
+  \item Preserve first: the Zeek records for that connection UID (\texttt{notice.log}, \texttt{modbus.log}, \texttt{conn.log}) copied off the sensor with hashes, before a restart or \texttt{./lab reset} removes them.
 \end{enumerate}
 Accept a PCAP or the PLC's current program as the ``one piece of evidence'' if justified; mark down answers that pull cables before talking to operations.
 \end{solutionbox}
@@ -213,22 +196,22 @@ Accept a PCAP or the PLC's current program as the ``one piece of evidence'' if j
 \needspace{10\baselineskip}
 \begin{solutionbox}{Common student mistakes}
 \begin{itemize}[leftmargin=*, nosep]
-  \item Editing \texttt{local.zeek} inside the container: it is mounted read-only (\texttt{:ro}); edit \texttt{\_stack/zeek/local.zeek} on the host.
-  \item Forgetting \texttt{docker compose restart zeek}: Zeek reads the policy only at start-up.
-  \item Trusting \texttt{0 notice.log} without checking that Zeek is running (Step 9).
-  \item Suppressing on the destination (\texttt{172.28.0.10}) only: that silences every writer, including an attacker.
-  \item Copying the sheet's expected outputs instead of their own logs.
-  \item Skipping the \texttt{cp} in Step 3: a Zeek restart replaces \texttt{modbus.log}, so the baseline excerpt is lost after Step 8.
+  \item Editing \texttt{zeek/local.zeek}: it is the sensor's file (mounted \texttt{:ro}); the lab's rules go into \texttt{captures/b08.zeek}.
+  \item Changing \texttt{b08.zeek} without reloading: Zeek reads its scripts only at start-up; the copy in the container is what runs.
+  \item Starting a second \texttt{-d} Zeek without \texttt{pkill} first: two instances write the same \texttt{b08/} logs.
+  \item Trusting ``no HMI alerts'' without \texttt{pgrep} (Step 9).
+  \item Suppressing on the destination (\texttt{172.18.0.3}) only: that silences every writer, including an attacker.
+  \item Reading \texttt{/labs/zeek-logs/notice.log} (the sensor) instead of \texttt{b08/notice.log} for Steps 8--11.
 \end{itemize}
 \end{solutionbox}
 
 \needspace{14\baselineskip}
 \begin{rubricbox}
 \begin{itemize}[leftmargin=*, nosep]
-  \item \textbf{1 pt} -- \texttt{baseline\_triples.tsv}: one \texttt{172.28.0.20 / 172.28.0.10 / READ\_HOLDING\_REGISTERS} line (or the student's own, explained).
-  \item \textbf{1 pt} -- \texttt{modbus.log} excerpts: baseline lines plus the REQ/RESP \texttt{WRITE\_SINGLE\_COIL} pair.
-  \item \textbf{2 pts} -- \texttt{notice.log} at the three checkpoints: one alert, two alerts in Rule 1 / Rule 2 order, zero alerts \emph{with evidence that Zeek was running}.
-  \item \textbf{2 pts} -- Complete \texttt{local.zeek}: Rule 1 intact, Rule 2 appended, a suppression that loads and matches on the (src, dst) pair.
+  \item \textbf{1 pt} -- \texttt{b08-baseline\_triples.tsv}: the five plant triples with sources named, plus the student's own reads marked (or the student's own file, explained).
+  \item \textbf{1 pt} -- \texttt{modbus.log} excerpts: baseline lines plus the REQ/RESP \texttt{WRITE\_SINGLE\_REGISTER} pairs.
+  \item \textbf{2 pts} -- \texttt{notice.log} at the three checkpoints: the sensor's alerts, two alerts in Rule 1 / Rule 2 order, no HMI alert while the attacker's write still alerts, \emph{with evidence that the second Zeek was running}.
+  \item \textbf{2 pts} -- Complete \texttt{b08.zeek}: Rule 2, a suppression that loads and matches on the (src, dst) pair.
   \item \textbf{1 pt} -- Layered sketch with FR labels and a two-sentence reflection.
   \item \textbf{1 pt} -- One-line incident summary (either path).
   \item \textbf{2 pts} -- 03:00 answer: who is paged, verification before containment, the evidence to preserve.
@@ -236,6 +219,6 @@ Accept a PCAP or the PLC's current program as the ``one piece of evidence'' if j
 Total: \textbf{10 pts}. Deduct 2 pts for a suppression that silences all writes regardless of source.
 \end{rubricbox}
 
-{\footnotesize\emph{Sources:} Zeek 9.0 scripts \texttt{base/protocols/modbus/main.zeek} and \texttt{base/frameworks/notice/main.zeek} \textbar{} IEC 62443-3-3:2013.\par}
+{\footnotesize\raggedright\emph{Sources:} Zeek 9.0 scripts \texttt{base/protocols/modbus/main.zeek}, \texttt{base/bif/plugins/Zeek\_Modbus.events.bif.zeek} and \texttt{base/frameworks/notice/main.zeek} \textbar{} IEC 62443-3-3:2013.\par}
 
 \end{document}

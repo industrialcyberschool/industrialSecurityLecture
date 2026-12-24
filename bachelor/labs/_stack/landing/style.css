@@ -418,7 +418,7 @@ html[data-theme="dark"]  .theme-icon-moon  { opacity: 1; }
   background: var(--c-bg-band); color: var(--c-text-mute);
   border: 1px solid var(--c-rule);
 }
-.pill-docker { background: color-mix(in srgb, #1d63ed 14%, transparent); color: #2b7fff; border-color: color-mix(in srgb, #1d63ed 30%, transparent); }
+.pill-lab    { background: color-mix(in srgb, var(--c-accent) 12%, transparent); color: var(--c-link); border-color: color-mix(in srgb, var(--c-accent) 35%, transparent); }
 .pill-paper  { background: color-mix(in srgb, var(--c-success) 12%, transparent); color: var(--c-success); border-color: color-mix(in srgb, var(--c-success) 30%, transparent); }
 .pill-web    { background: color-mix(in srgb, var(--c-tag-mqtt) 12%, transparent); color: var(--c-tag-mqtt); border-color: color-mix(in srgb, var(--c-tag-mqtt) 35%, transparent); }
 .pill-sol    { background: color-mix(in srgb, var(--c-warn) 12%, transparent); color: var(--c-warn); border-color: color-mix(in srgb, var(--c-warn) 35%, transparent); }
@@ -531,6 +531,8 @@ html[data-resolved="dark"] .lab-action:hover { background: var(--c-accent-soft);
 .service-card.service-mqtt::before    { background: var(--c-tag-mqtt); }
 .service-card.service-student::before { background: var(--c-tag-student); }
 .service-card.service-zeek::before    { background: var(--c-tag-zeek); }
+.service-card.service-attack::before  { background: var(--c-tag-zeek); }
+.service-card.service-detect::before  { background: var(--c-success); }
 
 .service-icon {
   display: inline-flex; align-items: center; justify-content: center;
@@ -546,6 +548,8 @@ html[data-resolved="dark"] .lab-action:hover { background: var(--c-accent-soft);
 .service-card.service-mqtt    .service-icon { background: var(--c-tag-mqtt); }
 .service-card.service-student .service-icon { background: var(--c-tag-student); }
 .service-card.service-zeek    .service-icon { background: var(--c-tag-zeek); }
+.service-card.service-attack  .service-icon { background: var(--c-tag-zeek); }
+.service-card.service-detect  .service-icon { background: var(--c-success); }
 .service-card h3 { margin: 0 0 6px; }
 .service-card > code {
   display: inline-block;

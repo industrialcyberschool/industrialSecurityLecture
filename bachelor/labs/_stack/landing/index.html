@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Industrial Security Labs · Industrial Cyber School</title>
 
-<meta name="description" content="Industrial Security (Bachelor) lab environment: 10 hands-on labs on one Docker stack -- OpenPLC, OPC UA, MQTT, Zeek.">
+<meta name="description" content="Industrial Security (Bachelor and Master) lab environment of Industrial Cyber School: 10 + 8 hands-on labs on the CybICS gas-pressure training plant, with MQTT, an edge gateway and Zeek, contained on this computer.">
 <meta name="theme-color" content="#15191E" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15191E" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 
 <meta property="og:title" content="Industrial Security Labs">
-<meta property="og:description" content="10 hands-on industrial control system labs on one self-contained Docker stack.">
+<meta property="og:description" content="10 Bachelor and 8 Master industrial control system labs on one contained CybICS training plant.">
 <meta property="og:type" content="website">
 
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -31,7 +31,7 @@
   })();
 </script>
 
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <!-- Fonts are bundled locally (see fonts/). No internet required. -->
 </head>
 <body>
@@ -51,7 +51,7 @@
 
     <nav class="topnav" aria-label="Primary">
       <a href="#labs">Labs</a>
-      <a href="#stack">Stack</a>
+      <a href="#stack">Lab</a>
       <a href="#scripts">Scripts</a>
       <a href="#quickref">Quick&nbsp;ref</a>
       <a href="#help">Help</a>
@@ -59,15 +59,15 @@
 
     <div class="topbar-tools">
       <!-- Stack health dot -->
-      <button class="health-pill" id="health-pill" aria-live="polite" aria-label="Lab stack health" title="Lab stack health (refreshes every 10s)">
+      <button class="health-pill" id="health-pill" aria-live="polite" aria-label="Lab health" title="Lab health (refreshes every 10s)">
         <span class="health-dot" data-state="unknown"></span>
         <span class="health-text">checking</span>
       </button>
 
       <!-- Progress counter -->
-      <span class="progress-pill" id="progress-pill" aria-live="polite" title="Labs completed (click a card to mark done)">
+      <span class="progress-pill" id="progress-pill" aria-live="polite" title="Labs completed, Bachelor and Master (tick a card to mark it done)">
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M6.5 11.5 3 8l1.4-1.4 2.1 2.1 5.1-5.1L13 5l-6.5 6.5z"/></svg>
-        <span id="progress-count">0</span>&nbsp;/&nbsp;10
+        <span id="progress-count">0</span>&nbsp;/&nbsp;<span id="progress-total">18</span>
       </span>
 
       <!-- Search -->
@@ -91,20 +91,22 @@
 <section class="hero" id="top">
   <div class="hero-inner">
     <span class="eyebrow">Lab environment</span>
-    <h1>10 hands-on labs, one&nbsp;Docker&nbsp;stack.</h1>
+    <h1>10 hands-on labs, one training&nbsp;plant.</h1>
     <p class="lede">
-      OpenPLC, OPC&nbsp;UA, MQTT, and Zeek on a self-contained
-      <code>172.28.0.0/16</code> network. Bring it up once, run every lab.
-      PDFs open inline — no tab juggling.
+      The <a href="https://github.com/CybICS-lab/CybICS" target="_blank" rel="noopener">CybICS</a> gas-pressure plant
+      (PLC, HMI, OPC&nbsp;UA, S7) with an MQTT broker, an edge gateway and a Zeek sensor, on an internal lab network
+      <code>172.18.0.0/24</code> with no route out. Start it with <code>./lab&nbsp;up</code>, run every lab.
+      PDFs open inline.
     </p>
     <div class="hero-cta">
-      <a class="btn btn-primary" href="#labs">Start at Lab 02 &rarr;</a>
-      <a class="btn btn-ghost" href="#stack">Bring up the stack</a>
+      <a class="btn btn-primary" href="#labs">Start at Lab 01 &rarr;</a>
+      <a class="btn btn-ghost" href="#stack">Start the lab</a>
     </div>
     <div class="hero-meta">
-      <span><strong>10</strong> labs</span>
-      <span><strong>6</strong> services</span>
-      <span><strong>60&ndash;135&nbsp;min</strong> per lab</span>
+      <span><strong>10</strong> Bachelor labs</span>
+      <span><strong>8</strong> Master labs</span>
+      <span><strong>7</strong> web pages on 127.0.0.1</span>
+      <span><strong>60&ndash;135&nbsp;min</strong> per Bachelor lab</span>
     </div>
   </div>
   <div class="hero-decor" aria-hidden="true">
@@ -132,12 +134,12 @@
       <h2>The 10 labs</h2>
       <span class="filter-status" id="filter-status" aria-live="polite" hidden></span>
     </div>
-    <p>Click a card to open the lab PDF inline. Sections marked <span class="pill pill-docker">docker</span> need the stack running. The <span class="pill pill-sol">solutions</span> links are lecturer references with model answers — students don't need them during the lab.</p>
+    <p>Click a card to open the lab PDF inline. Cards marked <span class="pill pill-lab">lab</span> need the lab running (<code>./lab up</code>); in Labs 07, 09 and 10 only some steps do. The <span class="pill pill-sol">solutions</span> links are lecturer references with model answers &ndash; students don't need them during the lab.</p>
   </div>
 
   <div class="lab-grid" id="lab-grid">
 
-    <article class="lab-card" data-lab="01" data-keywords="paper inventory IT OT introduction">
+    <article class="lab-card" data-lab="01" data-keywords="introduction lab up check modbus stakeholders it ot cybics gas plant">
       <header class="lab-card-head">
         <div class="lab-num">01</div>
         <button class="lab-done" data-lab="01" aria-label="Mark Lab 01 as completed" title="Mark as completed">
@@ -145,158 +147,157 @@
         </button>
       </header>
       <h3><button class="lab-title-link" data-pdf="/labs/01-introduction/01-introduction-lab.pdf" data-title="Lab 01 — Where Is the Industrial Security?">Where Is the Industrial Security?</button></h3>
-      <p>Pen-and-paper walkthrough of an IT/OT system inventory.</p>
-      <div class="lab-tags"><span class="pill pill-paper">paper</span><span>60&ndash;90&nbsp;min</span></div>
+      <p>Start the lab, watch a real soft-PLC answer a Modbus read, and map the people around one industrial system you can see.</p>
+      <div class="lab-tags"><span class="pill pill-lab">lab</span><span>60&ndash;90&nbsp;min</span></div>
       <div class="lab-actions">
         <button class="lab-action" data-pdf="/labs/01-introduction/01-introduction-lab.pdf" data-title="Lab 01 — Where Is the Industrial Security?">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/labs/01-introduction/01-introduction-lab-solutions.pdf" data-title="Lab 01 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
 
-    <article class="lab-card" data-lab="02" data-keywords="openplc modbus docker ladder logic conveyor">
+    <article class="lab-card" data-lab="02" data-keywords="openplc modbus plc scan cycle hmi fuxa opcua control loop structured text registers">
       <header class="lab-card-head">
         <div class="lab-num">02</div>
         <button class="lab-done" data-lab="02" aria-label="Mark Lab 02 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/labs/02-ics-fundamentals/02-ics-fundamentals-lab.pdf" data-title="Lab 02 — ICS Fundamentals">First Contact with OpenPLC</button></h3>
-      <p>Stand up the stack, upload a ladder program, read holding registers over Modbus.</p>
-      <div class="lab-tags"><span class="pill pill-docker">docker</span><span>60&ndash;90&nbsp;min</span></div>
+      <h3><button class="lab-title-link" data-pdf="/labs/02-ics-fundamentals/02-ics-fundamentals-lab.pdf" data-title="Lab 02 — Inside a Control Loop – Reading a Live PLC">Inside a Control Loop &ndash; Reading a Live PLC</button></h3>
+      <p>Read the PLC&rsquo;s program and registers, time its scan cycle from outside, and compare the HMI and OPC&nbsp;UA views.</p>
+      <div class="lab-tags"><span class="pill pill-lab">lab</span><span>60&ndash;90&nbsp;min</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/labs/02-ics-fundamentals/02-ics-fundamentals-lab.pdf" data-title="Lab 02 — ICS Fundamentals">Open lab</button>
+        <button class="lab-action" data-pdf="/labs/02-ics-fundamentals/02-ics-fundamentals-lab.pdf" data-title="Lab 02 — Inside a Control Loop – Reading a Live PLC">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/labs/02-ics-fundamentals/02-ics-fundamentals-lab-solutions.pdf" data-title="Lab 02 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
 
-    <article class="lab-card" data-lab="03" data-keywords="network purdue zones conduits firewall segmentation nmap">
+    <article class="lab-card" data-lab="03" data-keywords="network purdue zones conduits nmap nftables firewall segmentation span capture">
       <header class="lab-card-head">
         <div class="lab-num">03</div>
         <button class="lab-done" data-lab="03" aria-label="Mark Lab 03 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/labs/03-network-architecture/03-network-architecture-lab.pdf" data-title="Lab 03 — Network Architecture">Network Segmentation Design</button></h3>
-      <p>Map the lab stack onto Purdue levels; draw zones, conduits, firewall rules.</p>
-      <div class="lab-tags"><span class="pill pill-docker">docker</span><span>75&ndash;90&nbsp;min</span></div>
+      <h3><button class="lab-title-link" data-pdf="/labs/03-network-architecture/03-network-architecture-lab.pdf" data-title="Lab 03 — Network Architecture – Purdue, Zones, and Conduits">Network Architecture &ndash; Purdue, Zones, and Conduits</button></h3>
+      <p>Find every host on 172.18.0.0/24, pin it to a Purdue level, capture at the PLC, write a deny-by-default nftables ruleset.</p>
+      <div class="lab-tags"><span class="pill pill-lab">lab</span><span>75&ndash;90&nbsp;min</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/labs/03-network-architecture/03-network-architecture-lab.pdf" data-title="Lab 03 — Network Architecture">Open lab</button>
+        <button class="lab-action" data-pdf="/labs/03-network-architecture/03-network-architecture-lab.pdf" data-title="Lab 03 — Network Architecture – Purdue, Zones, and Conduits">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/labs/03-network-architecture/03-network-architecture-lab-solutions.pdf" data-title="Lab 03 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
 
-    <article class="lab-card" data-lab="04" data-keywords="modbus opcua mqtt protocol tls injection sparkplug">
+    <article class="lab-card" data-lab="04" data-keywords="modbus opcua mqtt protocol injection gateway telemetry fake plc">
       <header class="lab-card-head">
         <div class="lab-num">04</div>
         <button class="lab-done" data-lab="04" aria-label="Mark Lab 04 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/labs/04-protocols/04-protocols-lab.pdf" data-title="Lab 04 — Protocols">Modbus, OPC UA, MQTT — Side by Side</button></h3>
-      <p>Read & inject Modbus unauthenticated; capture and compare with OPC&nbsp;UA + MQTT.</p>
-      <div class="lab-tags"><span class="pill pill-docker">docker</span><span>90&ndash;120&nbsp;min</span></div>
+      <h3><button class="lab-title-link" data-pdf="/labs/04-protocols/04-protocols-lab.pdf" data-title="Lab 04 — Three Protocols on the Wire – Modbus, OPC UA, MQTT">Three Protocols on the Wire &ndash; Modbus, OPC&nbsp;UA, MQTT</button></h3>
+      <p>Read and write the PLC over Modbus, ask the OPC&nbsp;UA server what security it offers, read and fake the MQTT telemetry.</p>
+      <div class="lab-tags"><span class="pill pill-lab">lab</span><span>90&ndash;120&nbsp;min</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/labs/04-protocols/04-protocols-lab.pdf" data-title="Lab 04 — Protocols">Open lab</button>
+        <button class="lab-action" data-pdf="/labs/04-protocols/04-protocols-lab.pdf" data-title="Lab 04 — Three Protocols on the Wire – Modbus, OPC UA, MQTT">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/labs/04-protocols/04-protocols-lab-solutions.pdf" data-title="Lab 04 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
 
-    <article class="lab-card" data-lab="05" data-keywords="threats shodan stuxnet replay attack reconnaissance">
+    <article class="lab-card" data-lab="05" data-keywords="threats stuxnet replay attack reconnaissance spoof zeek">
       <header class="lab-card-head">
         <div class="lab-num">05</div>
         <button class="lab-done" data-lab="05" aria-label="Mark Lab 05 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/labs/05-threats/05-threats-lab.pdf" data-title="Lab 05 — Threats">Reproduce a Stuxnet-shape</button></h3>
-      <p>Recon → baseline → replay → setpoint spoof → detect in Zeek.</p>
-      <div class="lab-tags"><span class="pill pill-docker">docker</span><span>90&ndash;120&nbsp;min</span></div>
+      <h3><button class="lab-title-link" data-pdf="/labs/05-threats/05-threats-lab.pdf" data-title="Lab 05 — Reproducing a Stuxnet-Shape on the Lab Plant">Reproducing a Stuxnet-Shape on the Lab Plant</button></h3>
+      <p>Scan, baseline, record and replay; stop the plant while its telemetry looks healthy; then find your attack in Zeek.</p>
+      <div class="lab-tags"><span class="pill pill-lab">lab</span><span>90&ndash;120&nbsp;min</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/labs/05-threats/05-threats-lab.pdf" data-title="Lab 05 — Threats">Open lab</button>
+        <button class="lab-action" data-pdf="/labs/05-threats/05-threats-lab.pdf" data-title="Lab 05 — Reproducing a Stuxnet-Shape on the Lab Plant">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/labs/05-threats/05-threats-lab-solutions.pdf" data-title="Lab 05 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
 
-    <article class="lab-card" data-lab="06" data-keywords="vulnerabilities cve cisa advisory cvss sbom">
+    <article class="lab-card" data-lab="06" data-keywords="vulnerabilities cve cisa advisory cvss att&amp;ck triage brief">
       <header class="lab-card-head">
         <div class="lab-num">06</div>
         <button class="lab-done" data-lab="06" aria-label="Mark Lab 06 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/labs/06-vulnerabilities/06-vulnerabilities-lab.pdf" data-title="Lab 06 — Vulnerabilities">CISA Advisory Walk + CVSS for OT</button></h3>
-      <p>Annotate a real advisory, re-score CVSS for an air-gapped zone, nmap the lab PLC.</p>
-      <div class="lab-tags"><span class="pill pill-docker">docker</span><span>75&ndash;105&nbsp;min</span></div>
+      <h3><button class="lab-title-link" data-pdf="/labs/06-vulnerabilities/06-vulnerabilities-lab.pdf" data-title="Lab 06 — Find, Score, and Triage a Real OT Vulnerability">Find, Score, and Triage a Real OT Vulnerability</button></h3>
+      <p>Read a published advisory field by field, rescore it, check the lab PLC, map the findings to ATT&amp;CK for ICS.</p>
+      <div class="lab-tags"><span class="pill pill-lab">lab</span><span>75&ndash;105&nbsp;min</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/labs/06-vulnerabilities/06-vulnerabilities-lab.pdf" data-title="Lab 06 — Vulnerabilities">Open lab</button>
+        <button class="lab-action" data-pdf="/labs/06-vulnerabilities/06-vulnerabilities-lab.pdf" data-title="Lab 06 — Find, Score, and Triage a Real OT Vulnerability">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/labs/06-vulnerabilities/06-vulnerabilities-lab-solutions.pdf" data-title="Lab 06 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
 
-    <article class="lab-card" data-lab="07" data-keywords="risk hazop lopa bowtie cyber-pha fair alarp register">
+    <article class="lab-card" data-lab="07" data-keywords="risk hazop lopa bowtie cyber-pha fair register gas plant">
       <header class="lab-card-head">
         <div class="lab-num">07</div>
         <button class="lab-done" data-lab="07" aria-label="Mark Lab 07 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/labs/07-risk-management/07-risk-management-lab.pdf" data-title="Lab 07 — Risk Management">Cyber-PHA on the Lab Plant</button></h3>
-      <p>Bow-tie → Cyber-HAZOP → LOPA → register row → FAIR ALE on the conveyor.</p>
-      <div class="lab-tags"><span class="pill pill-paper">workshop</span><span>60&ndash;90&nbsp;min</span></div>
+      <h3><button class="lab-title-link" data-pdf="/labs/07-risk-management/07-risk-management-lab.pdf" data-title="Lab 07 — Cyber-PHA on the CybICS Gas Plant">Cyber-PHA on the CybICS Gas Plant</button></h3>
+      <p>Bow-tie, Cyber-HAZOP, LOPA, risk register and response decision on the gas plant; stretch: a FAIR estimate.</p>
+      <div class="lab-tags"><span class="pill pill-paper">workshop</span><span class="pill pill-lab">lab</span><span>60&ndash;90&nbsp;min</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/labs/07-risk-management/07-risk-management-lab.pdf" data-title="Lab 07 — Risk Management">Open lab</button>
+        <button class="lab-action" data-pdf="/labs/07-risk-management/07-risk-management-lab.pdf" data-title="Lab 07 — Cyber-PHA on the CybICS Gas Plant">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/labs/07-risk-management/07-risk-management-lab-solutions.pdf" data-title="Lab 07 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
 
-    <article class="lab-card" data-lab="08" data-keywords="zeek ids defense detection alert tuning local.zeek">
+    <article class="lab-card" data-lab="08" data-keywords="zeek ids defense detection notice tuning local.zeek baseline policy-as-code">
       <header class="lab-card-head">
         <div class="lab-num">08</div>
         <button class="lab-done" data-lab="08" aria-label="Mark Lab 08 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/labs/08-defense-in-depth/08-defense-in-depth-lab.pdf" data-title="Lab 08 — Defense in Depth">Zeek Tuning vs. Simulated Attacks</button></h3>
-      <p>Baseline → existing rule walk → write a stateful first-time-writer detection → tune.</p>
-      <div class="lab-tags"><span class="pill pill-docker">docker</span><span>105&ndash;135&nbsp;min</span></div>
+      <h3><button class="lab-title-link" data-pdf="/labs/08-defense-in-depth/08-defense-in-depth-lab.pdf" data-title="Lab 08 — Passive OT IDS with Zeek – Tuning Rules Against Modbus Attacks">Passive OT IDS with Zeek &ndash; Tuning Rules Against Modbus Attacks</button></h3>
+      <p>Baseline the plant&rsquo;s normal Modbus chatter in Zeek, then write and tune your own detection rule.</p>
+      <div class="lab-tags"><span class="pill pill-lab">lab</span><span>105&ndash;135&nbsp;min</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/labs/08-defense-in-depth/08-defense-in-depth-lab.pdf" data-title="Lab 08 — Defense in Depth">Open lab</button>
+        <button class="lab-action" data-pdf="/labs/08-defense-in-depth/08-defense-in-depth-lab.pdf" data-title="Lab 08 — Passive OT IDS with Zeek – Tuning Rules Against Modbus Attacks">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/labs/08-defense-in-depth/08-defense-in-depth-lab-solutions.pdf" data-title="Lab 08 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
 
-    <article class="lab-card" data-lab="09" data-keywords="iec 62443 standards nis2 zoning gap analysis sl-t">
+    <article class="lab-card" data-lab="09" data-keywords="iec 62443 standards nis2 zones conduits sl-t risk assessment auditor">
       <header class="lab-card-head">
         <div class="lab-num">09</div>
         <button class="lab-done" data-lab="09" aria-label="Mark Lab 09 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/labs/09-standards/09-standards-lab.pdf" data-title="Lab 09 — Standards">IEC 62443-3-2 Zoning Walkthrough</button></h3>
-      <p>Apply ZCR 1–7 to the lab plant; SL-T per zone; NIS2 applicability check.</p>
-      <div class="lab-tags"><span class="pill pill-paper">paper</span><span>75&ndash;105&nbsp;min</span></div>
+      <h3><button class="lab-title-link" data-pdf="/labs/09-standards/09-standards-lab.pdf" data-title="Lab 09 — IEC 62443-3-2 – Zone &amp; Conduit Risk Assessment">IEC 62443-3-2 &ndash; Zone &amp; Conduit Risk Assessment</button></h3>
+      <p>Zones, conduits, an SL-T per zone and the seven Foundational Requirements for the lab plant; NIS2 Annex&nbsp;I cross-check.</p>
+      <div class="lab-tags"><span class="pill pill-paper">paper</span><span class="pill pill-lab">lab</span><span>75&ndash;105&nbsp;min</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/labs/09-standards/09-standards-lab.pdf" data-title="Lab 09 — Standards">Open lab</button>
+        <button class="lab-action" data-pdf="/labs/09-standards/09-standards-lab.pdf" data-title="Lab 09 — IEC 62443-3-2 – Zone &amp; Conduit Risk Assessment">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/labs/09-standards/09-standards-lab-solutions.pdf" data-title="Lab 09 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
 
-    <article class="lab-card" data-lab="10" data-keywords="incident response tabletop forensics nis2 recovery">
+    <article class="lab-card" data-lab="10" data-keywords="incident response tabletop forensics nis2 zeek pcap timeline evidence">
       <header class="lab-card-head">
         <div class="lab-num">10</div>
         <button class="lab-done" data-lab="10" aria-label="Mark Lab 10 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/labs/10-incident-response/10-incident-response-lab.pdf" data-title="Lab 10 — Incident Response">Tabletop + Zeek Forensics</button></h3>
-      <p>90-min tabletop on a Triconex scenario, then forensics against the lab's Zeek logs.</p>
-      <div class="lab-tags"><span class="pill pill-paper">tabletop</span><span>90&ndash;120&nbsp;min</span></div>
+      <h3><button class="lab-title-link" data-pdf="/labs/10-incident-response/10-incident-response-lab.pdf" data-title="Lab 10 — Incident Response – Tabletop and First-Response Forensics">Incident Response &ndash; Tabletop and First-Response Forensics</button></h3>
+      <p>A Triconex-style tabletop, then forensics on Zeek logs and a capture of an attack on the gas plant.</p>
+      <div class="lab-tags"><span class="pill pill-paper">tabletop</span><span class="pill pill-lab">lab</span><span>90&ndash;120&nbsp;min</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/labs/10-incident-response/10-incident-response-lab.pdf" data-title="Lab 10 — Incident Response">Open lab</button>
+        <button class="lab-action" data-pdf="/labs/10-incident-response/10-incident-response-lab.pdf" data-title="Lab 10 — Incident Response – Tabletop and First-Response Forensics">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/labs/10-incident-response/10-incident-response-lab-solutions.pdf" data-title="Lab 10 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
-
   </div>
 </section>
 
@@ -306,205 +307,256 @@
     <div class="section-head-row">
       <h2>Master labs (8)</h2>
     </div>
-    <p>Deeper 3&ndash;5 hour exercises that assume the Bachelor course. Most reuse the same Docker stack &ndash; bring the <code>master-extras</code> service up alongside it: <code>docker compose --profile master up&nbsp;-d</code>.</p>
+    <p>Deeper 3&ndash;5 hour exercises that assume the Bachelor course. They run on the same lab; the analysis box <code>master-extras</code> (172.18.0.40: binwalk, gdb, tshark, scapy, stix2, pymodbus, asyncua; no Ghidra) comes up with <code>./lab up&nbsp;master</code> and opens with <code>./lab shell master-extras</code>. The lab has no internet: bring files in through <code>bachelor/labs/_stack/captures/</code>.</p>
   </div>
 
   <div class="lab-grid" id="master-lab-grid">
 
-    <article class="lab-card" data-lab="m01" data-keywords="firmware binwalk ghidra squashfs reverse engineering">
+    <article class="lab-card" data-lab="m01" data-keywords="firmware binwalk ghidra squashfs qemu reverse engineering cwe disclosure">
       <header class="lab-card-head">
         <div class="lab-num">M01</div>
         <button class="lab-done" data-lab="m01" aria-label="Mark Master Lab 01 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/master-labs/01-firmware-re/01-firmware-re-lab.pdf" data-title="Master Lab 01 — Firmware Reverse Engineering">Firmware Reverse Engineering &ndash; First Cut</button></h3>
-      <p>Carve a firmware image with binwalk, extract the rootfs, find a hard-coded credential or backdoor in Ghidra.</p>
-      <div class="lab-tags"><span class="pill pill-docker">master-extras</span><span>3&ndash;4&nbsp;h</span></div>
+      <h3><button class="lab-title-link" data-pdf="/master-labs/01-firmware-re/01-firmware-re-lab.pdf" data-title="Master Lab 01 — Firmware Reverse Engineering – First Cut">Firmware Reverse Engineering &ndash; First Cut</button></h3>
+      <p>Verify, carve and mount a lawfully sourced firmware image, confirm one weakness in Ghidra, draft a disclosure email.</p>
+      <div class="lab-tags"><span class="pill pill-lab">master-extras</span><span>3&ndash;4&nbsp;h</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/master-labs/01-firmware-re/01-firmware-re-lab.pdf" data-title="Master Lab 01 — Firmware Reverse Engineering">Open lab</button>
+        <button class="lab-action" data-pdf="/master-labs/01-firmware-re/01-firmware-re-lab.pdf" data-title="Master Lab 01 — Firmware Reverse Engineering – First Cut">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/master-labs/01-firmware-re/01-firmware-re-lab-solutions.pdf" data-title="Master Lab 01 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
 
-    <article class="lab-card" data-lab="m02" data-keywords="plc ladder iec 61131 openplc matiec ghidra control intent">
+    <article class="lab-card" data-lab="m02" data-keywords="plc iec 61131 openplc matiec structured text ghidra control intent logic bomb">
       <header class="lab-card-head">
         <div class="lab-num">M02</div>
         <button class="lab-done" data-lab="m02" aria-label="Mark Master Lab 02 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/master-labs/02-plc-ladder-re/02-plc-ladder-re-lab.pdf" data-title="Master Lab 02 — PLC Control-Logic RE">PLC Control-Logic Reverse Engineering</button></h3>
-      <p>Lift ladder/ST from OpenPLC artefacts; recover the I/O map; plant and then detect a Stuxnet-style logic bomb.</p>
-      <div class="lab-tags"><span class="pill pill-docker">openplc</span><span class="pill pill-docker">master-extras</span><span>3&ndash;4&nbsp;h</span></div>
+      <h3><button class="lab-title-link" data-pdf="/master-labs/02-plc-ladder-re/02-plc-ladder-re-lab.pdf" data-title="Master Lab 02 — PLC Control-Logic Reverse Engineering">PLC Control-Logic Reverse Engineering</button></h3>
+      <p>From compiled artefact back to control intent on the lab&rsquo;s PLC: I/O map, interlocks, set-points; plant and detect a logic bomb.</p>
+      <div class="lab-tags"><span class="pill pill-lab">lab</span><span>3&ndash;4&nbsp;h</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/master-labs/02-plc-ladder-re/02-plc-ladder-re-lab.pdf" data-title="Master Lab 02 — PLC Control-Logic RE">Open lab</button>
+        <button class="lab-action" data-pdf="/master-labs/02-plc-ladder-re/02-plc-ladder-re-lab.pdf" data-title="Master Lab 02 — PLC Control-Logic Reverse Engineering">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/master-labs/02-plc-ladder-re/02-plc-ladder-re-lab-solutions.pdf" data-title="Master Lab 02 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
 
-    <article class="lab-card" data-lab="m03" data-keywords="s7commplus goose iec 61850 dlms cosem wireshark scapy">
+    <article class="lab-card" data-lab="m03" data-keywords="s7comm s7commplus goose iec 61850 mms wireshark scapy replay">
       <header class="lab-card-head">
         <div class="lab-num">M03</div>
         <button class="lab-done" data-lab="m03" aria-label="Mark Master Lab 03 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/master-labs/03-advanced-protocols/03-advanced-protocols-lab.pdf" data-title="Master Lab 03 — Advanced Protocols">Advanced Industrial Protocols on the Wire</button></h3>
-      <p>Decode S7commPlus, GOOSE/SV, DLMS/COSEM in Wireshark + scapy; reproduce the stNum/sqNum spoof on a capture.</p>
-      <div class="lab-tags"><span class="pill pill-docker">master-extras</span><span>3&ndash;4&nbsp;h</span></div>
+      <h3><button class="lab-title-link" data-pdf="/master-labs/03-advanced-protocols/03-advanced-protocols-lab.pdf" data-title="Master Lab 03 — Advanced Industrial Protocols on the Wire">Advanced Industrial Protocols on the Wire</button></h3>
+      <p>Classic S7comm on the lab PLC as the baseline, then S7commPlus, GOOSE and MMS at byte level; craft and replay with Scapy.</p>
+      <div class="lab-tags"><span class="pill pill-lab">lab</span><span class="pill pill-lab">master-extras</span><span>3&ndash;4&nbsp;h</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/master-labs/03-advanced-protocols/03-advanced-protocols-lab.pdf" data-title="Master Lab 03 — Advanced Protocols">Open lab</button>
+        <button class="lab-action" data-pdf="/master-labs/03-advanced-protocols/03-advanced-protocols-lab.pdf" data-title="Master Lab 03 — Advanced Industrial Protocols on the Wire">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/master-labs/03-advanced-protocols/03-advanced-protocols-lab-solutions.pdf" data-title="Master Lab 03 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
 
-    <article class="lab-card" data-lab="m04" data-keywords="offensive attack pentest mitre attack kill chain authorised">
+    <article class="lab-card" data-lab="m04" data-keywords="offensive attack pentest mitre att&amp;ck kill chain roe authorised zeek report">
       <header class="lab-card-head">
         <div class="lab-num">M04</div>
         <button class="lab-done" data-lab="m04" aria-label="Mark Master Lab 04 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/master-labs/04-offensive-ics/04-offensive-ics-lab.pdf" data-title="Master Lab 04 — Offensive ICS">Offensive ICS &ndash; Authorised Kill-Chain</button></h3>
-      <p>Recon, protocol abuse, logic injection on the lab plant; produce ATT&amp;CK-mapped findings and the matching Zeek signatures.</p>
-      <div class="lab-tags"><span class="pill pill-docker">openplc</span><span class="pill pill-docker">student</span><span class="pill pill-docker">zeek</span><span>3&ndash;4&nbsp;h</span></div>
+      <h3><button class="lab-title-link" data-pdf="/master-labs/04-offensive-ics/04-offensive-ics-lab.pdf" data-title="Master Lab 04 — Offensive ICS – Authorised Kill-Chain on the Lab Plant">Offensive ICS &ndash; Authorised Kill-Chain on the Lab Plant</button></h3>
+      <p>Recon, unauthorised writes and a TRITON-style &ldquo;disable the protection&rdquo; run, each tied to ATT&amp;CK for ICS and Zeek.</p>
+      <div class="lab-tags"><span class="pill pill-lab">lab</span><span>3&ndash;4&nbsp;h</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/master-labs/04-offensive-ics/04-offensive-ics-lab.pdf" data-title="Master Lab 04 — Offensive ICS">Open lab</button>
+        <button class="lab-action" data-pdf="/master-labs/04-offensive-ics/04-offensive-ics-lab.pdf" data-title="Master Lab 04 — Offensive ICS – Authorised Kill-Chain on the Lab Plant">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/master-labs/04-offensive-ics/04-offensive-ics-lab-solutions.pdf" data-title="Master Lab 04 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
 
-    <article class="lab-card" data-lab="m05" data-keywords="design architecture greenfield zones conduits sl-t 62443 sdl">
+    <article class="lab-card" data-lab="m05" data-keywords="design architecture greenfield zones conduits sl-t 62443 sdl procurement">
       <header class="lab-card-head">
         <div class="lab-num">M05</div>
         <button class="lab-done" data-lab="m05" aria-label="Mark Master Lab 05 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/master-labs/05-secure-by-design/05-secure-by-design-lab.pdf" data-title="Master Lab 05 — Secure-by-Design Workshop">Secure-by-Design Architecture Workshop</button></h3>
-      <p>Team design exercise: derive SL-T per zone, draw the conduit diagram, produce a vendor-SDL contract pack.</p>
-      <div class="lab-tags"><span class="pill pill-paper">paper</span><span>4&nbsp;h, group</span></div>
+      <h3><button class="lab-title-link" data-pdf="/master-labs/05-secure-by-design/05-secure-by-design-lab.pdf" data-title="Master Lab 05 — Secure-by-Design Architecture Workshop">Secure-by-Design Architecture Workshop</button></h3>
+      <p>A greenfield plant to an architecture dossier: zones and SL-T, network, 62443-4-2 procurement spec, remote access, lifecycle.</p>
+      <div class="lab-tags"><span class="pill pill-paper">paper</span><span>4&nbsp;h, group of 3&ndash;4</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/master-labs/05-secure-by-design/05-secure-by-design-lab.pdf" data-title="Master Lab 05 — Secure-by-Design Workshop">Open lab</button>
+        <button class="lab-action" data-pdf="/master-labs/05-secure-by-design/05-secure-by-design-lab.pdf" data-title="Master Lab 05 — Secure-by-Design Architecture Workshop">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/master-labs/05-secure-by-design/05-secure-by-design-lab-solutions.pdf" data-title="Master Lab 05 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
 
-    <article class="lab-card" data-lab="m06" data-keywords="threat intel stix taxii diamond model att&amp;ck pir dragos">
+    <article class="lab-card" data-lab="m06" data-keywords="threat intel stix navigator diamond model att&amp;ck pir">
       <header class="lab-card-head">
         <div class="lab-num">M06</div>
         <button class="lab-done" data-lab="m06" aria-label="Mark Master Lab 06 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/master-labs/06-threat-intel/06-threat-intel-lab.pdf" data-title="Master Lab 06 — Threat Intel for OT">Threat Intelligence for OT &ndash; Build the Product</button></h3>
-      <p>From advisory to actionable: ATT&amp;CK navigator layer, Diamond Model write-up, STIX 2.1 bundle, PIRs for your plant.</p>
-      <div class="lab-tags"><span class="pill pill-docker">master-extras</span><span>3&ndash;4&nbsp;h</span></div>
+      <h3><button class="lab-title-link" data-pdf="/master-labs/06-threat-intel/06-threat-intel-lab.pdf" data-title="Master Lab 06 — Threat Intelligence for OT – Build the Intel Product">Threat Intelligence for OT &ndash; Build the Intel Product</button></h3>
+      <p>ATT&amp;CK Navigator profile, STIX 2.1 bundle, Diamond Model and PIRs for one real OT threat group.</p>
+      <div class="lab-tags"><span class="pill pill-lab">master-extras</span><span>3&ndash;4&nbsp;h</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/master-labs/06-threat-intel/06-threat-intel-lab.pdf" data-title="Master Lab 06 — Threat Intel for OT">Open lab</button>
+        <button class="lab-action" data-pdf="/master-labs/06-threat-intel/06-threat-intel-lab.pdf" data-title="Master Lab 06 — Threat Intelligence for OT – Build the Intel Product">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/master-labs/06-threat-intel/06-threat-intel-lab-solutions.pdf" data-title="Master Lab 06 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
 
-    <article class="lab-card" data-lab="m07" data-keywords="safety security sis sil 61511 cyber hazop secop triton">
+    <article class="lab-card" data-lab="m07" data-keywords="safety security sis sil 61511 cyber hazop lopa triton assurance case">
       <header class="lab-card-head">
         <div class="lab-num">M07</div>
         <button class="lab-done" data-lab="m07" aria-label="Mark Master Lab 07 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/master-labs/07-safety-security/07-safety-security-lab.pdf" data-title="Master Lab 07 — Safety / Security Co-Engineering">Safety / Security Co-Engineering on a SIS</button></h3>
-      <p>Cross-discipline workshop: cyber-HAZOP / SECOP rows on a SIL-rated heat-exchanger node; consequence-driven mitigations.</p>
-      <div class="lab-tags"><span class="pill pill-paper">paper</span><span>4&nbsp;h, group</span></div>
+      <h3><button class="lab-title-link" data-pdf="/master-labs/07-safety-security/07-safety-security-lab.pdf" data-title="Master Lab 07 — Safety / Security Co-Engineering on a SIL-rated SIS">Safety / Security Co-Engineering on a SIL-rated SIS</button></h3>
+      <p>Cyber-HAZOP on a SIL-rated SIS, break its LOPA claim with a TRITON-class attack, design controls that keep the safety function.</p>
+      <div class="lab-tags"><span class="pill pill-paper">paper</span><span>4&nbsp;h, group of 4&ndash;6</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/master-labs/07-safety-security/07-safety-security-lab.pdf" data-title="Master Lab 07 — Safety / Security Co-Engineering">Open lab</button>
+        <button class="lab-action" data-pdf="/master-labs/07-safety-security/07-safety-security-lab.pdf" data-title="Master Lab 07 — Safety / Security Co-Engineering on a SIL-rated SIS">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/master-labs/07-safety-security/07-safety-security-lab-solutions.pdf" data-title="Master Lab 07 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
 
-    <article class="lab-card" data-lab="m08" data-keywords="research methods reproducibility artefact preregistration validity">
+    <article class="lab-card" data-lab="m08" data-keywords="research methods reproducibility artefact hypothesis ethics disclosure m08">
       <header class="lab-card-head">
         <div class="lab-num">M08</div>
         <button class="lab-done" data-lab="m08" aria-label="Mark Master Lab 08 as completed" title="Mark as completed">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 11.5 2.5 8l1.4-1.4 2.1 2.1 5.6-5.6L13 4.5l-7 7z" fill="currentColor"/></svg>
         </button>
       </header>
-      <h3><button class="lab-title-link" data-pdf="/master-labs/08-research-methods/08-research-methods-lab.pdf" data-title="Master Lab 08 — Research Methods">Research Methods &ndash; Reproducible Artefact</button></h3>
-      <p>From hypothesis to a pre-registered, reproducible artefact: pinned container, run-cold README, archived DOI.</p>
-      <div class="lab-tags"><span class="pill pill-docker">master-extras</span><span>4&ndash;5&nbsp;h</span></div>
+      <h3><button class="lab-title-link" data-pdf="/master-labs/08-research-methods/08-research-methods-lab.pdf" data-title="Master Lab 08 — Research Methods – Proposal and Reproducible Artefact">Research Methods &ndash; Proposal and Reproducible Artefact</button></h3>
+      <p>An extended abstract, a reproducibility package that re-runs one experiment on the lab plant, and an ethics statement.</p>
+      <div class="lab-tags"><span class="pill pill-lab">lab</span><span>4&ndash;5&nbsp;h</span></div>
       <div class="lab-actions">
-        <button class="lab-action" data-pdf="/master-labs/08-research-methods/08-research-methods-lab.pdf" data-title="Master Lab 08 — Research Methods">Open lab</button>
+        <button class="lab-action" data-pdf="/master-labs/08-research-methods/08-research-methods-lab.pdf" data-title="Master Lab 08 — Research Methods – Proposal and Reproducible Artefact">Open lab</button>
         <button class="lab-action lab-action-ghost" data-pdf="/master-labs/08-research-methods/08-research-methods-lab-solutions.pdf" data-title="Master Lab 08 — Solutions"><span class="pill pill-sol">solutions</span></button>
       </div>
     </article>
-
   </div>
 </section>
 
 <!-- ============================ STACK ============================ -->
 <section class="section section-alt" id="stack">
   <div class="section-head">
-    <h2>The lab stack</h2>
-    <p>One <code>docker compose up&nbsp;-d</code> brings up everything you need. The student container is the workbench &ndash; <code>exec</code> in and run anything from there.</p>
+    <h2>The lab</h2>
+    <p>The plant is <a href="https://github.com/CybICS-lab/CybICS" target="_blank" rel="noopener">CybICS</a> v1.2.8, an open-source ICS training plant (MIT, by the CybICS project), pinned by image digest; the course adds an MQTT broker, an edge gateway, a Zeek sensor and a capture point. Every container sits on the internal network <code>172.18.0.0/24</code>: no route to the internet, no address for your computer on it. One web proxy publishes the pages, on 127.0.0.1 only. You work in the <strong>attacker terminal</strong> (172.18.0.100). The process, the addresses and the PLC's register map are in <code>bachelor/labs/_stack/PLANT.md</code>.</p>
   </div>
 
   <div class="stack-grid">
-    <div class="service-card service-plc" data-keywords="openplc plc modbus 502 8080 ladder">
+    <div class="service-card service-init" data-keywords="hwio process simulation plant view 8090 gas storage tank high-pressure compressor">
+      <div class="service-icon">SIM</div>
+      <h3>hwio</h3>
+      <p>The process simulation: gas storage tank, compressor, high-pressure tank, system valve, blowout valve. Reads the PLC's coils, writes the pressures.</p>
+      <code>172.18.0.2</code>
+      <p class="service-note">Plant view: <a class="lab-link" data-port="8090" href="http://127.0.0.1:8090/" target="_blank" rel="noopener">127.0.0.1:8090</a></p>
+    </div>
+
+    <div class="service-card service-plc" data-keywords="openplc plc modbus 502 s7 102 dnp3 20000 enip 44818 8080 structured text">
       <div class="service-icon">PLC</div>
       <h3>openplc</h3>
-      <p>OpenPLC runtime &ndash; soft PLC with Modbus TCP on 502.</p>
-      <code>172.28.0.10:502 / :8080</code>
-      <p class="service-note">Web UI: <a href="http://127.0.0.1:8080" target="_blank" rel="noopener">127.0.0.1:8080</a><br>default creds: <code>openplc / openplc</code></p>
+      <p>OpenPLC v3 running CybICS's program <code>cybICS.st</code>: Modbus/TCP 502, S7 102, DNP3 20000, EtherNet/IP 44818.</p>
+      <code>172.18.0.3</code>
+      <p class="service-note">Web UI: <a class="lab-link" data-port="8080" href="http://127.0.0.1:8080/" target="_blank" rel="noopener">127.0.0.1:8080</a>, login <code>openplc / openplc</code></p>
     </div>
 
-    <div class="service-card service-init" data-keywords="init bootstrap conveyor sidecar">
-      <div class="service-icon">INIT</div>
-      <h3>openplc-init</h3>
-      <p>One-shot sidecar &ndash; waits for OpenPLC, uploads <code>conveyor.st</code>, starts the PLC.</p>
-      <code>runs once on up</code>
-      <p class="service-note">Re-prime: <code>docker compose up -d --force-recreate openplc-init</code></p>
+    <div class="service-card service-mqtt" data-keywords="fuxa hmi 1881 operator screen">
+      <div class="service-icon">HMI</div>
+      <h3>fuxa</h3>
+      <p>The operator's screen (FUXA). Polls the PLC every second; its STOP button and mode switch write the PLC's setpoints.</p>
+      <code>172.18.0.4:1881</code>
+      <p class="service-note">HMI: <a class="lab-link" data-port="1881" href="http://127.0.0.1:1881/" target="_blank" rel="noopener">127.0.0.1:1881</a></p>
     </div>
 
-    <div class="service-card service-ua" data-keywords="opcua open62541 4840 anonymous">
+    <div class="service-card service-ua" data-keywords="opcua opc ua 4840 endpoints">
       <div class="service-icon">UA</div>
       <h3>opcua</h3>
-      <p>open62541 example server &ndash; anonymous, no encryption.</p>
-      <code>172.28.0.11:4840</code>
+      <p>OPC&nbsp;UA server that mirrors the process values every 2&nbsp;s. Advertises anonymous logins but refuses them.</p>
+      <code>172.18.0.5:4840</code>
     </div>
 
-    <div class="service-card service-mqtt" data-keywords="mqtt mosquitto broker 1883 iiot sparkplug">
+    <div class="service-card service-plc" data-keywords="s7com s7comm 1102 siemens snap7">
+      <div class="service-icon">S7</div>
+      <h3>s7com</h3>
+      <p>S7comm endpoint of the plant.</p>
+      <code>172.18.0.6:1102</code>
+    </div>
+
+    <div class="service-card service-mqtt" data-keywords="mqtt mosquitto broker 1883 iiot anonymous">
       <div class="service-icon">MQ</div>
       <h3>mqtt</h3>
-      <p>Eclipse Mosquitto broker for the IIoT side-quest.</p>
-      <code>172.28.0.12:1883</code>
+      <p>MQTT broker (Eclipse Mosquitto), anonymous, as many IIoT brokers are shipped. Course service.</p>
+      <code>172.18.0.30:1883</code>
     </div>
 
-    <div class="service-card service-student" data-keywords="student workbench python pymodbus tshark nmap">
-      <div class="service-icon">WS</div>
-      <h3>student</h3>
-      <p>Debian workbench: python3, pymodbus, asyncua, paho-mqtt, nmap, tcpdump, tshark.</p>
-      <code>172.28.0.20</code>
-      <p class="service-note">Enter: <code>docker compose exec student bash</code></p>
+    <div class="service-card service-mqtt" data-keywords="gateway edge iiot modbus mqtt topics cybics">
+      <div class="service-icon">GW</div>
+      <h3>gateway</h3>
+      <p>IIoT edge gateway: reads the PLC over Modbus once a second and publishes the values on <code>cybics/&hellip;</code> topics, without TLS or login. Course service.</p>
+      <code>172.18.0.31</code>
     </div>
 
-    <div class="service-card service-zeek" data-keywords="zeek ids detection passive netns">
+    <div class="service-card service-detect" data-keywords="zeek ids detection passive modbus.log notice.log">
       <div class="service-icon">IDS</div>
       <h3>zeek</h3>
-      <p>Network monitor in the OpenPLC netns &ndash; sees every Modbus packet.</p>
-      <code>shares 172.28.0.10</code>
-      <p class="service-note">Logs land at <code>_stack/zeek-logs/</code></p>
+      <p>Passive Zeek sensor in the PLC's network stack: sees all traffic to and from the PLC, except the simulation's field I/O. Course service.</p>
+      <code>shares 172.18.0.3</code>
+      <p class="service-note">Logs: <code>/labs/zeek-logs</code> in the attacker terminal (read only)</p>
+    </div>
+
+    <div class="service-card service-detect" data-keywords="span capture tcpdump tshark pcap mirror port">
+      <div class="service-icon">CAP</div>
+      <h3>span</h3>
+      <p>Capture point at the PLC, like a SPAN port on its switch port. Unlike Zeek it also sees the simulation's traffic. Course service.</p>
+      <code>shares 172.18.0.3</code>
+      <p class="service-note">Enter: <code>./lab shell span</code>; captures land in <code>_stack/captures/</code></p>
+    </div>
+
+    <div class="service-card service-attack" data-keywords="attacker terminal attack-shell student workbench nmap tcpdump tshark scapy pymodbus snap7 7681">
+      <div class="service-icon">ATK</div>
+      <h3>attack-shell</h3>
+      <p>The attacker terminal, your workbench: nmap, tcpdump, tshark, scapy, pymodbus, snap7, MQTT clients. Sees only its own traffic.</p>
+      <code>172.18.0.100</code>
+      <p class="service-note">Browser: <a class="lab-link" data-port="7681" href="http://127.0.0.1:7681/" target="_blank" rel="noopener">127.0.0.1:7681</a>, or <code>./lab shell</code></p>
+    </div>
+
+    <div class="service-card service-init" data-keywords="cybics landing theory path ctf challenges ids 8082 8443">
+      <div class="service-icon">CTF</div>
+      <h3>landing &amp; ids</h3>
+      <p>CybICS's own landing page with its Theory Path and CTF, and its rule-based IDS (contained, it sees only its own traffic).</p>
+      <code>172.18.0.20 / 172.18.0.21</code>
+      <p class="service-note"><a class="lab-link" data-port="8082" href="http://127.0.0.1:8082/" target="_blank" rel="noopener">127.0.0.1:8082</a> &middot; IDS <a class="lab-link" data-port="8443" href="http://127.0.0.1:8443/" target="_blank" rel="noopener">127.0.0.1:8443</a></p>
+    </div>
+
+    <div class="service-card service-init" data-keywords="full kali desktop engineering workstation novnc 6080 6081 master-extras">
+      <div class="service-icon">+</div>
+      <h3>optional</h3>
+      <p><code>./lab up full</code>: CybICS's Kali desktop (on 172.18.0.100) and engineering workstation (172.18.0.10). <code>./lab up master</code>: the analysis box <code>master-extras</code> (172.18.0.40).</p>
+      <p class="service-note">Kali <a class="lab-link" data-port="6081" data-path="/vnc.html" href="http://127.0.0.1:6081/vnc.html" target="_blank" rel="noopener">127.0.0.1:6081</a> &middot; workstation <a class="lab-link" data-port="6080" data-path="/vnc.html" href="http://127.0.0.1:6080/vnc.html" target="_blank" rel="noopener">127.0.0.1:6080</a></p>
     </div>
   </div>
 
   <div class="stack-quick">
     <h3>Quick commands</h3>
 <pre><code><span class="c">cd bachelor/labs/_stack</span>
-docker compose up -d              <span class="c"># start everything; openplc-init primes the PLC automatically</span>
-docker compose exec student bash  <span class="c"># jump into the workbench</span>
-docker compose down -v            <span class="c"># tear down (drops PCAPs)</span>
+./lab up             <span class="c"># start; waits for every service, checks containment</span>
+./lab check          <span class="c"># healthy and contained?</span>
+./lab shell          <span class="c"># the attacker terminal</span>
+./lab shell span     <span class="c"># the capture point at the PLC</span>
+./lab status         <span class="c"># containers, memory, web addresses</span>
+./lab reset          <span class="c"># start state: Zeek logs, plant state gone</span>
+./lab down           <span class="c"># stop</span>
 
-../preflight.sh                   <span class="c"># validate the whole stack end-to-end</span></code></pre>
+./lab up master      <span class="c"># + the Master analysis box</span>
+./lab up full        <span class="c"># + Kali desktop, engineering workstation</span>
+../preflight.sh      <span class="c"># test the whole lab before Day 1</span></code></pre>
+    <p class="service-note">Needs Docker 28 or newer and about 8&nbsp;GB of disk; the first start downloads the pinned CybICS images (about 4&nbsp;GB). A port that is taken on your computer can be moved, e.g. <code>LAB_PORT_OPENPLC=18080 ./lab up</code>. <code>./lab reset</code> keeps your captures.</p>
   </div>
 </section>
 
@@ -512,33 +564,41 @@ docker compose down -v            <span class="c"># tear down (drops PCAPs)</spa
 <section class="section" id="scripts">
   <div class="section-head">
     <h2>Helper scripts</h2>
-    <p>All mounted inside the student container at <code>/labs/scripts/</code>.</p>
+    <p>Read only at <code>/labs/scripts/</code> in the attacker terminal (also in <code>span</code> and <code>master-extras</code>). They default to the lab addresses; never point them at real equipment.</p>
   </div>
 
   <div class="script-grid">
-    <div class="script-card" data-keywords="modbus_read read holding registers">
+    <div class="script-card" data-keywords="modbus_read read holding registers coils hmi">
       <h3>modbus_read.py</h3>
-      <p>Read 10 holding registers from the OpenPLC over Modbus TCP (FC 0x03).</p>
+      <p>Read the plant's state from the PLC over Modbus/TCP, the way the HMI does. <code>-n 5</code>: five readings, one a second.</p>
     </div>
-    <div class="script-card" data-keywords="modbus_inject write coil attack">
+    <div class="script-card" data-keywords="modbus_inject write setpoint stop run manual auto attack">
       <h3>modbus_inject.py</h3>
-      <p>Write coil 0 = TRUE on the OpenPLC over Modbus TCP &ndash; no auth, by design.</p>
+      <p>Write a setpoint without any login: <code>stop</code>, <code>run</code>, <code>manual</code>, <code>auto</code>. Always put the plant back with <code>run</code> / <code>auto</code>.</p>
     </div>
-    <div class="script-card" data-keywords="modbus_poll baseline traffic loop">
+    <div class="script-card" data-keywords="modbus_poll baseline traffic loop poller">
       <h3>modbus_poll_loop.py</h3>
-      <p>Background polling loop &ndash; useful as Zeek baseline traffic.</p>
+      <p>Steady, legitimate Modbus reads every 2&nbsp;s, an extra HMI-like poller for baselines. Stop it with <code>pkill -f modbus_poll_loop</code>.</p>
     </div>
-    <div class="script-card" data-keywords="opcua browse namespace open62541">
+    <div class="script-card" data-keywords="opcua browse endpoints security">
       <h3>opcua_browse.py</h3>
-      <p>Anonymous OPC UA browse of the open62541 example server's <code>Objects</code> namespace.</p>
+      <p>Ask the OPC&nbsp;UA server which security it offers (no session needed); with an account, browse its Objects folder.</p>
     </div>
-    <div class="script-card" data-keywords="mqtt publish sparkplug iiot mosquitto">
+    <div class="script-card" data-keywords="mqtt publish fake telemetry iiot mosquitto">
       <h3>mqtt_publish.py</h3>
-      <p>Publish one message to the Mosquitto broker; entry point for the IIoT side-quest.</p>
+      <p>Publish to the broker without login, e.g. a fake <code>cybics/hpt/pressure</code> next to the gateway's real one.</p>
     </div>
-    <div class="script-card" data-keywords="ladder conveyor structured text st">
-      <h3>ladder/conveyor.st</h3>
-      <p>Three-rung Structured Text ladder &ndash; the PLC program Lab 02 uploads.</p>
+    <div class="script-card" data-keywords="edge_gateway gateway modbus mqtt topics">
+      <h3>edge_gateway.py</h3>
+      <p>What the <code>gateway</code> container runs: PLC values over Modbus to retained MQTT topics <code>cybics/&hellip;</code>, once a second.</p>
+    </div>
+    <div class="script-card" data-keywords="m08 probe write rate research master experiment">
+      <h3>m08_probe.py, m08_write_rate.py</h3>
+      <p>Master Lab 08: sample what the PLC sees and how fast it answers; send Modbus writes at a fixed rate.</p>
+    </div>
+    <div class="script-card" data-keywords="ladder cybics.st structured text plc program">
+      <h3>ladder/cybICS.st</h3>
+      <p>CybICS's PLC program in Structured Text, the one the lab PLC runs (MIT, from CybICS v1.2.8).</p>
     </div>
   </div>
 </section>
@@ -547,10 +607,57 @@ docker compose down -v            <span class="c"># tear down (drops PCAPs)</spa
 <section class="section section-alt" id="quickref">
   <div class="section-head">
     <h2>Quick reference</h2>
-    <p>The bits you keep looking up.</p>
+    <p>The bits you keep looking up. The full map is in <code>bachelor/labs/_stack/PLANT.md</code>.</p>
   </div>
 
   <div class="ref-grid">
+
+    <div class="ref-card" data-keywords="web pages ports links 127.0.0.1 browser">
+      <h3>Web pages (this computer only)</h3>
+      <table class="ref-table">
+        <tr><th>Page</th><th>Address</th></tr>
+        <tr><td>Course page</td><td><a class="lab-link" data-port="8000" href="http://127.0.0.1:8000/">127.0.0.1:8000</a></td></tr>
+        <tr><td>Attacker terminal</td><td><a class="lab-link" data-port="7681" href="http://127.0.0.1:7681/" target="_blank" rel="noopener">127.0.0.1:7681</a></td></tr>
+        <tr><td>HMI (FUXA)</td><td><a class="lab-link" data-port="1881" href="http://127.0.0.1:1881/" target="_blank" rel="noopener">127.0.0.1:1881</a></td></tr>
+        <tr><td>Plant view</td><td><a class="lab-link" data-port="8090" href="http://127.0.0.1:8090/" target="_blank" rel="noopener">127.0.0.1:8090</a></td></tr>
+        <tr><td>OpenPLC</td><td><a class="lab-link" data-port="8080" href="http://127.0.0.1:8080/" target="_blank" rel="noopener">127.0.0.1:8080</a></td></tr>
+        <tr><td>CybICS landing, CTF</td><td><a class="lab-link" data-port="8082" href="http://127.0.0.1:8082/" target="_blank" rel="noopener">127.0.0.1:8082</a></td></tr>
+        <tr><td>CybICS IDS</td><td><a class="lab-link" data-port="8443" href="http://127.0.0.1:8443/" target="_blank" rel="noopener">127.0.0.1:8443</a></td></tr>
+      </table>
+      <p class="ref-note">Kali (6081) and the engineering workstation (6080) only with <code>./lab up full</code>. Links from other websites are refused: type the address yourself.</p>
+    </div>
+
+    <div class="ref-card" data-keywords="addresses ports services 172.18.0">
+      <h3>Lab addresses</h3>
+      <table class="ref-table">
+        <tr><th>Host</th><th>Address</th><th>Ports</th></tr>
+        <tr><td>hwio</td><td>172.18.0.2</td><td>8090</td></tr>
+        <tr><td>openplc</td><td>172.18.0.3</td><td>502, 102, 20000, 44818, 8080</td></tr>
+        <tr><td>fuxa</td><td>172.18.0.4</td><td>1881</td></tr>
+        <tr><td>opcua</td><td>172.18.0.5</td><td>4840</td></tr>
+        <tr><td>s7com</td><td>172.18.0.6</td><td>1102</td></tr>
+        <tr><td>mqtt</td><td>172.18.0.30</td><td>1883</td></tr>
+        <tr><td>gateway</td><td>172.18.0.31</td><td>&mdash;</td></tr>
+        <tr><td>attack-shell</td><td>172.18.0.100</td><td>7681</td></tr>
+      </table>
+      <p class="ref-note">Zeek and span share the PLC's network stack. Landing .20, IDS .21, engineering workstation .10, master-extras .40.</p>
+    </div>
+
+    <div class="ref-card" data-keywords="register map coils holding registers gst hpt stop manual">
+      <h3>PLC register map (unit 1)</h3>
+      <table class="ref-table">
+        <tr><th>Address</th><th>Variable</th><th>Meaning</th></tr>
+        <tr><td>coil 0</td><td>heartbeat</td><td>blinks</td></tr>
+        <tr><td>coil 1</td><td>compressor</td><td>compressor on</td></tr>
+        <tr><td>coil 2</td><td>systemValve</td><td>system valve open</td></tr>
+        <tr><td>coil 3</td><td>gstSig</td><td>refill of the GST</td></tr>
+        <tr><td>HR 1124</td><td>gst</td><td>GST pressure, 0&ndash;255</td></tr>
+        <tr><td>HR 1126</td><td>hpt</td><td>HPT pressure, 0&ndash;255</td></tr>
+        <tr><td>HR 1128</td><td>stop</td><td>0 = run, &ne;&nbsp;0 = stop</td></tr>
+        <tr><td>HR 1130</td><td>manual</td><td>0 = automatic</td></tr>
+      </table>
+      <p class="ref-note">The simulation rewrites HR 1124 and 1126 about every 20&nbsp;ms and the PLC forces coil 0 every scan: writes there do not persist. Coils 1&ndash;3 are writable only in manual mode. This map answers some of CybICS&rsquo;s own CTF challenges: do those first if you want them as a puzzle.</p>
+    </div>
 
     <div class="ref-card" data-keywords="modbus function codes read write coils registers">
       <h3>Common Modbus function codes</h3>
@@ -568,7 +675,7 @@ docker compose down -v            <span class="c"># tear down (drops PCAPs)</spa
     </div>
 
     <div class="ref-card" data-keywords="modbus tcp frame mbap header payload">
-      <h3>Modbus TCP frame (12 + N bytes)</h3>
+      <h3>Modbus TCP frame (8 + N bytes)</h3>
       <div class="frame">
         <div class="cell c-id" title="Transaction ID (2 B)">Trans ID</div>
         <div class="cell c-id" title="Protocol ID (2 B, 0x0000)">Proto ID</div>
@@ -578,18 +685,6 @@ docker compose down -v            <span class="c"># tear down (drops PCAPs)</spa
         <div class="cell c-data" title="Payload (N bytes)">Data&hellip;</div>
       </div>
       <p class="ref-note">First 7 bytes = MBAP header (incl. Unit). No auth, no integrity, no encryption.</p>
-    </div>
-
-    <div class="ref-card" data-keywords="addresses ports services 172.28">
-      <h3>Lab service addresses</h3>
-      <table class="ref-table">
-        <tr><th>Service</th><th>Address</th><th>Port</th></tr>
-        <tr><td>OpenPLC</td><td>172.28.0.10</td><td>502 / 8080</td></tr>
-        <tr><td>OPC UA</td><td>172.28.0.11</td><td>4840</td></tr>
-        <tr><td>MQTT</td><td>172.28.0.12</td><td>1883</td></tr>
-        <tr><td>student</td><td>172.28.0.20</td><td>&mdash;</td></tr>
-        <tr><td>zeek</td><td>shares OpenPLC netns</td><td>&mdash;</td></tr>
-      </table>
     </div>
 
     <div class="ref-card" data-keywords="handouts schedule cheatsheets acronyms">
@@ -604,21 +699,20 @@ docker compose down -v            <span class="c"># tear down (drops PCAPs)</spa
       <p class="ref-note">Cheat-sheets cover Modbus, OPC UA, CVSS, NIS2/CRA.</p>
     </div>
 
-    <div class="ref-card" data-keywords="oneliners zeek tcpdump pcap tshark">
+    <div class="ref-card" data-keywords="oneliners zeek tcpdump pcap tshark mosquitto_sub">
       <h3>One-liners</h3>
-<pre><code><span class="c"># tail Zeek's Modbus log live</span>
-tail -f _stack/zeek-logs/modbus.log
+<pre><code><span class="c"># attacker terminal: Zeek's Modbus log, live</span>
+tail -f /labs/zeek-logs/modbus.log
 
-<span class="c"># PCAP from inside the student container</span>
-docker compose exec -d student tcpdump \
-  -i eth0 -w /labs/captures/run.pcap port 502
+<span class="c"># the gateway's MQTT topics</span>
+mosquitto_sub -h 172.18.0.30 -t 'cybics/#' -v
 
-<span class="c"># decode it on the host</span>
-tshark -r _stack/captures/run.pcap -V -Y modbus
+<span class="c"># capture at the PLC (./lab shell span)</span>
+tcpdump -i eth0 -w /labs/captures/run.pcap \
+  port 502
 
-<span class="c"># reset OpenPLC for a fresh start</span>
-docker compose restart openplc &amp;&amp; \
-  ./bootstrap-openplc.sh</code></pre>
+<span class="c"># decode it (on your computer: _stack/captures/)</span>
+tshark -r /labs/captures/run.pcap -Y modbus</code></pre>
     </div>
 
   </div>
@@ -628,24 +722,39 @@ docker compose restart openplc &amp;&amp; \
 <section class="section" id="help">
   <div class="section-head">
     <h2>Troubleshooting</h2>
-    <p>The three things that always go wrong.</p>
+    <p>The things that go wrong, and the fix. <code>./lab reset</code> is the last resort: it puts the whole lab back to its start state.</p>
   </div>
 
   <div class="trouble-grid">
-    <div class="trouble-card" data-keywords="modbus 502 connection refused openplc">
-      <span class="trouble-code">Connection refused</span>
-      <h3>port 502 closed</h3>
-      <p>OpenPLC's Modbus listener only opens after a program is uploaded and started. Run <code>./bootstrap-openplc.sh</code> or do Lab&nbsp;02 step&nbsp;3 manually.</p>
+    <div class="trouble-card" data-keywords="docker not running too old engine 28">
+      <span class="trouble-code">Docker is not running</span>
+      <h3><code>./lab up</code> stops at once</h3>
+      <p>Start Docker Desktop (or the Docker service). The lab needs Docker Engine 28 or newer.</p>
     </div>
-    <div class="trouble-card" data-keywords="zeek silent logs checksum offload">
-      <span class="trouble-code">empty zeek-logs/</span>
-      <h3>Zeek silent</h3>
-      <p>Zeek only sees traffic when the PLC is running and something is talking to it. Generate traffic with <code>modbus_read.py</code> first. If still silent, check <code>docker compose logs zeek</code> for checksum-offload warnings.</p>
+    <div class="trouble-card" data-keywords="network already uses addresses cybics another lab">
+      <span class="trouble-code">addresses in use</span>
+      <h3>Another lab is running</h3>
+      <p>A CybICS or Industrial Cyber School lab on this computer uses the same addresses. Stop it as the message says, then <code>./lab up</code>.</p>
     </div>
-    <div class="trouble-card" data-keywords="login openplc default credentials">
+    <div class="trouble-card" data-keywords="lab check fails containment">
+      <span class="trouble-code">check failed</span>
+      <h3><code>./lab check</code> fails</h3>
+      <p>Run <code>./lab down</code>, then <code>./lab up</code> again, and do not use the lab until the check passes.</p>
+    </div>
+    <div class="trouble-card" data-keywords="modbus 502 connection refused no modbus tcp connection plc starting">
+      <span class="trouble-code">no Modbus/TCP connection</span>
+      <h3>The PLC is still starting</h3>
+      <p><code>./lab status</code> lists the containers; wait 10&nbsp;s and retry. If the OpenPLC dashboard shows <em>Stopped</em>, click <em>Start PLC</em> or run <code>./lab reset</code>.</p>
+    </div>
+    <div class="trouble-card" data-keywords="login openplc default credentials password">
       <span class="trouble-code">login fails</span>
       <h3>OpenPLC web UI</h3>
-      <p>Defaults are <code>openplc / openplc</code>. If you changed them, set <code>OPLC_USER</code> and <code>OPLC_PASS</code> before running the bootstrap script.</p>
+      <p>The login is <code>openplc / openplc</code>. If someone changed the password in an earlier session, <code>./lab reset</code> restores it.</p>
+    </div>
+    <div class="trouble-card" data-keywords="page does not load refused links other websites port taken">
+      <span class="trouble-code">page does not load</span>
+      <h3>A page on 127.0.0.1</h3>
+      <p>Check the addresses <code>./lab status</code> prints. If another program uses the port, stop it or move the port (<code>LAB_PORT_&hellip;</code>). Links from other websites are refused: type the address.</p>
     </div>
   </div>
 </section>
@@ -694,11 +803,12 @@ docker compose restart openplc &amp;&amp; \
         <div class="pdf-fallback-missing">
           <h3>This PDF hasn't been built yet</h3>
           <p>Lab PDFs are generated from LaTeX source and are <strong>not committed to git</strong>. Build them once — they'll appear here on reload:</p>
-          <pre><code><span class="c"># Option A — Docker only (no LaTeX needed, ~2 GB image, one-time):</span>
-docker compose --profile docs run --rm build-docs
+          <pre><code><span class="c"># Option A — no LaTeX needed (TeX Live image, about 5 GB, one-time):</span>
+bachelor/labs/_stack/lab docs
 
-<span class="c"># Option B — if you have LaTeX on the host (faster):</span>
-make -C bachelor labs exercises handouts</code></pre>
+<span class="c"># Option B — if you have LaTeX on your computer (faster):</span>
+make -C bachelor labs exercises handouts
+make -C master labs exercises</code></pre>
         </div>
         <!-- Shown when the file exists but the browser won't render it inline. -->
         <div class="pdf-fallback-noinline">
@@ -714,12 +824,12 @@ make -C bachelor labs exercises handouts</code></pre>
 <!-- ============================ FOOTER ============================ -->
 <footer class="footer">
   <div class="footer-inner">
-    <p>Industrial Security (Bachelor) &middot; Lab environment &middot; <a href="https://github.com/industrialcyberschool/industrialSecurityLecture">Industrial Cyber School</a></p>
-    <p class="footer-meta">Lab containers only &middot; never point these at real equipment.</p>
+    <p>Industrial Security (Bachelor and Master) &middot; Lab environment &middot; <a href="https://github.com/industrialcyberschool/industrialSecurityLecture">Industrial Cyber School</a></p>
+    <p class="footer-meta">The plant is <a href="https://github.com/CybICS-lab/CybICS">CybICS</a> (MIT), by the CybICS project &middot; only attack systems you own or are allowed to test &middot; never point the scripts at real equipment.</p>
     <p class="footer-meta">Produced with AI (Claude) &middot; release approved by a human &middot; Errata: <a href="https://industrialcyberschool.com/errata/">industrialcyberschool.com/errata</a></p>
   </div>
 </footer>
 
-<script src="app.js?v=6" defer></script>
+<script src="app.js?v=7" defer></script>
 </body>
 </html>

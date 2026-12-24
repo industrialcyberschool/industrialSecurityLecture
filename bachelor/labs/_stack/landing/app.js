@@ -2,7 +2,7 @@
    Industrial Security Labs — landing page interactivity.
 
    Everything in this file is vanilla DOM + fetch. No CDNs, no
-   framework. Works offline so the lab stack on a student laptop
+   framework. Works offline so the lab on a student laptop
    has the same behaviour with or without an internet connection.
    ============================================================ */
 
@@ -130,10 +130,13 @@
         if (btn) btn.setAttribute("aria-pressed", String(isDone));
         if (isDone) done++;
       });
+      const total = $$(".lab-card").length;   // Bachelor + Master cards
       const pill = $("#progress-pill");
       const count = $("#progress-count");
+      const tot = $("#progress-total");
       if (count) count.textContent = String(done);
-      if (pill)  pill.classList.toggle("is-complete", done >= 10);
+      if (tot)   tot.textContent = String(total);
+      if (pill)  pill.classList.toggle("is-complete", total > 0 && done >= total);
     }
 
     $$(".lab-done").forEach((btn) => {
@@ -281,11 +284,39 @@
   })();
 
   // ----------------------------------------------------------------------
-  // STACK HEALTH — pings landing + OpenPLC UI every 10s.
+  // LAB LINKS — the web pages of the lab (terminal, HMI, plant view, ...)
+  // are on the same host as this page, on their own ports. Point every
+  // a.lab-link at the host this page was opened with (127.0.0.1 or
+  // localhost): the lab's proxy refuses cross-site requests, and
+  // 127.0.0.1 and localhost are different sites. Ports are the defaults
+  // (./lab up without LAB_PORT_... overrides).
+  // ----------------------------------------------------------------------
+  function labHost() {
+    const h = window.location.hostname;
+    return (h === "127.0.0.1" || h === "localhost") ? h : "127.0.0.1";
+  }
+  function labUrl(port, path) {
+    return "http://" + labHost() + ":" + port + (path || "/");
+  }
+  (function labLinks() {
+    $$("a.lab-link[data-port]").forEach((a) => {
+      const port = a.dataset.port;
+      a.href = labUrl(port, a.dataset.path);
+      if (/^(127\.0\.0\.1|localhost):\d+$/.test(a.textContent.trim())) {
+        a.textContent = labHost() + ":" + port;
+      }
+    });
+  })();
+
+  // ----------------------------------------------------------------------
+  // LAB HEALTH — pings this page's server and the plant view every 10s.
   //
-  // We can't speak Modbus / OPC UA / MQTT from JS, but the two HTTP
-  // services (landing on :8000 and OpenPLC web UI on :8080) tell us
-  // whether the stack is up. Image-ping via favicon avoids CORS.
+  // We can't speak Modbus / OPC UA / MQTT from JS. The course page and
+  // the plant view (process simulation, :8090) are both served by the
+  // lab's web proxy; an image ping of their favicons avoids CORS. The
+  // plant view is used rather than OpenPLC because the Zeek sensor and
+  // the capture point sit in the PLC's network stack: polling the PLC's
+  // web UI would put this page's traffic into the students' logs.
   // ----------------------------------------------------------------------
   (function health() {
     const pill = $("#health-pill");
@@ -297,29 +328,30 @@
       return new Promise((resolve) => {
         const img = new Image();
         const t = setTimeout(() => { img.src = ""; resolve(false); }, timeoutMs || 2500);
+        // Both URLs are real images: an error means the page is not there
+        // (connection refused, or the proxy's 403/502).
         img.onload  = () => { clearTimeout(t); resolve(true);  };
-        // 404 still means the host answered → it's up.
-        img.onerror = () => { clearTimeout(t); resolve(true);  };
-        // The landing nginx serves favicon; OpenPLC serves /static/openplc_logo.gif.
+        img.onerror = () => { clearTimeout(t); resolve(false); };
         img.src = url + (url.indexOf("?") === -1 ? "?" : "&") + "_=" + Date.now();
       });
     }
 
     async function check() {
       // Run both pings in parallel.
-      const [landingUp, openplcUp] = await Promise.all([
+      const [courseUp, plantUp] = await Promise.all([
         ping("/favicon.svg", 1500),
-        ping("http://127.0.0.1:8080/static/openplc_logo.gif", 2500),
+        ping(labUrl(8090, "/favicon.ico"), 2500),
       ]);
       let state, label;
-      if (landingUp && openplcUp)      { state = "up";      label = "stack up"; }
-      else if (landingUp || openplcUp) { state = "partial"; label = "partial";  }
-      else                             { state = "down";    label = "stack down"; }
+      if (courseUp && plantUp)      { state = "up";      label = "lab up"; }
+      else if (courseUp || plantUp) { state = "partial"; label = "partial";  }
+      else                          { state = "down";    label = "lab down"; }
       dot.dataset.state = state;
       text.textContent = label;
       pill.setAttribute("title",
-        "Stack health (10s poll): landing=" + (landingUp ? "up" : "down") +
-        ", openplc=" + (openplcUp ? "up" : "down"));
+        "Lab health (10s poll): course page=" + (courseUp ? "up" : "down") +
+        ", plant view=" + (plantUp ? "up" : "down") +
+        (plantUp ? "" : " (start the lab with ./lab up; a moved LAB_PORT_PLANT is not seen here)"));
     }
     check();
     setInterval(check, 10000);

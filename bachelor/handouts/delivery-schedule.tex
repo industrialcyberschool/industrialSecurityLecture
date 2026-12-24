@@ -73,7 +73,7 @@
 \rowrule
 13:30--15:00 & 02 -- ICS Fundamentals cont. & 02 frames 8--13 & 2.4--2.7 & --- & Ladder logic: walk one rung live on the board. \\
 \rowrule
-15:00--17:00 & Lab 02 -- Stand up the Stack & --- & 2.8--2.10 (parallel) & \texttt{02-ics-fundamentals} (Docker stack up; first Modbus read) & First lab: budget time for environment setup. \\
+15:00--17:00 & Lab 02 -- Stand up the Lab & --- & 2.8--2.10 (parallel) & \texttt{02-ics-fundamentals} (\texttt{./lab up}; read the live PLC) & First lab: budget time for environment setup. \\
 \bottomrule
 \end{tabularx}
 
@@ -94,7 +94,7 @@
 \rowrule
 13:30--15:00 & 04 -- Industrial Protocols & Frames 1--7, Modbus $\to$ EtherNet/IP & 4.1--4.5 & --- & Decode the Modbus frame on the board; it's the load-bearing trick. \\
 \rowrule
-15:00--17:00 & 04 cont.\ + Lab 04 & Frames 8--12, OPC UA / MQTT / 61850 & 4.6--4.10 (during lab) & \texttt{04-protocols} (Modbus inject, OPC UA browse, PCAP diff) & The injection step is the ``aha''; let them run it themselves. \\
+15:00--17:00 & 04 cont.\ + Lab 04 & Frames 8--12, OPC UA / MQTT / 61850 & 4.6--4.10 (during lab) & \texttt{04-protocols} (Modbus write, OPC UA endpoints, MQTT, PCAP diff) & The injection step is the ``aha''; let them run it themselves. \\
 \bottomrule
 \end{tabularx}
 
@@ -168,8 +168,8 @@
 \hint{%
 \textbf{Pre-flight check (run the morning before Day 1):}
 \texttt{bachelor/labs/preflight.sh -{}-pull}.
-All 20 checks must pass: services up, \texttt{openplc-init} primes the PLC with \texttt{conveyor.st} automatically, landing page at \url{http://127.0.0.1:8000}, Modbus 502 open, OPC UA 4840 open, Zeek raises the \texttt{ModbusWatch::Unsolicited\_Write} notice on injection.
-Each lecturer machine needs: Docker $\geq$ 24, $\sim$3 GB free for images, host ports 8000 (landing), 8080 (OpenPLC UI), 502, 4840, 1883 free, and projector-readable terminal font ($\geq$ 18 pt).
+All checks must pass: \texttt{./lab up} with its containment check, the web pages, the CybICS plant answering over Modbus, S7 and OPC UA, the MQTT gateway, the capture point, and Zeek raising the \texttt{ModbusWatch::Unsolicited\_Write} notice on a write.
+Each lecturer machine needs: Docker $\geq$ 28, about 8 GB free for images, host ports 8000 (course page), 7681 (attacker terminal), 1881 (HMI), 8080 (OpenPLC), 8090, 8082 and 8443 free on 127.0.0.1, and a projector-readable terminal font ($\geq$ 18 pt).
 }
 
 \hint{%

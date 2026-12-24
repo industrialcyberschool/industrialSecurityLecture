@@ -1,21 +1,26 @@
 
 ========================================================================
-  is-master-extras -- Master-labs analysis container
+  master-extras -- analysis box of the Master labs (172.18.0.40)
+  Industrial Security course lab, Industrial Cyber School
 ========================================================================
   Ships: binwalk, squashfs-tools, jefferson, ubi_reader, qemu-user-static,
          gdb, tshark, tcpreplay, nmap, scapy 2.5 (no scada.goose), stix2,
-         boofuzz, pymodbus, asyncua
+         boofuzz, pymodbus 3.11, asyncua
 
-  Not shipped: Ghidra (install on host -- it is a graphical app), radare2.
+  Not shipped: Ghidra (install on your computer: it is a graphical app),
+               radare2. No internet inside the lab (no pip install).
 
-  Useful mounts:
-    /labs/master     -> master/labs/ on the host (read-only)
-    /labs/captures   -> shared PCAP capture directory
-    /labs/firmware   -> drop firmware samples here for §01 (RW)
+  Mounts:
+    /labs/master     master/labs/ of the repo (read only)
+    /labs/scripts    the course scripts (read only)
+    /labs/captures   shared with bachelor/labs/_stack/captures/
+    /labs/firmware   your firmware samples for Lab 01 (kept across restarts)
 
-  Other containers reachable on this network:
-    172.28.0.10  is-openplc      (Modbus/502, web 8080)
-    172.28.0.11  is-opcua        (4840)
-    172.28.0.12  is-mqtt         (1883)
-    172.28.0.20  is-student      (Bachelor attacker workstation)
+  The plant (CybICS, see bachelor/labs/_stack/PLANT.md):
+    172.18.0.3   openplc   Modbus 502, S7 102, DNP3 20000, ENIP 44818, web 8080, API 8443
+    172.18.0.4   fuxa      HMI 1881
+    172.18.0.5   opcua     OPC UA 4840
+    172.18.0.6   s7com     S7comm 1102
+    172.18.0.30  mqtt      MQTT 1883      172.18.0.31 gateway (Modbus -> MQTT)
+    172.18.0.100 attack-shell (the attacker terminal)
 ========================================================================

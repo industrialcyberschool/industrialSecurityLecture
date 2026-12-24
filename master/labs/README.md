@@ -9,30 +9,36 @@ course or its equivalent. Each lab is:
   answers + grading rubric.
 - `Makefile` — calls the shared `template/lab.mk` rules.
 
-Unlike the Bachelor labs, the Master labs **do not ship their own Docker
-stack**. Most reuse the Bachelor `bachelor/labs/_stack/` services
-(`is-openplc`, `is-opcua`, `is-mqtt`, `is-zeek`, `is-student`) and add
-host-side tooling on top. The decision was deliberate: at Master level the
-student is expected to install, version-pin, and reason about their
-analysis tools themselves.
+The Master labs share the course lab with the Bachelor labs: the
+[CybICS](https://github.com/CybICS-lab/CybICS) training plant (v1.2.8, MIT)
+plus the course services, in `bachelor/labs/_stack/` (see its
+[`PLANT.md`](../../bachelor/labs/_stack/PLANT.md) for the process, the
+addresses and the register map). The Master labs add the **analysis box**
+`master-extras` and some host-side tooling. At Master level the student is
+expected to install, version-pin, and reason about their analysis tools
+themselves; the analysis box is the fallback that has them all.
 
 ## Before you start a Master lab
 
-1. **Bring up the Bachelor stack** (most Master labs assume it is
-   running). From the repo root:
+1. **Start the course lab with the analysis box.** From the repo root:
    ```bash
-   cd bachelor/labs/_stack && docker compose up -d
+   cd bachelor/labs/_stack
+   ./lab up master      # the plant, the course services, the attacker terminal, master-extras
+   ./lab check          # healthy and contained?
    ```
-   Confirm with `docker ps` that `is-openplc`, `is-opcua`, `is-mqtt`,
-   `is-zeek`, `is-student` are all healthy.
+   The attacker terminal is at <http://127.0.0.1:7681> (or `./lab shell`);
+   the analysis box opens with `./lab shell master-extras`. The lab has no
+   internet: install nothing inside it, bring files in through
+   `bachelor/labs/_stack/captures/` (`/labs/captures` in the lab).
 
 2. **Run the Master preflight** (this directory):
    ```bash
    ./preflight.sh
    ```
-   It checks the host-side prerequisites listed below, prints a one-line
-   verdict per lab (OK / MISSING `<tool>`), and exits non-zero if anything
-   load-bearing is absent.
+   It checks the host-side prerequisites listed below and whether the lab
+   and the analysis box are running, prints a one-line verdict per lab
+   (OK / MISSING `<tool>`), and exits non-zero if anything load-bearing is
+   absent. `bachelor/labs/preflight.sh --master` tests the lab itself.
 
 3. **Read the lab PDF**. Each Master lab opens with a `goalbox` stating
    what you will produce and a `notebox` listing the assumed prior
@@ -40,12 +46,12 @@ analysis tools themselves.
 
 ## Per-lab prerequisites
 
-| Lab | What you need beyond the Bachelor stack |
+| Lab | What you need beyond the course lab |
 |-----|-----------------------------------------|
 | 01 Firmware RE | `binwalk`, `squashfs-tools` (`unsquashfs` / `sasquatch`), `qemu-user-static` (for `qemu-arm-static`), `binutils` (`strings`, `nm`, `objdump`, `file`, `readelf`), `strace`. **Ghidra ≥ 10.x** for the decompilation step. A firmware sample of your own (the lab gives lawful-acquisition guidance: vendor portal, your own device read-out, or the OpenWrt build for a known router family). |
-| 02 PLC Ladder RE | The OpenPLC container from the Bachelor stack is the target; you read its artefacts (`POUS.c`, `LOCATED_VARIABLES.h`, `openplc` ELF) via `docker cp` or a bind mount. Host needs: `gdb`, `nm`, `objdump`, `radare2` *or* Ghidra, optionally Python 3 for the `plcrev` helper script you write. |
+| 02 PLC Ladder RE | The PLC of the course lab (CybICS's OpenPLC runtime) is the target; you read its artefacts (`POUS.c`, `LOCATED_VARIABLES.h`, the `openplc` ELF) in `./lab shell openplc` and copy them out through `/labs/captures`. Host needs: `gdb`, `nm`, `objdump`, `radare2` *or* Ghidra, optionally Python 3 for the `plcrev` helper script you write. |
 | 03 Advanced Protocols | Wireshark ≥ 4.x with the `goose`/`sv`/`dlms`/`s7comm-plus` dissectors enabled (default in modern builds). Python 3 with `scapy` (and `scapy.contrib.scada.goose`). Optional: `boofuzz` for the fuzzing stretch. Sample PCAPs from `automayt/ICS-pcap` on GitHub. |
-| 04 Offensive ICS | `nmap`, Python 3 with `pymodbus` and `asyncua`. Everything attacker-side runs from inside the `is-student` container, which already has the lot — so on the host you only need `docker` and a shell. |
+| 04 Offensive ICS | `nmap`, Python 3 with `pymodbus`, `python-snap7` and `asyncua`. Everything attacker-side runs in the lab's attacker terminal, which already has the lot — so on the host you only need `docker` and a shell. |
 | 05 Secure-by-Design | A browser. The lab is a written design exercise (zones, conduits, SL-T derivation) that produces an architecture diagram and a vendor SDL contract pack. Optional: `draw.io` desktop or `excalidraw.com` for the diagram. |
 | 06 Threat Intelligence | Python 3 with the `stix2` package. The lab also walks the MITRE ATT&CK Navigator (browser) and a Dragos / CISA advisory PDF — no install needed there. |
 | 07 Safety/Security | Paper-only: the lab is a guided Cyber-HAZOP / SECOP table on a worked heat-exchanger node. Markdown editor or LaTeX, that's it. |
@@ -67,30 +73,25 @@ analysis tools themselves.
 - **GOOSE frames in scapy** — stock scapy 2.5 has no `scada.goose`
   contrib (only `scada.iec104` and `scada.pcom`). The §03 spoofing step
   therefore edits the GOOSE PDU as raw BER bytes; no extra package is
-  needed. The `is-master-extras` container carries scapy 2.5.0.
+  needed. The `master-extras` box carries scapy 2.5.0.
 
 ## Want everything in a container instead of on the host?
 
-The shared Bachelor lab stack now ships an opt-in **`is-master-extras`**
-service that carries every host-side tool listed above (except Ghidra,
-which is a ~400 MB graphical app). Bring it up with:
+The analysis box **`master-extras`** (172.18.0.40, `./lab up master`)
+carries every host-side tool listed above except Ghidra (a ~400 MB
+graphical app): binwalk, squashfs-tools, jefferson, ubi_reader,
+qemu-user-static, gdb, tshark, tcpreplay, nmap, scapy 2.5, stix2, boofuzz,
+pymodbus 3.11 and asyncua. Open it with:
 
 ```bash
-cd bachelor/labs/_stack && docker compose --profile master up -d
+bachelor/labs/_stack/lab shell master-extras
 ```
 
-Then drop in:
-
-```bash
-docker compose exec master-extras bash
-```
-
-The container has the `master/labs/` tree mounted read-only at
-`/labs/master`, the shared captures directory at `/labs/captures`, and a
-named volume at `/labs/firmware` so firmware samples you drop in for
-§01 survive container restarts. On the network it sits at
-`172.28.0.30` and can reach every Bachelor service (OpenPLC, OPC UA,
-MQTT, Zeek) at the same IPs the student container sees.
+It has the `master/labs/` tree read only at `/labs/master`, the course
+scripts at `/labs/scripts`, the shared captures directory at
+`/labs/captures`, and a named volume at `/labs/firmware` so firmware
+samples you drop in for §01 survive restarts. On the lab network it
+reaches the whole plant at the addresses in `PLANT.md`.
 
 ## What this directory does not include
 

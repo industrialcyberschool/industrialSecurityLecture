@@ -33,8 +33,8 @@ mark your own product TLP:AMBER+STRICT and keep it inside the cohort.
 
 \section*{Background and scope}
 
-This lab is analysis, not exploitation. You will not touch the Bachelor Docker
-stack except to confirm which detections you already own (Step 4). Everything
+This lab is analysis, not exploitation. You will not touch the course lab (the
+CybICS gas plant) except to confirm which detections you already own (Step 4). Everything
 else is desk research, structured-data authoring, and writing. The skill being
 assessed is \emph{analytic tradecraft}: can you turn a pile of public reporting
 into a structured, falsifiable, decision-useful intel product?
@@ -58,7 +58,8 @@ Choose one OT-relevant adversary and commit to it for the whole lab:
         (electric, water, comms).
 \end{itemize}
 
-Stand up the tools (all run locally; nothing here phones an attacker):
+Stand up the tools on your own computer, not in the lab (the lab network has no
+internet; all run locally and nothing here phones an attacker):
 \begin{lstlisting}[language=bash]
 # 1) ATT&CK Navigator -- run the official container locally
 docker run -d --rm -p 4200:80 --name attack-navigator \
@@ -72,6 +73,9 @@ pip install stix2 stix2-validator taxii2-client
 # 3) (optional) MISP or OpenCTI for ingest practice
 #    docker compose stacks exist upstream; not required to pass.
 \end{lstlisting}
+Offline alternative for the library only: the Master analysis box
+(\texttt{./lab up master}, then \texttt{./lab shell master-extras}) ships
+\texttt{stix2} 3.0.1, but not the validator.
 
 Pull the public primary sources for your group into a working folder:
 the relevant \textbf{Dragos Year-in-Review} and threat-group page, the matching
@@ -176,14 +180,41 @@ linking them.
 
 \begin{stepbox}{4 -- Map detections to techniques}
 Intel that does not change a detection is decoration. For each ICS technique in
-your Step 1 profile, decide whether you already detect it in the Bachelor lab
-telemetry, and \emph{with what}. Inventory what detections you actually have:
-
+your Step 1 profile, decide whether you already detect it in the course lab
+(the CybICS gas plant), and \emph{with what}. Start the lab on your computer, in
+\texttt{bachelor/labs/\_stack}:
 \begin{lstlisting}[language=bash]
-cd bachelor/labs/_stack && docker compose up -d
-ls zeek-logs/                # conn, modbus, notice logs available?
-docker compose exec student ls /labs/scripts/   # injectors to test against
+./lab up && ./lab check
 \end{lstlisting}
+The lab's sensor is Zeek. It sits in the PLC's network stack (172.18.0.3), so
+it sees all traffic to and from the PLC and nothing else (not the OPC~UA server,
+not the MQTT broker), and it leaves out the process simulation's field I/O. In
+the attacker terminal (\url{http://127.0.0.1:7681}), inventory what it logs
+and who talks Modbus to the PLC:
+\begin{lstlisting}[language=bash]
+ls /labs/zeek-logs/   # conn, http, modbus, known_modbus, ...
+jq -r '[."id.orig_h", .func] | @tsv' /labs/zeek-logs/modbus.log \
+  | sort | uniq -c | sort -rn
+\end{lstlisting}
+You should see only reads (\texttt{READ\_HOLDING\_REGISTERS},
+\texttt{READ\_COILS}) from the HMI (.4), the OPC~UA server (.5) and the edge
+gateway (.31). Now test the one write detection the lab ships
+(\texttt{zeek/local.zeek}: a notice for every Modbus write, FC 5/6/15/16).
+Send one harmless write (\texttt{stop} is already 0) and read the notice:
+\begin{lstlisting}[language=bash]
+python3 /labs/scripts/modbus_inject.py run
+sleep 10; jq -r .msg /labs/zeek-logs/notice.log | tail -1
+\end{lstlisting}
+Expected: \texttt{Modbus write from 172.18.0.100 to 172.18.0.3 (FC=6)}.
+Note what Zeek does \emph{not} give you: \texttt{modbus.log} has no register
+address or value, so it cannot tell a harmless write from a forged pressure.
+The CybICS IDS (172.18.0.21, web UI on \url{http://127.0.0.1:8443}) has
+Modbus flood and write rules, but in this lab it sees only its own traffic:
+\begin{lstlisting}[language=bash]
+curl -s http://172.18.0.21:8443/api/rules/stats \
+  | jq '.modbus_unauth_write.count'     # 0: a rule without telemetry
+\end{lstlisting}
+
 
 Produce a coverage table: \texttt{Technique (Txxxx)} $\to$
 \texttt{Detection (Zeek notice / Sigma rule / none)} $\to$
@@ -192,7 +223,10 @@ Be honest about gaps -- naming a gap is worth more than overclaiming coverage.
 
 \textbf{Expected output:} a coverage table where every Step 1 ICS technique has
 a row, with at least the \texttt{T1692.001}/\texttt{T0836} Modbus-write techniques
-mapped to a real detection and at least two honest gaps identified.
+mapped to the notice you just triggered and at least two honest gaps identified.
+
+\textbf{Go further:} CybICS challenge \emph{Detect Overwrite} on the landing
+page (\texttt{/ctf}).
 \end{stepbox}
 
 \section*{Part D -- Structured analysis}
@@ -291,8 +325,10 @@ its \texttt{Txxxx} tag, with a stated false-positive condition and a tuning note
   \item \textbf{Indicator pattern errors} -- STIX patterning is strict; wrap in
         square brackets and quote string values
         (\texttt{[file:hashes.'SHA-256' = '...']}).
-  \item \textbf{No Zeek modbus.log} -- the Bachelor stack only writes it once
-        Modbus traffic flows; run \texttt{modbus\_poll\_loop.py} first.
+  \item \textbf{No Zeek \texttt{notice.log}} -- Zeek creates it at the first
+        Modbus write it sees; \texttt{modbus.log} fills on its own (the HMI and the
+        edge gateway poll the PLC every second). Send one harmless write
+        (\texttt{modbus\_inject.py run}) and look again.
 \end{itemize}
 \end{notebox}
 

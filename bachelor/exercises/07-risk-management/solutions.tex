@@ -213,16 +213,17 @@ Reject single point estimates with no range or assumption.
 \textbf{Exercise 7.9 -- Risk Register Row.}
 Sample row for the lab:
 \textbf{ID:} \texttt{R-OT-014}.
-\textbf{Description:} ``Default credentials on lab OpenPLC web HMI
-permit unauthenticated setpoint writes from any host on the lab VLAN,
-risking unintended physical actuation of the demo conveyor.''
+\textbf{Description:} ``Default credentials on the lab's OpenPLC web
+UI, and Modbus without authentication, let any host on the lab network
+change the program and the setpoints of the CybICS gas plant, risking
+unintended actuation of the training rig.''
 \textbf{Likelihood:} \emph{Likely} (4/5) -- the credentials are
-documented in the vendor manual and known to all students.
-\textbf{Consequence:} \emph{Moderate} (3/5) -- demo equipment can pinch
-fingers; no chemical or process risk in this lab.
+documented in the CybICS training material and known to all students.
+\textbf{Consequence:} \emph{Moderate} (3/5) -- the rig is a simulation
+(lost lab time, a reset); no chemical or process risk in this lab.
 \textbf{Owner:} Lab supervisor (Prof.\ X).
 \textbf{Treatment:} \emph{Mitigate} -- change default password,
-restrict HMI to lab-host /24, enable session timeout (10~min).
+allow Modbus writes only from the HMI, enable session timeout (10~min).
 \textbf{Residual rating:} \emph{Unlikely / Minor} after treatment
 (green under the colour rule of 7.1, down from orange).
 \textbf{Review date:} 30~September~2027 (start of winter semester).

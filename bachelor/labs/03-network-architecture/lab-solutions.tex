@@ -17,89 +17,87 @@
 
 \begin{goalbox}
 Lecturer / TA reference for Lab 03: the host and port inventory of the
-lab stack (from \texttt{\_stack/docker-compose.yml}), the model Purdue
-mapping, zones-and-conduits diagram and conduit verdicts, what the
-capture steps should show, a review of the proposed
+course lab (measured; addresses in \texttt{bachelor/labs/\_stack/PLANT.md}),
+the model Purdue mapping, zones-and-conduits diagram and conduit
+verdicts, what the capture at the PLC shows, a review of the proposed
 \texttt{nftables} ruleset, recurring mistakes, and a grading rubric
-that follows the five deliverable items. Packet counts depend on TCP
-timing and are given as ranges.
+that follows the five deliverable items. Packet counts depend on the
+capture length and TCP timing; one measured run is given as reference.
 \end{goalbox}
 
 \solsection{Pre-flight}
 
-\begin{solutionbox}{Step 0 -- Student address and route}
+\begin{solutionbox}{Step 0 -- Address and route}
 \texttt{ip -4 addr show eth0 | grep inet} prints
-\texttt{inet 172.28.0.20/16}. \texttt{ip route} prints a default route
-\texttt{via 172.28.0.1 dev eth0} and the connected route
-\texttt{172.28.0.0/16 dev eth0}. Docker assigns the first address of
-the configured subnet to the bridge gateway, which is why it is
-\texttt{.1}.
+\texttt{inet 172.18.0.100/24}. \texttt{ip route} prints exactly one
+line, \texttt{172.18.0.0/24 dev eth0 proto kernel scope link src
+172.18.0.100}: no default route. The lab network is a Docker network
+marked \emph{internal} and the host has no address on it, so nothing
+in the lab can reach the internet or the student's network (this is
+what \texttt{./lab check} verifies). Expected note: ``the plant network
+is isolated; the only way in is the web proxy''.
 \end{solutionbox}
 
 \solsection{Part A -- Host discovery and Purdue mapping}
 
 \begin{solutionbox}{Step 1 -- \texttt{nmap -sn} sweep}
-Addresses fixed in the compose file:
-
-\smallskip
-\begin{center}\footnotesize
-\begin{tabular}{@{}L{2.4cm}L{2.8cm}L{9.4cm}@{}}
-\toprule
-\textbf{Address} & \textbf{Service} & \textbf{Note} \\
-\midrule
-172.28.0.1  & bridge gateway & Always up. \\
-172.28.0.5  & \texttt{landing} & nginx. \\
-172.28.0.6  & \texttt{openplc-init} & Normally gone: the one-shot bootstrap has exited. \\
-172.28.0.10 & \texttt{openplc} & Zeek shares this address (same network namespace). \\
-172.28.0.11 & \texttt{opcua} & open62541. \\
-172.28.0.12 & \texttt{mqtt} & Mosquitto. \\
-172.28.0.20 & \texttt{student} & The scanner itself. \\
-172.28.0.30 & \texttt{master-extras} & Only with \texttt{--profile master}; not expected here. \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-Typical result: six hosts up (\texttt{.1, .5, .10, .11, .12, .20}).
-There are only five service containers, but the gateway also answers.
+Eleven hosts with \texttt{./lab up} (measured: ``12 hosts up'' with the
+\texttt{master} profile, which adds \texttt{.40}):
+\texttt{.2, .3, .4, .5, .6, .20, .21, .30, .31, .250, .100}. The scanner
+lists itself last. \texttt{.1} does not answer: the bridge has no host
+address (\texttt{inhibit\_ipv4}). Zeek and \texttt{span} share the
+PLC's interface and do not appear as hosts of their own. Accept
+``the gateway at .1 is missing'' as an observation if it is explained.
 \end{solutionbox}
 
 \needspace{10\baselineskip}
-\begin{solutionbox}{Step 2 -- Service fingerprints}
-Open ports in the range 1--10000, from the compose file and service
-configs:
+\begin{solutionbox}{Step 2 -- Ports and fingerprints}
+The fast sweep (measured in 2.3\,s) finds the open ports listed in the
+sheet; \texttt{.31} (gateway), \texttt{.250} (proxy, it listens only on
+its other network) and \texttt{.100} have none. \texttt{-sV} results
+(nmap~7.99 in the attacker image):
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \texttt{.10}: \texttt{502} (OpenPLC Modbus server) and
-        \texttt{8080} (OpenPLC web UI, a Python/Flask application).
-  \item \texttt{.11}: \texttt{4840} (open62541).
-  \item \texttt{.12}: \texttt{1883} (Mosquitto, \texttt{listener 1883}).
-  \item \texttt{.5}: \texttt{80} (nginx 1.27).
+  \item \texttt{.3}: 102 \texttt{Siemens S7 PLC}, 502 \texttt{Modbus
+        TCP}, 8080 and 8443 \texttt{Werkzeug httpd 2.3.7 (Python
+        3.11.2)} (the OpenPLC web UI and its HTTPS API); about 65\,s.
+        20000 (DNP3) and 44818 (EtherNet/IP) stay unidentified
+        (\texttt{dnp?}, \texttt{EtherNetIP-2?}) and are why a full
+        \texttt{-sV} of the PLC takes minutes.
+  \item \texttt{.4}: 1881 \texttt{Node.js Express framework} (FUXA),
+        about 12\,s. \texttt{.30}: 1883 \texttt{mosquitto version
+        2.1.4}, about 8\,s.
+  \item Optional extras if students scan them: \texttt{.2} 8090
+        \texttt{Uvicorn}; \texttt{.21} 8443 \texttt{Werkzeug httpd
+        3.1.9 (Python 3.12.16)}; \texttt{.5} 4840 only
+        \texttt{opcua-tcp?} (slow, about 2\,min).
 \end{itemize}
-With \texttt{-sV}, nmap~7.93 (student image) reports 502 as
-\texttt{modbus Modbus TCP}, 8080 as \texttt{http Werkzeug httpd 1.0.1
-(Python 2.7.18rc1)}, 4840 only as the port-table guess
-\texttt{opcua-tcp?} and 1883 as \texttt{mosquitto} with its version.
 Exact version strings change with the images; grade the port and the
-role, not the exact string.
-OpenPLC can also run DNP3 and EtherNet/IP servers on ports above 10000,
-depending on its settings; they fall outside \texttt{-p 1-10000}.
+role. The landing page banner (\texttt{.20:80}) belongs to a CybICS
+challenge: do not publish it, and do not grade it.
 \end{solutionbox}
 
 \needspace{12\baselineskip}
 \begin{solutionbox}{Step 3 -- Model Purdue table}
 \begin{center}\footnotesize
-\begin{tabular}{@{}L{2.6cm}L{3.6cm}L{1.6cm}L{6.6cm}@{}}
+\begin{tabular}{@{}L{2.5cm}L{3.6cm}L{1.6cm}L{6.7cm}@{}}
 \toprule
 \textbf{Host} & \textbf{Role} & \textbf{Level} & \textbf{IT analogue and reason} \\
 \midrule
-\texttt{.10} openplc & Controller running \texttt{conveyor.st} & L1 (I/O = L0) & Back-end service that acts on the physical world; executes the control law. \\
-\texttt{.11} opcua   & Plant-data server for SCADA/HMI & L2 & Internal API tier; supervisory data model. \\
-\texttt{.12} mqtt    & IIoT telemetry broker & L3 / L3.5 & Message bus that feeds upper tiers; should sit at the boundary. \\
-\texttt{.5} landing  & Enterprise-facing overview & L4 & Intranet web server. \\
-\texttt{.20} student & Engineering workstation & L2 (or iDMZ jump host) & Admin laptop; needs L1 access for programming, so it is high-value. \\
+\texttt{.2} hwio      & Process simulation: tanks, sensors, actuators & L0 & The ``hardware'' behind the backend; acts physically. \\
+\texttt{.3} openplc   & Controller running \texttt{cybICS.st} & L1 & Service that executes the control law. \\
+\texttt{.4} fuxa      & Operator HMI & L2 & Admin dashboard of the plant; supervision. \\
+\texttt{.5} opcua     & Plant-data server & L2 (or L3) & Internal API with a data model for upper tiers. \\
+\texttt{.31} gateway  & Modbus-to-MQTT edge gateway & L3 / L3.5 & ETL connector that exports plant data. \\
+\texttt{.30} mqtt     & IIoT telemetry broker & L3.5 & Message bus at the boundary. \\
+\texttt{.250} ui      & Remote-access web proxy & iDMZ (L3.5) & Reverse proxy, the only way in. \\
+\texttt{.100} you     & Unmanaged laptop & none & Should not exist; an engineering workstation would be L2/L3. \\
 \bottomrule
 \end{tabular}
 \end{center}
-Accept MQTT at L3 or L3.5, and the student at L2 or in the iDMZ, if the
+Optional rows: \texttt{.6} s7com, a second S7comm endpoint of the PLC
+side (L1); \texttt{.21} IDS, security monitoring (a security zone at
+L3); \texttt{.20} landing page, the training portal (L4, or ``not part of
+the plant''). Accept OPC~UA at L2 or L3, gateway at L3 or L3.5, if the
 sentence explains the choice. Marking Zeek as a host is a misreading;
 it is a passive sensor on the PLC's interface.
 \end{solutionbox}
@@ -107,21 +105,20 @@ it is a passive sensor on the PLC's interface.
 \needspace{10\baselineskip}
 \begin{solutionbox}{Step 4 -- Zones-and-conduits diagram, expected content}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{Control zone} (L1/L0): OpenPLC. SL-T 2--3 is typical;
-        3 is defensible for a safety-relevant line.
-  \item \textbf{Supervisory zone} (L2): OPC~UA server and the
-        engineering workstation (or the workstation in its own
-        engineering zone). SL-T 2.
-  \item \textbf{IIoT / iDMZ zone} (L3.5): MQTT broker. SL-T 2.
-  \item \textbf{Enterprise zone} (L4): landing page. SL-T 1.
-  \item Conduits labelled with protocol and port:
-        Modbus/TCP 502 and HTTP 8080 (workstation to PLC), OPC~UA 4840
-        (workstation to OPC~UA server), MQTT 1883 (PLC to broker,
-        outbound only).
-  \item \textbf{Data-diode candidate:} the one-way telemetry conduit
-        leaving OT (PLC or OPC~UA server towards the broker or
-        enterprise). It only ever needs to send, so a diode costs
-        nothing functionally.
+  \item \textbf{Control zone} (L0/L1): PLC and simulation. SL-T 2--3; 3
+        is defensible for a plant that holds pressure.
+  \item \textbf{Supervisory zone} (L2): HMI and OPC~UA server (and the
+        engineering workstation, or that in its own zone). SL-T 2.
+  \item \textbf{IIoT/iDMZ zone} (L3.5): gateway, broker, web proxy.
+        SL-T 2.
+  \item Conduits, arrow from the initiator: HMI to PLC Modbus 502;
+        OPC~UA server to PLC Modbus 502; gateway to PLC Modbus 502;
+        gateway to broker MQTT 1883; proxy to HMI HTTP 1881 (and to the
+        other web pages); engineering workstation to PLC 502 and 8080.
+  \item \textbf{Data-diode candidate:} the telemetry path out of OT,
+        gateway to broker. It only needs to send; a diode costs nothing
+        functionally (the gateway reads the PLC on the OT side and
+        publishes one way).
 \end{itemize}
 SL-T numbers are a judgement call; full marks need a number per zone
 and a reason that grows with consequence.
@@ -130,113 +127,123 @@ and a reason that grows with consequence.
 \solsection{Part B -- What is actually reachable?}
 
 \begin{solutionbox}{Step 5 -- Probe results}
-Exactly the five open ports from Step~2 show up (\texttt{.5:80},
-\texttt{.10:502}, \texttt{.10:8080}, \texttt{.11:4840},
-\texttt{.12:1883}); every other port in the list is closed on each
-host. Reason: all containers sit on one user-defined bridge with no
-filtering between them, so the network is flat.
+Exactly the nine open ports listed in the sheet (measured); all other
+listed ports are closed on each host. Reason: all containers sit on
+one bridge with no filtering between them, so the network is flat.
 \end{solutionbox}
 
 \needspace{12\baselineskip}
-\begin{solutionbox}{Step 6 -- Conduit verdicts}
+\begin{solutionbox}{Step 6 -- Conduit verdicts (engineering-workstation case)}
 \begin{center}\footnotesize
-\begin{tabular}{@{}L{3.2cm}L{1.3cm}L{2.2cm}L{7.6cm}@{}}
+\begin{tabular}{@{}L{3.4cm}L{1.6cm}L{2.0cm}L{7.4cm}@{}}
 \toprule
 \textbf{Conduit} & \textbf{Port} & \textbf{Verdict} & \textbf{Reason} \\
 \midrule
-WS to PLC, Modbus       & 502  & in policy & Engineering read/write is the workstation's job. \\
-WS to PLC, web UI       & 8080 & in policy & Programming interface; restrict to this host. \\
-WS to OPC~UA            & 4840 & red flag  & Supervisory traffic belongs to the HMI host; allowed in Step~11 only because the lab puts both roles on one container. \\
-WS to MQTT broker       & 1883 & red flag  & Telemetry flows \emph{out} of OT from the PLC; the workstation has no reason to talk to the broker. \\
-WS to landing (L4)      & 80   & red flag  & Plant network reaching the enterprise tier bypasses the iDMZ. \\
+WS to PLC, Modbus        & 502   & in policy & Engineering reads and writes are the workstation's job. \\
+WS to PLC, web UI        & 8080  & in policy & Programming interface; restrict to this host. \\
+WS to PLC, S7comm        & 102   & red flag  & The plant does not use S7; an unused side door. \\
+WS to PLC, DNP3 / EtherNet/IP & 20000, 44818 & red flag & Unused protocols; disable on the PLC. \\
+WS to HMI                & 1881  & debatable & Operators use the HMI; an engineer may, through the same path as operators. \\
+WS to OPC~UA             & 4840  & debatable & Legitimate for diagnosis if it uses an account; not needed for programming. \\
+WS to MQTT broker        & 1883  & red flag  & Telemetry leaves OT through the gateway; nobody else should publish. \\
 \bottomrule
 \end{tabular}
 \end{center}
-This is the reading the sheet's hint implies (two legitimate, three red
-flags). A student who counts OPC~UA as legitimate because Step~11 allows
-it, and argues that, gets full marks.
+For the unknown laptop every row is a red flag, which the sheet states.
+Full marks for a reasoned table with Modbus and web UI legitimate, the
+three unused PLC protocols and MQTT flagged; HMI and OPC~UA may go
+either way with an argument. Strong answers mention CybICS's own
+hardening challenges (``Close the Side Doors'').
 \end{solutionbox}
 
-\solsection{Part C -- Capture a real conduit}
+\solsection{Part C -- Capture at the PLC}
 
 \begin{solutionbox}{Steps 7--8 -- Capture and one read}
-\texttt{tcpdump} runs as root with \texttt{NET\_RAW} and
-\texttt{NET\_ADMIN} (granted in the compose file), so no permission
-error is expected. \texttt{modbus\_read.py} prints ten zeros. On
-\texttt{Ctrl-C}, tcpdump reports the captured count. One connection
-needs roughly 9--12 frames: 3 for the handshake, request and response
-with their ACKs (an ACK can ride on the response), and 3--4 for the
-FIN/ACK teardown. The filter \texttt{host 172.28.0.10} also matches ARP
-for that address, so one or two ARP frames may be included. Accept any
-count in this range; a single read on a warm ARP cache gives 10.
+\texttt{./lab shell span} opens bash in the capture point; tcpdump
+runs as root with \texttt{NET\_RAW}. Measured: 215 packets in about
+10\,s. Without the filter the simulation would add about 550 packets
+per second (measured: 2\,201 packets in 4\,s, mostly FC6/FC16 writes
+and FC1 reads from \texttt{172.18.0.2}).
 \end{solutionbox}
 
 \needspace{10\baselineskip}
-\begin{solutionbox}{Step 9 -- Per-direction counts}
-\begin{itemize}\setlength{\itemsep}{1pt}
-  \item Total equals the tcpdump count.
-  \item Student to PLC and PLC to student are roughly equal and add up
-        to the total minus any ARP frames, which have no
-        \texttt{ip.src}.
-  \item The \texttt{mbtcp} query prints exactly two lines:
-        \texttt{172.28.0.20 172.28.0.10 <tid> 3} and
-        \texttt{172.28.0.10 172.28.0.20 <tid> 3}. The two transaction
-        IDs are the same; that is how request and response are paired.
-\end{itemize}
-Teaching point: about 10 packets carry 2 application messages, so
-counting packets overstates the activity roughly five-fold for
-short-lived connections. A baseline must count transactions.
+\begin{solutionbox}{Step 9 -- Counts}
+Measured run (10.1\,s):
+\begin{lstlisting}
+    215  total
+      7 172.18.0.100  172.18.0.3        6 172.18.0.3  172.18.0.100
+     44 172.18.0.4    172.18.0.3       22 172.18.0.3  172.18.0.4
+     40 172.18.0.5    172.18.0.3       30 172.18.0.3  172.18.0.5
+     44 172.18.0.31   172.18.0.3       22 172.18.0.3  172.18.0.31
+\end{lstlisting}
+(\texttt{uniq -c} prints one pair per line; arranged in two columns
+here.) Own conversation: 13 packets -- 3 handshake, FC3 request, ACK,
+FC3 response, ACK, FC1 request, ACK, FC1 response, 3 for the
+\texttt{FIN} teardown. The \texttt{mbtcp} query prints four lines,
+transaction IDs 1 and 2, each with function code 3 or 1 in both
+directions; request and response share the ID. Teaching point: 13
+packets carry 2 transactions; persistent clients send a request and an
+ACK per poll in each direction. A baseline must count transactions,
+not packets.
 \end{solutionbox}
 
 \needspace{8\baselineskip}
-\begin{solutionbox}{Step 10 -- Unique pairs}
-Two IP pairs (\texttt{172.28.0.20} and \texttt{172.28.0.10}, both
-directions). If ARP was captured, \texttt{sort -u} also prints one
-empty line (no IP fields); that is not a third host. Important
-limitation for the discussion: the student's \texttt{eth0} only sees
-its own traffic on a switched bridge. Flows between \emph{other}
-containers (for example a browser on the host reaching
-\texttt{:8080} through the port forward) never reach this capture;
-that is why Zeek sits in OpenPLC's namespace instead.
+\begin{solutionbox}{Step 10 -- Clients and polling rates}
+Measured in 10.1\,s: \texttt{172.18.0.4} (FUXA) 11\texttimes{}FC1 and
+11\texttimes{}FC3, i.e.\ one FC3 + FC1 pair per second;
+\texttt{172.18.0.31} (gateway) the same; \texttt{172.18.0.5} (OPC~UA
+server) 30\texttimes{}FC3, i.e.\ six single-register reads every 2\,s;
+\texttt{172.18.0.100} one FC3 and one FC1. FUXA, gateway and OPC~UA
+keep their TCP connections open (no handshakes in the capture), the
+script opens and closes one. The conduits into the control zone are
+thus HMI, OPC~UA server, gateway (plus the simulation, filtered out).
+Limitation for the discussion: the capture point sees only traffic to
+and from the PLC; gateway to broker or proxy to HMI never pass it.
 \end{solutionbox}
 
 \solsection{Part D -- Firewall ruleset}
 
 \begin{solutionbox}{Step 11 -- Review of the proposed ruleset}
-The sketch in the sheet implements the policy. The three one-line
-notes, model version:
+The sketch implements the policy. Model notes:
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item \textbf{\texttt{ct state established,related accept} first:}
-        replies match the connection that an accept rule already
-        allowed; without it, every reply would need its own rule, and
-        a reverse rule would let the PLC open new connections.
-  \item \textbf{No broker-to-PLC rule:} only the PLC can open the MQTT
-        connection; the broker's replies return through the
-        established rule. That is ``push from OT, pull from IT''.
+        replies match a connection an accept rule already allowed;
+        without it every reply would need a rule, and a reverse rule
+        would let the PLC open new connections.
+  \item \textbf{No broker-to-OT rule:} only the gateway opens the MQTT
+        connection; the broker's replies return through the established
+        rule. ``Push from OT, pull from IT''.
+  \item \textbf{Simulation:} in the lab the simulation is a Modbus
+        client of the PLC (it writes the measurements and reads the
+        coils), so on this flat network it would need
+        \texttt{ip saddr 172.18.0.2 ip daddr 172.18.0.3 tcp dport 502
+        accept}, or the plant stops; on a real plant that path is wiring
+        or a fieldbus inside the control zone and never crosses the
+        firewall.
   \item \textbf{Logged default deny:} every drop is evidence for the
         IDS and incident response; a silent drop hides probing.
 \end{itemize}
-Bonus observations worth credit: \texttt{ct state new,established} in
-the MQTT rule is redundant after the first rule; a \texttt{forward}
-hook only applies on a routing (or bridge-filtering) firewall between
-zones, which is why the ruleset cannot simply be ``applied'' to the
-flat Docker bridge; a rate limit on the log rule prevents log flooding.
+Bonus observations: a \texttt{forward} hook only applies on a routing
+(or bridge-filtering) firewall between zones, which is why the ruleset
+cannot simply be applied to the flat bridge; a rate limit on the log
+rule prevents log flooding; allowing the HMI to \emph{write} Modbus is
+coarse -- an OT-aware firewall could limit function codes per client
+(the gateway and the OPC~UA server need only reads).
 \end{solutionbox}
 
 \needspace{8\baselineskip}
 \begin{solutionbox}{Step 12 -- iptables equivalent}
-The listing matches the nftables policy rule for rule. Note for strong
-students: \texttt{-m state} is the legacy match; current practice is
-\texttt{-m conntrack --ctstate ESTABLISHED,RELATED}. The sheet calls
-these the ``first three rules'' but shows the full set of seven
-commands; harmless.
+The listing matches the first part of the nftables policy (HMI, OPC~UA
+and gateway to the PLC; gateway to broker; logged drop). The engineering
+workstation and proxy rules are left out; students who add them get
+credit. \texttt{-m conntrack --ctstate} is the current form of the
+legacy \texttt{-m state}.
 \end{solutionbox}
 
 \solsection{Stretch goal and common mistakes}
 
 \begin{solutionbox}{Stretch -- Expected audit triples and verdicts}
-Destination ports seen from the student container, and the verdict
-under the Step~11 rules:
+Measured: three connections opened by the attacker terminal.
 
 \smallskip
 \begin{center}\footnotesize
@@ -244,37 +251,38 @@ under the Step~11 rules:
 \toprule
 \textbf{Flow (src, dst, dport)} & \textbf{Verdict} & \textbf{Why} \\
 \midrule
-.20 to .10, 502   & accept & Engineering Modbus rule. \\
-.20 to .11, 4840  & accept & Supervisory rule (same host in this lab). \\
-.20 to .12, 1883  & \textbf{drop} & Only the PLC may reach the broker. \\
-replies (dport = ephemeral) & accept & Established connections. \\
+.100 to .3, 502   & \textbf{drop} & Only HMI, OPC~UA, gateway and the workstation may. \\
+.100 to .5, 4840  & \textbf{drop} & No rule for OPC~UA clients at all. \\
+.100 to .30, 1883 & \textbf{drop} & Only the gateway may reach the broker. \\
 \bottomrule
 \end{tabular}
 \end{center}
-The MQTT flow is the real finding: it passes on the flat bridge today
-and would be dropped by the proposed ruleset. \texttt{mqtt\_publish.py}
-publishes normally; the \texttt{|| true} is not needed. If the
-\texttt{opcua\_browse.py} or MQTT lines are missing, the script failed
-before connecting. Ask for its error output.
+All three pass on the flat network today: each is a finding. The MQTT
+publish is the most serious, because any subscriber of the broker
+takes the fake message for plant data.
+\texttt{mqtt\_publish.py} prints \texttt{published 1 message(s) to
+lab03/test: hello}; \texttt{opcua\_browse.py} the two endpoint lines.
+The full field list (without the SYN filter) also shows the replies on
+ephemeral ports.
 \end{solutionbox}
 
 \needspace{10\baselineskip}
 \begin{solutionbox}{Common student mistakes}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item Running nmap on the host instead of inside the student
-        container; the sweep then shows the host's own LAN or nothing.
-  \item Listing \texttt{.6} as missing or ``down'' in a way that
-        counts as a finding; it is the exited bootstrap.
+  \item Running nmap on the host instead of in the attacker terminal.
+  \item Running tcpdump in the attacker terminal for Steps~7--10 and
+        concluding that ``nobody else talks to the PLC''.
   \item Placing OpenPLC at L2 because ``it has a web UI''; level
         follows function, not interface.
   \item Drawing the MQTT conduit in both directions, or with the broker
         opening the connection.
-  \item Starting tcpdump after the client ran (empty pcap).
   \item Treating raw packet counts as the number of Modbus requests.
   \item Writing an allow-list without the
         \texttt{established,related} rule, which breaks every session.
-  \item Actually loading the ruleset on the host. The sheet says write
-        it, do not apply it.
+  \item Running a full \texttt{-sV -p-} of the whole subnet: it takes
+        many minutes (unidentified DNP3/EtherNet/IP/OPC~UA ports) and
+        is the kind of scan that trips real controllers.
+  \item Actually loading the ruleset on their computer.
 \end{itemize}
 \end{solutionbox}
 
@@ -282,25 +290,28 @@ before connecting. Ask for its error output.
 \begin{rubricbox}
 Total 20 pts; pass mark 10. Mapped to the five deliverable items.
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{1. Host table (4 pts):} all five hosts placed at a
-        defensible level (2); one sound sentence per host (2).
-  \item \textbf{2. Diagram (4 pts):} four zones with level and SL-T
+  \item \textbf{1. Host table (4 pts):} the eight hosts placed at a
+        defensible level (2); one sound sentence per host and the note
+        on the missing default route (2).
+  \item \textbf{2. Diagram (4 pts):} three zones with level and SL-T
         (1); conduits labelled with protocol and port (1); MQTT
-        conduit one-way from the PLC (1); data-diode candidate marked
-        and justified (1).
-  \item \textbf{3. Conduit table (3 pts):} all five rows (1); two
-        legitimate, three red flags, or a reasoned alternative (2).
-  \item \textbf{4. Capture evidence (4 pts):} total and per-direction
-        counts consistent with each other (2); two Modbus FC3 messages
-        with matching transaction IDs (1); unique pair list (1).
+        conduit one-way from the gateway (1); data-diode candidate
+        marked and justified (1).
+  \item \textbf{3. Conduit table (3 pts):} all rows (1); verdicts for
+        the engineering-workstation case, unused PLC protocols and MQTT
+        flagged (2).
+  \item \textbf{4. Capture evidence (4 pts):} counts consistent with
+        each other (1); own conversation and its four Modbus messages
+        with matching transaction IDs (1); the three plant clients
+        identified (1); polling rates (1).
   \item \textbf{5. Ruleset (5 pts):} default drop (1); established
-        rule first (1); the four allow rules match the policy (2);
-        three notes present (1).
-  \item \textbf{Stretch (bonus, up to 2 pts):} audit table with the
-        MQTT flow identified as the finding.
+        rule first (1); allow rules match the policy (2); four notes
+        present (1).
+  \item \textbf{Stretch (bonus, up to 2 pts):} audit table with all
+        three flows identified as findings.
 \end{itemize}
-Auto-fail: scans or captures aimed at anything outside
-\texttt{172.28.0.0/16}.
+Auto-fail: scans or captures aimed at anything outside the lab network
+\texttt{172.18.0.0/24}.
 \end{rubricbox}
 
 \end{document}

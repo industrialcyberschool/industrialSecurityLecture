@@ -17,178 +17,186 @@
 
 \begin{goalbox}
 Lecturer / TA reference for Lab 04: expected output and decodes for
-every step, derived from the lab stack (\texttt{\_stack/scripts/},
-\texttt{mqtt/mosquitto.conf}, the student image with pymodbus 3.6.9),
-model answers, recurring mistakes, and a rubric mapped to the eight
-deliverable items.
+every step, measured on the course lab (CybICS v1.2.8, attacker
+terminal with pymodbus 3.11, asyncua, mosquitto 2.1, Dec 2026; register
+map in \texttt{\_stack/PLANT.md}), model answers, recurring mistakes,
+and a rubric mapped to the eight deliverable items.
 \end{goalbox}
 
 \solsection{1 -- Pre-flight}
 
-\begin{solutionbox}{1.1--1.3 -- Stack up, ports answer, student shell}
+\begin{solutionbox}{1.1--1.3 -- Lab up, terminal, ports answer}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \texttt{docker compose ps}: \texttt{is-openplc} healthy,
-        \texttt{is-opcua}, \texttt{is-mqtt}, \texttt{is-student}
-        running; \texttt{is-openplc-init} exited~0 (visible with
-        \texttt{ps -a}).
-  \item Step 1.2: \texttt{nc} (netcat-openbsd) prints three lines of
-        the form \texttt{Connection to 172.28.0.10 502 port [tcp/*]
-        succeeded!}. On an older image without \texttt{nc} the
-        \texttt{|| true} hides ``command not found''; then
-        \texttt{nmap -Pn -p 502,4840,1883 172.28.0.10-12} is an
-        equivalent check.
-  \item The tool list in 1.3 matches the Dockerfile (python3,
-        pymodbus, asyncua, paho-mqtt, mosquitto-clients, tcpdump,
-        tshark).
+  \item \texttt{./lab check} ends with \texttt{The lab is healthy and
+        contained.} after nine \texttt{ok} lines (containment, the
+        plant runs, the gateway publishes, Zeek writes its logs).
+  \item Step 1.3: \texttt{nc} prints
+        \texttt{Connection to 172.18.0.3 502 port [tcp/*] succeeded!}
+        and the same for \texttt{.5:4840} and \texttt{.30:1883}.
+  \item A second shell is a second browser tab on port 7681 or a second
+        \texttt{./lab shell}; both are the same container
+        (\texttt{172.18.0.100}).
 \end{itemize}
 \end{solutionbox}
 
 \solsection{2 -- Modbus}
 
 \begin{solutionbox}{2.1--2.2 -- Read and capture}
-\texttt{modbus\_read.py} prints ten zeros: \texttt{conveyor.st} has no
-word variables. Non-zero values come from an earlier write (Lab~05
-writes registers 0 and~1). The capture holds one TCP connection:
-handshake, one request and one response, ACKs, teardown, so about
-10 frames and well under 2\,KB.
+\texttt{modbus\_read.py} prints one line per second: in automatic mode
+the HPT cycles between about 60 and 90\,bar (compressor on below 60,
+off at 90), the valve is open and \emph{operational} is 1 between 50 and
+100\,bar, the GST is refilled below 60. The heartbeat (coil 0) blinks.
+The capture holds one TCP connection: handshake (3), FC~3 request,
+ACK, response, ACK, FC~1 request, ACK, response, teardown (3), so
+\texttt{13 packets captured}, about 1.2\,KB.
 \end{solutionbox}
 
-\needspace{14\baselineskip}
+\needspace{16\baselineskip}
 \begin{solutionbox}{2.3 -- MBAP decode, request and response}
 The request decode in the sheet is correct. pymodbus starts each new
-client at transaction ID~1, so a single run shows \texttt{1}. Request
-on the wire (12 bytes):
+client at transaction ID~1, so a single run shows \texttt{1} (the coil
+read that follows is \texttt{2}). Request on the wire (12 bytes):
 \begin{lstlisting}
-00 01  00 00  00 06  01 | 03  00 00  00 0A
+00 01  00 00  00 06  01 | 03  04 64  00 0B
 \end{lstlisting}
-The response (29 bytes) is what students should annotate next to it:
+The response (31 bytes) is what students should annotate next to it
+(measured, GST 107 and HPT 88):
 \begin{lstlisting}
-00 01  00 00  00 17  01 | 03  14  00 00 ... (20 bytes of zeros)
+00 01  00 00  00 19  01 | 03  16  00 6B 00 00 00 58 ... (22 bytes)
 \end{lstlisting}
-Length \texttt{0x17} = 23 = unit ID (1) + function code (1) + byte
-count (1) + 10 registers \texttt{\texttimes} 2 bytes (20). Byte count
-\texttt{0x14} = 20. The transaction ID is the only thing that ties
-response to request.
+Length \texttt{0x19} = 25 = unit ID (1) + function code (1) + byte
+count (1) + 11 registers \texttt{\texttimes} 2 bytes (22). Byte count
+\texttt{0x16} = 22. \texttt{00 6B} = 107 (GST), \texttt{00 58} = 88
+(HPT). tshark labels the values \texttt{Register 1124 (UINT16): 107}
+and so on. The transaction ID is the only thing that ties response to
+request.
 \end{solutionbox}
 
-\needspace{10\baselineskip}
-\begin{solutionbox}{2.4--2.5 -- Unauthenticated write and read-back}
-With pymodbus 3.6.9 the script prints
-\begin{lstlisting}
-Write result: WriteCoilResponse(0) => True
-\end{lstlisting}
-Other pymodbus versions format the response differently; accept any
-non-error response. On the wire: FC~\texttt{05}, address
-\texttt{00 00}, value \texttt{FF 00}; the PLC echoes the same PDU.
+\needspace{12\baselineskip}
+\begin{solutionbox}{2.4 -- Unauthenticated write}
+The script prints
+\texttt{FC 06 write HR 1128 := 1: accepted; read back 1}, and the next
+read shows \texttt{stop 1}, \texttt{operational 0} and compressor,
+valve and refill at 0 (\texttt{cybICS.st} forces all outputs off while
+\texttt{stop} is set). On the wire: FC~\texttt{06}, address
+\texttt{04 68} (1128), value \texttt{00 01}; the PLC echoes the PDU.
+The pressures freeze rather than fall: with the valve closed and the
+compressor off nothing moves gas. In the HMI the STOP state shows; the
+OpenPLC Monitoring page lists \texttt{stop} (\texttt{UINT},
+\texttt{\%MW104}) with value 1. \texttt{modbus\_inject.py run} writes 0
+and the PLC resumes in the next scan. If a student forgets, the
+plant stays stopped (the gateway's \texttt{cybics/plc/stop} reads 1);
+\texttt{./lab check} does not catch it, it passes on a stopped
+plant.
+\end{solutionbox}
 
-On the Monitoring page the variable is listed as \texttt{Motor}
-(location \texttt{\%QX0.0}). It goes \texttt{TRUE} \emph{and stays}
-\texttt{TRUE}, and \texttt{Lamp} follows: the next scan evaluates
-\texttt{(Start OR Motor) AND Stop AND Guard1 AND Guard2} with
-\texttt{Motor} already \texttt{TRUE}, so the seal-in keeps the forged
-value. Step~2.5 prints \texttt{Coil 0: True}. To undo, write coil~0
-\texttt{False}; with \texttt{Start} released the latch stays open.
-(The HMI's Force option has no effect in this OpenPLC build.)
+\needspace{12\baselineskip}
+\begin{solutionbox}{2.5 -- The forced HPT register}
+Measured: \texttt{HPT 250}, then the real value (\texttt{66},
+\texttt{65}). The first read-back can already show the real value if
+the simulation wrote in between; both outcomes are correct. The
+simulation (\texttt{hwio}, \texttt{172.18.0.2}) is a Modbus client of
+the PLC that writes GST, HPT, \emph{operational} and blowout about every
+20\,ms, so a single write lives at most until the next update. During
+that window the PLC may see 250\,bar for one scan (compressor off,
+valve closed), which is harmless. Model sentence for the deliverable:
+``HPT is an input: the field overwrites it 50 times a second, so a
+write only lasts until the next update; \texttt{stop} is a setpoint
+that only the HMI or an attacker writes, so it persists.'' Holding a
+lie in an input means out-writing the field; that is the CybICS
+challenge \emph{Flood \& Overwrite} and the subject of Lab~05.
 \end{solutionbox}
 
 \solsection{3 -- OPC UA}
 
-\begin{solutionbox}{3.1 -- Browse output}
-\texttt{opcua\_browse.py} prints the \texttt{QualifiedName} object
-itself, an asyncua dataclass, so the lines read
-\texttt{- QualifiedName(NamespaceIndex=0, Name='Server')}; the short
-form \texttt{0:Server} would need \texttt{name.to\_string()}. \texttt{Server} in namespace~0 is
-guaranteed. The other nodes depend on the example program the
-\texttt{open62541/open62541:master} image runs, so the exact list
-cannot be fixed in advance. Grade on ``standard node plus at least one
-vendor/user node''.
+\begin{solutionbox}{3.1--3.2 -- Endpoints and the refused session}
+The server is the CybICS OPC UA server (a FreeOpcUa Python server,
+\texttt{ApplicationName CybICS}, URL
+\texttt{opc.tcp://172.18.0.5:4840/freeopcua/server/}). Two endpoints,
+as in the sheet. Each lists three token policies (\texttt{anonymous},
+\texttt{certificate}, \texttt{username}). Detail for strong students:
+on the None endpoint the user-name token policy names
+\texttt{Basic256Sha256}, so a password is encrypted with the server
+certificate even though the channel is not; the values read after
+login are not. The anonymous session fails in ActivateSession with
+\texttt{BadUserAccessDenied}; asyncua logs the \texttt{ServiceFault}
+first, then the snippet prints \texttt{refused: BadUserAccessDenied}.
+Do not hand out the login: it is the CybICS \emph{OPC-UA} challenge.
 \end{solutionbox}
 
 \needspace{12\baselineskip}
-\begin{solutionbox}{3.2--3.3 -- Handshake on the wire}
-asyncua's \texttt{Client} with no security settings and no user name
-connects like this, and the capture should show it in order:
+\begin{solutionbox}{3.3--3.4 -- Handshake on the wire}
+Measured: 36 packets, 12.8\,KB. Two connections, in order:
 \begin{enumerate}\setlength{\itemsep}{1pt}
-  \item \texttt{HEL} / \texttt{ACK}: buffer sizes and endpoint URL.
-  \item \texttt{OPN} request/response: security mode None and
-        \texttt{SecurityPolicyUri}
-        \nolinkurl{http://opcfoundation.org/UA/SecurityPolicy#None}.
-  \item \texttt{MSG} CreateSession, then ActivateSession, which
-        carries an \emph{anonymous} identity token.
-  \item \texttt{MSG} Browse (\texttt{get\_children}) and one Read per
-        child (\texttt{read\_browse\_name}).
-  \item CloseSession, then \texttt{CLO}.
+  \item \texttt{opcua\_browse.py}: \texttt{HEL}/\texttt{ACK},
+        \texttt{OPN} request/response (policy None, mode None),
+        GetEndpoints request and a 3.5\,KB response (both endpoints,
+        server certificate), \texttt{CLO}.
+  \item The snippet: \texttt{HEL}/\texttt{ACK}, \texttt{OPN},
+        CreateSession (the 4.8\,KB response repeats the endpoints and
+        certificate), ActivateSession with
+        \texttt{AnonymousIdentityToken}, \texttt{PolicyId: anonymous},
+        answered by a \texttt{ServiceFault} with
+        \texttt{ServiceResult: 0x801f0000 [BadUserAccessDenied]};
+        CloseSession, \texttt{CLO}.
 \end{enumerate}
-The anonymous identity token (\texttt{AnonymousIdentityToken},
-policy ID \texttt{open62541-anonymous-policy}) is in the
-ActivateSession request. The CreateSession response lists the
-server's endpoints: besides None it offers Sign and SignAndEncrypt
-endpoints, which supports the 3.4 discussion. The pcap is about
-15\,KB; the exact size depends on the open62541 build.
+\texttt{less} search: \texttt{/SecurityPolicy\#None}, then
+\texttt{/Anonymous}, then \texttt{/BadUser}. Without
+\texttt{-d tcp.port==4840,opcua} tshark often still decodes, because
+4840 is OPC UA's registered port; the flag makes it certain.
 \end{solutionbox}
 
 \needspace{8\baselineskip}
-\begin{solutionbox}{3.4 -- Why the default is None}
+\begin{solutionbox}{3.5 -- Why None is still offered}
 No fixed answer; check that the student can restate the three reasons
 (no PKI out of the box, CPU cost on small controllers, interoperability
 downgrades) and names at least one secure configuration
 (\texttt{Basic256Sha256} or \texttt{Aes256\_Sha256\_RsaPss} with Sign
 or SignAndEncrypt, certificate-based or user-name tokens, no anonymous
-endpoint).
+token policy, no None endpoint).
 \end{solutionbox}
 
 \solsection{4 -- MQTT}
 
-\begin{solutionbox}{4.1--4.2 -- Anonymous publish and subscribe}
-\texttt{mosquitto.conf} contains \texttt{listener 1883},
-\texttt{allow\_anonymous true} and no ACL file, so both commands
-succeed without credentials and the subscriber prints the message as
-shown. \texttt{mqtt\_publish.py} sends five messages with
-\texttt{v} = 0.0, 0.5, 1.0, 1.5, 2.0 and the current Unix time,
-200\,ms apart:
-\begin{lstlisting}
-sensors/vibration {"v": 0.0, "ts": <now>}
-sensors/vibration {"v": 0.5, "ts": <now>}
-...
-sensors/vibration {"v": 2.0, "ts": <now>}
-\end{lstlisting}
-The script then prints
-\texttt{published 5 messages to topic sensors/vibration}.
+\begin{solutionbox}{4.1--4.2 -- Firehose and forged reading}
+The broker config is \texttt{\_stack/mqtt/mosquitto.conf} (anonymous,
+no ACL). The gateway (\texttt{scripts/edge\_gateway.py}) publishes nine
+topics: the eight values once a second, retained, and
+\texttt{cybics/gateway/status} (\texttt{online}, last will
+\texttt{offline}). Because they are retained, the subscriber prints a
+full set at once, then a new set every second. \texttt{mqtt\_publish.py
+\ldots{} -n 3} sends three \emph{non-retained} messages 0.5\,s apart and
+prints \texttt{published 3 message(s) to cybics/hpt/pressure: 42}; in
+the subscriber they appear between the real values (measured:
+\texttt{71, 72, 42, 42, 73, 42, 74}). The PLC is unaffected: nothing
+in the plant subscribes to the broker. The fake is a lie to
+\emph{consumers} of telemetry (dashboards, historians, cloud).
 \end{solutionbox}
 
 \needspace{10\baselineskip}
-\begin{solutionbox}{4.3 -- MQTT decode}
-Expected frames: \texttt{CONNECT} (MQTT 3.1.1, clean session, keep-alive
-60, empty client ID, \emph{no} user name or password flags),
-\texttt{CONNACK} with return code 0 (accepted), five \texttt{PUBLISH}
-frames at QoS~0 with topic and JSON payload in clear text, then
-\texttt{DISCONNECT}. QoS~0 means there are no PUBACKs. The broker
-assigns an ID to the empty client ID, which Mosquitto permits for
-clean sessions.
-\end{solutionbox}
-
-\needspace{8\baselineskip}
-\begin{solutionbox}{4.4--4.5 -- Wildcard firehose and forged reading}
-The \texttt{\#} subscriber prints each message once, as
-\texttt{topic payload} with a single space. It also catches the
-\texttt{sensors/vibration} messages if the script runs again, but not
-the broker's \texttt{\$SYS} topics (\texttt{\#} does not match topics
-that start with \texttt{\$}). The forged
-\texttt{plant/lineA/pump1/rpm 99999} looks exactly like the genuine
-1480: nothing in an MQTT 3.1.1 message identifies the publisher to the
-subscriber.
+\begin{solutionbox}{4.3--4.4 -- MQTT decode and banner}
+Four MQTT frames: \texttt{Connect Command} (MQTT v3.1.1, clean session,
+keep-alive 30, empty client ID, user name and password flags not set),
+\texttt{Connect Ack} with return code 0, one \texttt{Publish Message}
+at QoS~0 (\texttt{Retain: Not set}, \texttt{Topic:
+cybics/hpt/pressure}, \texttt{Message: 3432}), \texttt{Disconnect Req}.
+tshark shows the payload as hex: \texttt{34 32} is ASCII ``42''.
+QoS~0 means there are no PUBACKs. \$SYS: \texttt{mosquitto version
+2.1.4} in the pinned image. \texttt{\#} does not match \texttt{\$SYS}
+topics (MQTT 3.1.1, section 4.7.2).
 \end{solutionbox}
 
 \solsection{5 -- Comparison}
 
 \begin{solutionbox}{5.1--5.2 -- Model answers}
-The table in the sheet is pre-filled and correct for the lab defaults.
-A complete student answer adds evidence from their own captures:
+The table in the sheet is pre-filled and correct for the lab. A
+complete student answer adds evidence from their own captures:
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item Modbus: read \emph{and} write requests are 12 bytes each
         (MBAP 7 + PDU 5), cleartext, nothing identifies the sender.
   \item OPC~UA: \texttt{SecurityPolicy\#None} in OPN and an anonymous
-        token in ActivateSession; everything after is readable.
+        token that the server refuses; everything after OPN is
+        readable on that endpoint.
   \item MQTT: CONNECT without credentials, payload in clear text,
         publisher not visible to subscribers.
 \end{itemize}
@@ -200,61 +208,64 @@ Table 5.2 is a recall check; accept any equivalent IT analogue.
 \textbf{OPC~UA} is the only one of the three that can run on a hostile
 network on its own: with \texttt{SignAndEncrypt} under
 \texttt{Basic256Sha256} or \texttt{Aes256\_Sha256\_RsaPss}, mutual
-certificate trust, user tokens and the anonymous endpoint disabled.
-\textbf{MQTT} comes second: TLS on 8883, per-client credentials or
-certificates, per-topic ACLs, \texttt{allow\_anonymous false}; it still
-trusts the broker completely. \textbf{Modbus TCP} has no security
-fields at all; it only belongs on a hostile network inside a tunnel
-(VPN, TLS wrapper) or in its separate TLS-based secure variant, and
-otherwise behind a firewall that allows named clients only. Credit any
-answer that ties the order to the evidence in the captures.
+certificate trust, user tokens, and the None endpoint and anonymous
+token policy removed. The lab server is half-way: it asks for a login
+but still offers the None endpoint. \textbf{MQTT} comes second: TLS on
+8883, per-client credentials or certificates, per-topic ACLs, no
+anonymous clients; it still trusts the broker completely.
+\textbf{Modbus TCP} has no security fields at all; it only belongs on a
+hostile network inside a tunnel (VPN, TLS wrapper) or in its separate
+TLS-based secure variant, and otherwise behind a firewall that allows
+named clients only. Credit any answer that ties the order to the
+evidence in the captures.
 \end{solutionbox}
 
 \solsection{6 -- Stretch: fake PLC}
 
 \begin{solutionbox}{6.2--6.3 -- Fake PLC}
-\texttt{fake\_plc.py} is valid for pymodbus 3.6.9 and binds
-\texttt{0.0.0.0:502} \emph{inside the student container}
-(\texttt{172.28.0.20}); the real PLC keeps running in its own network
-namespace. \texttt{/tmp/read\_fake.py} is \texttt{modbus\_read.py}
-retargeted at \texttt{127.0.0.1} and prints ten times \texttt{4242} on
-one line.
-
-\textbf{If a student stopped OpenPLC anyway:} Zeek runs in OpenPLC's network namespace and loses its
-interface, so run \texttt{docker compose restart zeek} after
-\texttt{docker compose start openplc}. The bootstrap switched on
-\emph{Start OpenPLC in RUN mode}, so the runtime resumes
-\texttt{conveyor} by itself; if port 502 stays closed,
-\texttt{docker compose up -d openplc-init} re-runs the bootstrap.
+\texttt{fake\_plc.py} is written for pymodbus 3.11
+(\texttt{ModbusDeviceContext}, \texttt{devices=}; the 3.6 names
+\texttt{ModbusSlaveContext} and \texttt{slaves=} are gone). It binds
+\texttt{0.0.0.0:502} \emph{inside the attacker terminal}; the real PLC
+keeps running in its own network namespace. pymodbus adds 1 to every
+request address before it looks up a data block, hence the blocks at
+address~1: a block at 1124 answers a read of 1124 with exception~2
+(illegal data address). The read prints the fake line twice: GST and
+HPT 80, operational 1, compressor and valve 1, heartbeat 0 both times.
+Observant students note the tells: constant pressures and a heartbeat
+that never blinks. An operator who knows the plant would notice; a
+historian would not.
 \end{solutionbox}
 
 \needspace{8\baselineskip}
 \begin{solutionbox}{7.1 -- Cleanup}
-\texttt{ls captures/} runs in \texttt{bachelor/labs/\_stack}. The
-three pcaps (\texttt{lab04-mb}, \texttt{lab04-ua}, \texttt{lab04-mq})
-belong to the container's \texttt{tcpdump} user, which shows up as a
-bare numeric UID on a Linux host: Debian's tcpdump drops root
-privileges before it writes the file.
+\texttt{ls captures/} runs in \texttt{bachelor/labs/\_stack} on the
+host. The pcaps are written by root in the container; on a Linux host they
+show as owned by root, readable by everyone. \texttt{./lab
+down} stops the lab and keeps the captures. If a student left
+\texttt{stop 1}, \texttt{./lab reset} also restores the start state.
 \end{solutionbox}
 
 \needspace{12\baselineskip}
 \begin{solutionbox}{Common student mistakes}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item Forgetting \texttt{-d tcp.port==4840,opcua}; the frames then
-        show as plain TCP.
-  \item Reading byte count 20 as ``20 registers''.
+  \item Copying an older pymodbus example with \texttt{slave=1}: in
+        3.11 the keyword is \texttt{device\_id}, and \texttt{slave=}
+        raises a \texttt{TypeError}.
+  \item Reading byte count 22 as ``22 registers''.
   \item Confusing FC5 (write single coil) with FC6 (write single
         register).
-  \item Expecting \texttt{Motor} to drop back after the write; the
-        seal-in keeps it.
-  \item Believing OPC~UA is encrypted by default because it has a
-        secure-channel handshake.
-  \item Subscribing \emph{after} publishing; QoS~0 messages without the
-        retain flag are not stored.
-  \item Running the fake PLC and reading \texttt{172.28.0.10} (see 6.3).
+  \item Reporting the HPT write of 2.5 as ``it worked'' from the first
+        read-back alone.
+  \item Leaving the plant stopped after 2.4.
+  \item Believing OPC~UA is encrypted because it has a secure-channel
+        handshake, or because it asks for a login.
+  \item Expecting the forged MQTT value to change the PLC.
+  \item Running the fake PLC and reading \texttt{172.18.0.3} instead of
+        \texttt{127.0.0.1} (see 6.3).
   \item Dropping the \texttt{sleep 1} before \texttt{kill -INT}: tcpdump
         then exits before writing its buffer and the pcap holds only
-        the 24-byte file header (\texttt{0 packets captured}).
+        the 24-byte file header.
 \end{itemize}
 \end{solutionbox}
 
@@ -265,23 +276,26 @@ Total 20 pts; pass mark 10. Mapped to the deliverable list.
   \item \textbf{Three pcaps (3 pts):} one each, non-empty, matching
         the protocol.
   \item \textbf{MBAP table (4 pts):} all seven request fields with
-        meaning (2); IT analogues (1); response length 23 or byte
-        count 20 explained (1).
-  \item \textbf{Monitoring screenshot (2 pts):} \texttt{Motor}
-        (\texttt{\%QX0.0}) \texttt{TRUE} after the write.
+        meaning (2); IT analogues (1); response length 25 or byte
+        count 22 explained (1).
+  \item \textbf{Stopped plant and HPT write (2 pts):} screenshot with
+        \texttt{stop} = 1 or the HMI's STOP state (1); forced input
+        versus persistent setpoint explained (1).
   \item \textbf{OPC~UA excerpt (3 pts):} \texttt{SecurityPolicy\#None}
-        shown (2); anonymous token shown (1).
-  \item \textbf{Wildcard transcript (2 pts):} all three topics, plus
-        the forged value from 4.5.
+        shown (1); anonymous token (1); \texttt{BadUserAccessDenied}
+        and what it means (1).
+  \item \textbf{Wildcard transcript (2 pts):} the gateway's topics,
+        plus the forged value between real ones.
   \item \textbf{Comparison table (2 pts):} complete, with one piece
         of own evidence per column.
   \item \textbf{Paragraph (4 pts):} sensible ranking (1); concrete
         controls per protocol (2); reasoning tied to observations (1).
   \item \textbf{Stretch (bonus, up to 2 pts):} working fake PLC (1);
-        explains why the client cannot tell fake from real (1).
+        explains why the client cannot tell fake from real, or names
+        the tells (1).
 \end{itemize}
 Auto-fail: any of the write, injection or spoofing steps aimed outside
-\texttt{172.28.0.0/16}.
+the lab network \texttt{172.18.0.0/24}.
 \end{rubricbox}
 
 \end{document}

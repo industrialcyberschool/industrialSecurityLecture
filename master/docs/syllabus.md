@@ -25,4 +25,4 @@ make -C master        # build everything for the Master course
 make verify           # zero-overflow gate from the repo root
 ```
 
-All sections reuse the shared `template/` and most reuse the Bachelor `bachelor/labs/_stack/` Docker stack.
+All sections reuse the shared `template/` and most labs run on the course lab in `bachelor/labs/_stack/` (the CybICS training plant plus course services, `./lab up master`).

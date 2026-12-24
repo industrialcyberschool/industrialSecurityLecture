@@ -17,7 +17,7 @@
 \labheader
 
 \begin{goalbox}
-Run a 60--90 minute tabletop exercise on a Triconex-style water-utility scenario, then perform first-response forensics on the lab stack's real Zeek logs and PCAPs. By the end you will have produced three concrete artefacts: a one-page evidence packet, a NIS2 24-hour early-warning draft, and an after-action timeline that names the decisions you missed.
+Run a 60--90 minute tabletop exercise on a Triconex-style water-utility scenario, then perform first-response forensics on real Zeek logs and a capture of an attack on the CybICS gas plant. By the end you will have produced three concrete artefacts: a one-page evidence packet, a NIS2 24-hour early-warning draft, and an after-action timeline that names the decisions you missed.
 \end{goalbox}
 
 \begin{warnbox}
@@ -40,38 +40,38 @@ Six students, one role each. If you are fewer, double up the SOC analyst and sec
 \needspace{12\baselineskip}
 \section*{Part A -- Pre-flight (10 min)}
 
-\begin{stepbox}{A1 -- Bring up the stack and confirm artefacts}
-From the repo's \texttt{bachelor/labs/\_stack} directory:
+\begin{stepbox}{A1 -- Bring up the lab and confirm artefacts}
+On your computer, in the repository:
 \par\noindent\begin{minipage}{\linewidth}\vspace*{\medskipamount}
 \begin{lstlisting}[language=bash]
 cd bachelor/labs/_stack
-docker compose up -d
-sleep 10
-docker compose ps
+./lab up
+./lab check
 \end{lstlisting}
 \end{minipage}\par
-You need three artefact families on disk before the tabletop starts:
+You need three artefact families before the tabletop starts:
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item Lab 04/05 PCAPs in \texttt{./captures/} (the unauthenticated Modbus injection).
-  \item Lab 08 Zeek logs in \texttt{./zeek-logs/} (\texttt{conn.log}, \texttt{modbus.log}, \texttt{notice.log}).
-  \item The ladder-logic program from earlier labs, on the OpenPLC web UI at \url{http://127.0.0.1:8080}.
+  \item The Zeek sensor's logs, read only in the attacker terminal (\url{http://127.0.0.1:7681}) under \texttt{/labs/zeek-logs/} (\texttt{conn.log}, \texttt{modbus.log}, \texttt{notice.log}).
+  \item A capture of the attack in \texttt{captures/} (A2 makes one).
+  \item The PLC program, \texttt{\_stack/scripts/ladder/cybICS.st} (the same file OpenPLC runs; web UI at \url{http://127.0.0.1:8080}), and the register map in \texttt{\_stack/PLANT.md}.
 \end{itemize}
 \end{stepbox}
 
-\begin{stepbox}{A2 -- Generate fresh evidence if you skipped Lab 08}
-If \texttt{./zeek-logs/notice.log} is empty or missing, replay the attack so you have real artefacts to investigate. \textbf{First reset Zeek:} if \texttt{zeek/local.zeek} still holds your Lab 08 additions, the Step 9 hook suppresses this write; restore the original file and run \texttt{docker compose restart zeek}. The capture gives you a PCAP of the attack for Part C:
+\begin{warnbox}
+A2 stops the CybICS plant with an unauthenticated Modbus write. Do it only on the course lab, with the HMI (\url{http://127.0.0.1:1881}) open, and make sure the plant runs again before you start the tabletop. Never point the scripts at a system you are not allowed to change.
+\end{warnbox}
+
+\begin{stepbox}{A2 -- Stage the incident and capture it}
+One team member plays the attacker, another the operator. First start a capture at the capture point in the PLC's network stack (like a SPAN port; the attacker terminal itself sees only its own traffic). On your computer, \texttt{./lab shell span}, then:
 \begin{lstlisting}[language=bash]
-docker compose exec -d student tcpdump -i eth0 \
-  -w /labs/captures/lab10-incident.pcap port 502
-docker compose exec -d student python3 /labs/scripts/modbus_poll_loop.py
-sleep 30
-docker compose exec student python3 /labs/scripts/modbus_inject.py
-sleep 5
-docker compose exec student pkill -f modbus_poll_loop
-docker compose exec student pkill -INT tcpdump
-ls -lh zeek-logs/ captures/
+tcpdump -i eth0 -w /labs/captures/b10-incident.pcap \
+    port 502 and not host 172.18.0.2
 \end{lstlisting}
-You should now see \texttt{notice.log} with at least one \texttt{ModbusWatch::Unsolicited\_Write} entry.
+\texttt{not host 172.18.0.2} leaves out the process simulation's I/O traffic (about 50 writes a second). In the attacker terminal, the attacker stops the plant:
+\begin{lstlisting}[language=bash]
+python3 /labs/scripts/modbus_inject.py stop
+\end{lstlisting}
+The operator sees the plant stop on the HMI, logs in (\texttt{operator} / \texttt{operator}, the operator login CybICS documents) and starts it again with the STOP button. Wait ten seconds, then stop the capture with \texttt{Ctrl+C} in the span shell. In the attacker terminal, \texttt{python3 /labs/scripts/modbus\_read.py} must show \texttt{stop 0}; if nobody could use the HMI, run \texttt{modbus\_inject.py run} instead.
 \end{stepbox}
 
 \begin{stepbox}{A3 -- Set the clock}
@@ -172,63 +172,54 @@ Record how the team's existing decisions held up under the curveball.
 
 \section*{Part C -- Hands-on forensics (25--35 min)}
 
-Now the paper exercise is over. The SOC analyst and on-call engineer move to a laptop with the lab stack running. The rest of the team observes and challenges every command.
+Now the paper exercise is over. The SOC analyst and on-call engineer move to a laptop with the lab running. The rest of the team observes and challenges every command.
 
 \needspace{9\baselineskip}
 \begin{stepbox}{C1 -- Identify the suspicious source}
-Open the Zeek connection log on the host and rank the talkers by number of connections:
+In the attacker terminal, look at the Zeek connection log and rank the talkers by number of connections:
 \par\noindent\begin{minipage}{\linewidth}\vspace*{\medskipamount}
 \begin{lstlisting}[language=bash]
-cd bachelor/labs/_stack
-ls -lh zeek-logs/
-zcat -f zeek-logs/conn.log | head -3
+cd /labs/zeek-logs
+ls -lh
+head -n 1 conn.log | jq .
 \end{lstlisting}
 \end{minipage}\par
 \par\noindent\begin{minipage}{\linewidth}
-Because \texttt{LogAscii::use\_json = T} in our \texttt{local.zeek}, every line is a JSON object. Count connections per (source, destination, port, protocol); the timestamp is left out, otherwise every line is unique:
+Because \texttt{LogAscii::use\_json = T} in the sensor's \texttt{local.zeek}, every line is a JSON object. Count connections per (source, destination, port, protocol); the timestamp is left out, otherwise every line is unique:
 \begin{lstlisting}[language=bash]
-python3 -c 'import sys,json
-for l in sys.stdin:
-  g=json.loads(l).get
-  print(g("id.orig_h"), g("id.resp_h"), g("id.resp_p"), g("proto"))' \
-  < zeek-logs/conn.log | sort | uniq -c | sort -rn | head
+jq -r '[."id.orig_h", ."id.resp_h", ."id.resp_p", .proto] | @tsv' \
+    conn.log | sort | uniq -c | sort -rn | head
 \end{lstlisting}
 \end{minipage}\par
-Write down the suspicious source IP. In the lab, the attacker is the \texttt{student} container at \texttt{172.28.0.20}; in a real plant it would be the unfamiliar engineering-VLAN host the scenario brief mentioned.
+Write down the suspicious source IP, and explain why the HMI, the OPC UA server and the gateway (172.18.0.4, .5, .31) barely appear although they poll the PLC every second. (Hint: when does Zeek write a flow record?) In the lab, the attacker is the student workstation \texttt{172.18.0.100}; in a real plant it would be the unfamiliar engineering-VLAN host the scenario brief mentioned.
 \end{stepbox}
 
-\begin{stepbox}{C2 -- Pin the function codes and target coil}
-Now look at \texttt{modbus.log} for the function codes used:
+\begin{stepbox}{C2 -- Pin the function codes and the writers}
+Now list every write in \texttt{modbus.log} and every alert in \texttt{notice.log}:
 \begin{lstlisting}[language=bash]
-cat zeek-logs/modbus.log \
-  | python3 -c 'import sys,json
-for l in sys.stdin:
-  r=json.loads(l)
-  print(r["ts"], r.get("id.orig_h"), r.get("func"),
-        r.get("pdu_type"), r.get("exception",""))' \
-  | sort | tail -20
+jq -r 'select(.func | test("WRITE"))
+       | [(.ts | todate), ."id.orig_h", .func, .pdu_type, .uid] | @tsv' \
+    modbus.log | tail -n 8
+jq -r '[(.ts | todate), .src, .note, .uid] | @tsv' notice.log | tail -n 4
 \end{lstlisting}
-{\raggedright You are looking for any of function codes \texttt{WRITE\_SINGLE\_COIL} (5), \texttt{WRITE\_SINGLE\_REGISTER} (6), \texttt{WRITE\_MULTIPLE\_COILS} (15), \texttt{WRITE\_MULTIPLE\_REGISTERS} (16). The \texttt{modbus\_inject.py} script in this stack uses FC\,5 -- confirm you see its two lines (\texttt{REQ} and the PLC's echo \texttt{RESP}). \texttt{modbus.log} does not record the address: take ``coil 0'' from the script source or from the A2 PCAP (Step C3).\par}
-
-Cross-check by reading the matching ladder logic in \texttt{\_stack/scripts/ladder/conveyor.st} -- coil 0 is \texttt{\%QX0.0}, the conveyor motor. In a water utility the equivalent would be the chlorine dosing pump.
+{\raggedright You are looking for any of function codes \texttt{WRITE\_SINGLE\_COIL} (5), \texttt{WRITE\_SINGLE\_REGISTER} (6), \texttt{WRITE\_MULTIPLE\_COILS} (15), \texttt{WRITE\_MULTIPLE\_REGISTERS} (16). Expect two writers: the attacker's FC\,6 and, seconds later, the HMI's (\texttt{172.18.0.4}) when the operator restarted the plant. Which one is the incident, and which is the response? \texttt{modbus.log} does not record the register: take it from the capture (Step C3).\par}
 \end{stepbox}
 
-\begin{stepbox}{C3 -- Extract the timestamp and hash the evidence}
-Convert the Zeek epoch timestamp to a human string, then hash the log files so you can swear to chain of custody:
+\begin{stepbox}{C3 -- Confirm the register, hash the evidence}
+Read the written register and value from the capture (tshark runs in the attacker terminal):
 \begin{lstlisting}[language=bash]
-grep -h "ModbusWatch" zeek-logs/notice.log | head -1
-python3 -c 'import json,sys,datetime
-r=json.loads(sys.stdin.read().splitlines()[0])
-print(datetime.datetime.utcfromtimestamp(float(r["ts"])).isoformat()+"Z")' \
-  < <(grep -h "ModbusWatch" zeek-logs/notice.log | head -1)
-sha256sum zeek-logs/conn.log zeek-logs/modbus.log zeek-logs/notice.log
+tshark -r /labs/captures/b10-incident.pcap -Y 'modbus.func_code == 6' \
+    -T fields -e frame.time -e ip.src -e ip.dst \
+    -e modbus.reference_num -e modbus.regval_uint16
 \end{lstlisting}
-Hash the A2 PCAP too, then confirm the write and its coil address (tshark runs in the student container):
+Look the register up in \texttt{PLANT.md} and in \texttt{cybICS.st}: what does the PLC do when it is not 0? Then hash \emph{copies} of the evidence, not the live files (Zeek keeps appending to them). The copies land in \texttt{\_stack/captures} on your computer:
 \begin{lstlisting}[language=bash]
-sha256sum captures/lab10-incident.pcap
-docker compose exec student tshark -r /labs/captures/lab10-incident.pcap \
-  -Y 'modbus.func_code==5' -V | grep -iE 'function code|reference'
+mkdir -p /labs/captures/b10-evidence
+cp conn.log modbus.log notice.log /labs/captures/b10-incident.pcap \
+    /labs/captures/b10-evidence/
+sha256sum /labs/captures/b10-evidence/*
 \end{lstlisting}
+\textbf{Go further:} CybICS challenges \emph{Incident PCAP} and \emph{IDS Forensics} on the landing page (\texttt{/ctf}).
 \end{stepbox}
 
 \begin{stepbox}{C4 -- Produce the one-page evidence packet}
@@ -238,7 +229,7 @@ Open a new file \texttt{evidence-packet.md} and fill these eight fields. This is
   \item \textbf{Source IP} of the suspicious traffic and how you identified it.
   \item \textbf{Destination} (target PLC IP and TCP port 502).
   \item \textbf{Modbus function codes observed} and the register / coil addresses written.
-  \item \textbf{Process meaning} of those addresses (cite the ladder logic file and line).
+  \item \textbf{Process meaning} of those addresses (cite \texttt{cybICS.st} with line numbers, and \texttt{PLANT.md}).
   \item \textbf{Evidence files} captured, with SHA-256 hashes and on-disk paths.
   \item \textbf{First-response actions taken}, with timestamps and operator initials.
   \item \textbf{What is \emph{not} yet known} -- explicit list of open questions for the next responder.
@@ -288,11 +279,11 @@ For every \emph{missed} decision, write one concrete improvement that prevents t
 
 \vspace{1mm}
 {\setlength{\tabcolsep}{3pt}\footnotesize
-\begin{tabular}{P{3.0cm}P{4.0cm}P{2cm}P{2cm}P{1.6cm}}
+\begin{tabular}{P{3.0cm}P{4.0cm}P{2cm}P{1.8cm}P{2.2cm}}
 \toprule
 \textbf{Missed decision} & \textbf{Improvement} & \textbf{Owner} & \textbf{Due date} & \textbf{Tracking ID} \\
 \midrule
-e.g. no BSI Meldeportal contingency on weekends & Add second portal-credentialled person to the on-call rota & OT sec mgr & T+30 days & IR-2026-014 \\
+e.g. no BSI Meldeportal contingency on weekends & Add second portal-credentialled person to the on-call rota & OT sec mgr & T+30 days & \mbox{IR-2026-014} \\
 \bottomrule
 \end{tabular}}
 
@@ -332,7 +323,7 @@ Grading rewards honesty about missed decisions. A team that reports six misses a
 \end{deliverbox}
 
 \begin{warnbox}
-\textbf{Do not run any forensic command against a real plant on the strength of this lab.} The Zeek queries and \texttt{tshark} filters here assume a known-malicious offline log; on a production network they would generate load, possibly trigger IDS-on-IDS, and almost certainly need written authorisation under your local cyber-physical incident response policy. When in doubt, the answer is always: ask the plant manager and the OT security manager first, in writing.
+\textbf{Do not run any forensic command against a real plant on the strength of this lab.} The Zeek queries and \texttt{tshark} filters here assume a known incident in a lab you own; on a production network they would generate load, possibly trigger IDS-on-IDS, and almost certainly need written authorisation under your local cyber-physical incident response policy. When in doubt, the answer is always: ask the plant manager and the OT security manager first, in writing.
 \end{warnbox}
 
 \end{document}

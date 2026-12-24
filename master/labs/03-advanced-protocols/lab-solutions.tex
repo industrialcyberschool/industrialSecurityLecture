@@ -13,18 +13,21 @@
 
 \begin{goalbox}
 Lecturer / TA reference for Lab~03. Model answers, the field offsets and
-values students should report, and a grading rubric. Exact byte offsets
-vary by the public PCAP used; the values below are the canonical ones for
-S7-1500 v3 firmware, IEC~61850 edition-2 GOOSE, and standard MMS reports.
-Accept any answer that matches the student's own cited capture.
+values students should report, and a grading rubric. The classic S7comm
+values come from the course lab (CybICS v1.2.8, OpenPLC with Snap7);
+exact byte offsets of the other protocols vary by the public PCAP used;
+the values below are the canonical ones for S7-1500 v3 firmware,
+IEC~61850 edition-2 GOOSE, and standard MMS reports. Accept any answer
+that matches the student's own cited capture.
 \end{goalbox}
 
 \begin{solutionbox}{Step 1 -- Tooling and data}
 Expected: stock \texttt{tshark -G protocols} lists \texttt{s7comm},
 \texttt{goose}, \texttt{r-goose} and \texttt{mms}; \texttt{s7comm-plus}
 appears only once the third-party S7comm-plus plugin is installed, and
-stock 4.0 builds have no DLMS dissector. Scapy imports (2.5.0 in
-\texttt{is-master-extras}) but has no GOOSE layer --
+stock 4.0 builds have no DLMS dissector. Scapy imports (2.7.0rc1 in the
+attacker terminal, 2.5.0 in \texttt{master-extras}) but has no GOOSE
+layer --
 \texttt{load\_contrib("scada.goose")} fails by design, so students edit
 GOOSE as raw bytes. Every PCAP must come with a source
 URL and a SHA-256 in \texttt{SHA256SUMS.txt}. \textbf{Common mistake:}
@@ -32,7 +35,29 @@ no provenance recorded -- deduct hygiene points; the authorised-use
 framing requires citing the capture.
 \end{solutionbox}
 
-\begin{solutionbox}{Step 2 -- S7commPlus integrity field}
+\begin{solutionbox}{Steps 2.1--2.2 -- Classic S7comm on the lab PLC}
+\textbf{Model answer.} The Snap7 read connects without any credential
+(rack~0, slot~1, PDU length 480) and returns DB1002 bytes 200--211 =
+\texttt{\%MW100}--\texttt{\%MW105}: GST, a spare word, HPT, a spare word,
+\texttt{stop}, a spare word -- the same values \texttt{modbus\_read.py}
+shows as HR 1124--1129. The capture holds TPKT/COTP connect, one
+\emph{Setup communication} job and ack, then one \emph{Read Var} job per
+item (DB read, then the output area PA) and its \emph{Ack\_Data}.
+Protocol id is \texttt{0x32} (classic) at offset~0 after TPKT~(4) +
+COTP~DT~(3); the Read Var job's S7 payload is 24 bytes (10-byte header,
+14-byte parameter: function \texttt{0x04}, one item of 12 bytes:
+\texttt{0x12 0x0a 0x10}, transport size BYTE, length 12, DB 1002, area
+\texttt{0x84}, address 200\,\texttimes\,8). Key observation: \emph{nothing}
+follows the data -- no integrity part, no counter, no session id; the
+PDU reference is the only per-request number, and the Step-4.3 replay
+reuses the captured ones on a new connection without complaint.
+
+\textbf{Common mistakes:} reading DB1002 offset 100 for \texttt{\%MW100}
+(the offset is 2\emph{n}); calling the Setup communication a login;
+confusing the classic id \texttt{0x32} with S7commPlus \texttt{0x72}.
+\end{solutionbox}
+
+\begin{solutionbox}{Steps 2.3--2.5 -- S7commPlus integrity field}
 \textbf{Model answer.} The S7commPlus payload starts with magic
 \texttt{0x72} at offset~0 (immediately after 4-byte TPKT + 3-byte
 COTP~DT). Byte~1 is the protocol version: \texttt{0x01}/\texttt{0x02} are
@@ -48,7 +73,8 @@ payload, after the data and the closing object byte (\texttt{0x00}).
   \item Anti-replay: a per-session monotonic counter
         (the integrity-id / seqnum) increments by \textbf{1} on each data
         PDU. Same payload, changing digest + counter across two identical
-        requests is the expected observation in Step~2.3.
+        requests is the expected observation in Step~2.5 -- set against
+        the classic S7comm Read Var of Step~2.2, which has neither.
 \end{itemize}
 \textbf{Why integrity, not confidentiality:} the command and object bytes
 are plainly readable in tshark; only the trailer changes per frame. That
@@ -95,18 +121,22 @@ capture. After \texttt{sendp} on the isolated \texttt{lab0}, the
 libiec61850 subscriber logs the new state instantly -- that immediate
 acceptance is the deliverable evidence.
 
-\textbf{Modbus path (safe default).} The hand-built 12 bytes for Write
-Single Coil~0 $\to$ ON are
-\texttt{00 01 00 00 00 06 01 05 00 00 ff 00} (MBAP TID/Proto/Len/Unit
-then function \texttt{0x05}, address \texttt{0x0000}, value \texttt{0xFF00}).
-A bare Scapy \texttt{send()} is dropped because it skips the TCP
-handshake; the accepted stateful write goes through \texttt{pymodbus}, and
-the read-back shows \texttt{Coil 0: True}. Both prove the frame carries no
-sender identity.
+\textbf{S7comm path (safe default, course lab).} The script pulls five
+client messages out of the Step-2.1 pcap (COTP CR \texttt{0300001611e0...},
+Setup communication, Read Var DB, Read Var PA, COTP DR) and sends them in
+order over a new TCP connection. Every message is answered: CC (22~B),
+setup ack with PDU 480 (27~B), the DB read with \emph{current} values
+(37~B; the last 12 bytes are the data), the PA byte, and the DR answer.
+The student must state that the replay succeeds across sessions because
+nothing binds a request to its connection -- and that the same holds
+for a Write Var, which is why the lab keeps to reads. A bare Scapy
+\texttt{send()} of the TCP segment is dropped (no handshake), which is
+why the socket carries the replay.
 
 \textbf{Common mistakes:} (a) replaying onto an interface with an uplink
 (safety/legal violation -- auto-fail, see rubric); (b) expecting a raw
-Scapy TCP segment to be accepted by the PLC without a handshake;
+Scapy TCP segment to be accepted by the PLC without a handshake, or
+replaying the Read Var without the COTP CR first;
 (c) wrong destination multicast MAC so the subscriber filters it out.
 \end{solutionbox}
 
@@ -159,6 +189,8 @@ high-security/GMAC class), not levels~0--2.
 Expected half-page summary maps each protocol to the field that gates
 replay and whether the default profile protects it:
 \begin{itemize}\setlength{\itemsep}{1pt}
+  \item \textbf{S7comm (classic)} -- none; a captured job works on any new
+        connection (shown live in Step~4.3).
   \item \textbf{S7commPlus} -- per-session integrity digest + monotonic
         counter; \emph{protected} on v3 firmware, re-derivable on v1/v2.
   \item \textbf{GOOSE} -- \texttt{stNum}/\texttt{sqNum} only; \emph{not}
@@ -175,13 +207,14 @@ Total 20 pts; pass mark 10.
   \item \textbf{Provenance \& tooling (2):} PCAP source + SHA-256 recorded
         (1); dissectors (incl.\ the S7comm-plus plugin) and Scapy
         confirmed working (1).
-  \item \textbf{S7commPlus (4):} integrity block located with offset+length
-        (2); protocol-version byte read (1); integrity-vs-encryption
-        argument stated (1).
+  \item \textbf{S7comm live + S7commPlus (4):} classic Read Var dissected
+        and the missing integrity part named (1); integrity block located
+        with offset+length (1); protocol-version byte read (1);
+        integrity-vs-encryption argument stated (1).
   \item \textbf{GOOSE analysis (4):} stNum/sqNum table (2); max stNum and
         the three spoof edits (2).
   \item \textbf{Craft + replay (4):} crafted frame shown (2); replay
-        evidence -- subscriber log or PLC read-back (2).
+        evidence -- subscriber log or the S7 replay output (2).
   \item \textbf{MMS (3):} report fields RptID/ConfRev/AccessResult
         annotated (2); 62351-4 fix named (1).
   \item \textbf{Stretch (2):} working dissector stub with limitation, and/or

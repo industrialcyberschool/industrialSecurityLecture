@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# The course lab of Industrial Security (Industrial Cyber School). Linux, macOS, Windows (WSL 2) with Docker 28+.
+#   ./lab up [master|full]   start the lab (master: + the Master analysis box; full: + Kali desktop and
+#                            engineering workstation; both: ./lab up master full)
+#   ./lab status             containers, memory and the web addresses
+#   ./lab check              is the lab healthy and contained?
+#   ./lab shell [service]    a shell in the attacker terminal (or in another lab container, e.g. master-extras)
+#   ./lab reset              back to the start state (removes the Zeek logs and what the plant saved; keeps captures)
+#   ./lab down               stop the lab
+#   ./lab docs               build the lab sheets (PDF) for the course page in a TeX Live container
+# The plant is CybICS (https://github.com/CybICS-lab/CybICS, MIT), pinned by image digest. Web pages are published
+# on 127.0.0.1 only; the lab network has no route to the internet or your network (README.md).
+set -eu
+HERE="$(cd "$(dirname "$0")" && pwd)"
+PROJ="${ICS_PROJECT:-ics-course}"
+FILES=(-f "$HERE/compose.yml")
+PRE="${ICS_PREFIX:-172.18.0}"          # tests move the lab to other addresses (test_run.sh)
+C() { docker compose -p "$PROJ" --project-directory "$HERE" "${FILES[@]}" "$@"; }
+say() { printf '%s\n' "$*"; }
+die() { printf 'lab: %s\n' "$*" >&2; exit 2; }
+
+preflight() {
+  command -v docker >/dev/null 2>&1 || die "Docker is not installed. Install Docker Desktop or Docker Engine first (README.md)."
+  docker info >/dev/null 2>&1 || die "Docker is not running. Start Docker Desktop (or the Docker service) and try again."
+  docker compose version >/dev/null 2>&1 || die "Docker Compose v2 is missing (the 'docker compose' command)."
+  # before Engine 28, other hosts on the local network could reach ports published on 127.0.0.1
+  local v; v=$(docker version -f '{{.Server.Version}}' 2>/dev/null || echo 0)
+  [ "${v%%.*}" -ge 28 ] 2>/dev/null || die "Docker Engine $v is too old: the lab needs version 28 or newer."
+  # CybICS on its own (./cybics.sh) and the Industrial Cyber School lab (github.com/industrialcyberschool/labs)
+  # use the same addresses
+  local other
+  other=$(docker network ls --format '{{.Name}}' | while read -r n; do
+    [ "$n" = "${PROJ}_virt-cybics" ] && continue
+    case " $(docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}' "$n" 2>/dev/null)" in *" $PRE.0/24 "*) echo "$n" ;; esac
+  done) || true
+  [ -z "$other" ] || die "another network already uses the lab addresses ${PRE}.0/24 ($other). Stop that lab first (CybICS: ./cybics.sh stop; the Industrial Cyber School lab: ./lab down in its folder)."
+}
+
+urls() {
+  say "The lab is up. Open these on this computer (they are not reachable from your network):"
+  say "  Course page, lab sheets         http://127.0.0.1:${LAB_PORT_COURSE:-8000}"
+  say "  Attacker terminal               http://127.0.0.1:${LAB_PORT_TERMINAL:-7681}   (or ./lab shell)"
+  say "  HMI (FUXA)                      http://127.0.0.1:${LAB_PORT_HMI:-1881}"
+  say "  Plant view                      http://127.0.0.1:${LAB_PORT_PLANT:-8090}"
+  say "  OpenPLC                         http://127.0.0.1:${LAB_PORT_OPENPLC:-8080}"
+  say "  CybICS landing page, CTF        http://127.0.0.1:${LAB_PORT_LANDING:-8082}"
+  say "  CybICS IDS                      http://127.0.0.1:${LAB_PORT_IDS:-8443}"
+  if running full; then
+    say "  Kali desktop                    http://127.0.0.1:${LAB_PORT_KALI:-6081}/vnc.html"
+    say "  Engineering workstation         http://127.0.0.1:${LAB_PORT_EWS:-6080}/vnc.html"
+  fi
+}
+
+# the proxy config carries the host ports (its Host and Origin checks need them), so it is written at every start
+write_proxy() {
+  mkdir -p "$HERE/.run" "$HERE/captures" "$HERE/landing/labs" "$HERE/landing/master-labs"
+  sed -e "s/@PORT_LANDING@/${LAB_PORT_LANDING:-8082}/g" -e "s/@PORT_PLANT@/${LAB_PORT_PLANT:-8090}/g" \
+      -e "s/@PORT_HMI@/${LAB_PORT_HMI:-1881}/g" -e "s/@PORT_OPENPLC@/${LAB_PORT_OPENPLC:-8080}/g" \
+      -e "s/@PORT_IDS@/${LAB_PORT_IDS:-8443}/g" -e "s/@PORT_TERMINAL@/${LAB_PORT_TERMINAL:-7681}/g" \
+      -e "s/@PORT_KALI@/${LAB_PORT_KALI:-6081}/g" -e "s/@PORT_EWS@/${LAB_PORT_EWS:-6080}/g" \
+      -e "s/@PORT_COURSE@/${LAB_PORT_COURSE:-8000}/g" \
+      "$HERE/proxy.conf.in" > "$HERE/.run/proxy.conf"
+}
+contained() {   # containment.sh exits 2 when the lab is not running (it has said so), 1 when a check failed
+  local rc=0; ICS_PROJECT="$PROJ" ICS_PREFIX="$PRE" bash "$HERE/checks/containment.sh" || rc=$?
+  [ "$rc" -eq 0 ] && return 0
+  [ "$rc" -eq 2 ] && exit 1
+  say "The lab is running but did NOT pass the containment check. Run ./lab down, and do not use it until the check passes."; exit 1
+}
+running() { [ -n "$(docker ps -q --filter label=com.docker.compose.project="$PROJ" --filter label=com.docker.compose.service="$([ "$1" = full ] && echo engineeringws || echo master-extras)")" ]; }
+profiles() {   # profiles named on the command line, or (reset) the ones that are running
+  local p=()
+  for a in "$@"; do case "$a" in master|full) p+=(--profile "$a") ;; *) die "unknown option: $a (use master and/or full)" ;; esac; done
+  printf '%s\n' "${p[@]+"${p[@]}"}"
+}
+
+cmd="${1:-}"; [ $# -gt 0 ] && shift
+case "$cmd" in
+  up)
+    preflight
+    mapfile -t prof < <(profiles "$@")
+    say "Starting the lab. The first start downloads about 4 GB and builds two images; that can take several minutes."
+    write_proxy
+    C ${prof[@]+"${prof[@]}"} up -d --build --wait --wait-timeout 600
+    contained
+    urls ;;
+  status)
+    docker info >/dev/null 2>&1 || die "Docker is not running."
+    C --profile master --profile full ps --format 'table {{.Service}}\t{{.State}}\t{{.Status}}'
+    ids=$(docker ps -q --filter label=com.docker.compose.project="$PROJ")
+    if [ -n "$ids" ]; then docker stats --no-stream --format '{{.Name}}\t{{.MemUsage}}' $ids; urls; else say "The lab is not running. Start it with ./lab up"; fi ;;
+  check)
+    docker info >/dev/null 2>&1 || die "Docker is not running."
+    contained ;;
+  shell)
+    svc="${1:-attack-shell}"
+    case "$svc" in *[!a-z0-9-]*) die "unknown service: $svc" ;; esac
+    C exec "$svc" bash -l ;;
+  reset)
+    prof=(); running master && prof+=(--profile master); running full && prof+=(--profile full)
+    preflight; write_proxy
+    C --profile master --profile full down -v
+    C ${prof[@]+"${prof[@]}"} up -d --wait --wait-timeout 600
+    contained; urls ;;
+  down) C --profile master --profile full down ;;
+  docs)
+    say "Building the PDFs in a TeX Live container (the first run downloads about 5 GB)."
+    C --profile docs run --rm build-docs
+    say "Done. Reload http://127.0.0.1:${LAB_PORT_COURSE:-8000}" ;;
+  *) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

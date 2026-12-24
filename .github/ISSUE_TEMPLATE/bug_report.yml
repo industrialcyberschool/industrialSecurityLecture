@@ -61,7 +61,7 @@ body:
     attributes:
       label: Relevant logs
       description: |
-        Paste the failing LaTeX log (the few `^Overfull` or `^!` lines are usually enough), `docker compose ps`, or the failing command's stderr.
+        Paste the failing LaTeX log (the few `^Overfull` or `^!` lines are usually enough), `bachelor/labs/_stack/lab status` / `lab check`, or the failing command's stderr.
       render: shell
 
   - type: checkboxes

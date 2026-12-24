@@ -196,13 +196,14 @@ Stop, so Stop cannot even interrupt it.
 (3) Corrected rung -- the seal contact must be the output \texttt{Run}
 itself, in parallel with \texttt{Start} only, rejoining \emph{before}
 \texttt{Stop}:
-\begin{verbatim}
+{\small\begin{verbatim}
     |   Start    Stop(NC)               Run  |
     |--] [---+--]/[--------------------(   )-|
     |        |                                |
     |   Run  |                                |
     |--] [---+                                |
 \end{verbatim}
+}
 Now once \texttt{Run} energises for one scan, its own NO contact holds
 the rung true through the seal branch until Stop is pressed.
 \end{solutionbox}
@@ -232,7 +233,7 @@ is the HMI; PLCs have no display.
 \begin{solutionbox}
 \textbf{Exercise 2.10 -- Lab Notes (OpenPLC + Modbus TCP).}
 Expected observations:
-\begin{itemize}
+\begin{itemize}\setlength{\itemsep}{1pt}
   \item OpenPLC Runtime listens on Modbus TCP port 502 by default.
   \item The HMI uses function code \texttt{0x01} or \texttt{0x02} to poll
     discrete inputs/coils (Start, Stop, Run), and \texttt{0x05} (write
@@ -243,6 +244,14 @@ Expected observations:
     encryption -- a Wireshark dissector shows full plaintext register
     addresses and values. Anyone on the VLAN can replay or forge a
     write to coil~0 (Start) and start the conveyor.
+  \item Course lab (measured): FUXA keeps one connection to the PLC open
+    and polls once a second with \texttt{0x03} (11 holding registers from
+    1124) and \texttt{0x01} (4 coils from 0). Each click on
+    \texttt{STOP / SHUTDOWN} is one \texttt{0x06} (write single register)
+    to the \texttt{stop} register, value 1, the second click value 0. The
+    STOP button is a \emph{register} (a setpoint that the program reads),
+    not a coil: the PLC's outputs are coils that the program itself
+    assigns every scan.
   \item The corrected ladder behaves identically to Exercise 2.8: brief
     Start press latches the Run output until Stop is asserted.
 \end{itemize}

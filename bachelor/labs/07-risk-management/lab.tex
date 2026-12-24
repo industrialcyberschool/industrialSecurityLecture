@@ -2,7 +2,7 @@
 
 \def\courseTitle{Industrial Security (Bachelor)}
 \def\labNumber{07}
-\def\labTitle{Cyber-PHA on the Conveyor Plant}
+\def\labTitle{Cyber-PHA on the CybICS Gas Plant}
 \def\labSection{07}
 \def\labTime{60\textendash{}90 min}
 
@@ -17,72 +17,90 @@
 \labheader
 
 \begin{goalbox}
-Walk the OpenPLC conveyor through a full Cyber-PHA methodology end-to-end: bow-tie, Cyber-HAZOP, LOPA, risk register, response decision, and a stretch FAIR estimate. The plant is a toy, but the procedure is exactly what you would run on a refinery or water utility -- only the asset list is shorter.
+Walk the CybICS gas plant through a full Cyber-PHA end-to-end: bow-tie, Cyber-HAZOP, LOPA, risk register, response decision, and a stretch FAIR estimate. The plant is a training rig, but the procedure is exactly what you would run on a refinery or water utility -- only the asset list is shorter.
 \end{goalbox}
 
 \section*{Why this lab exists}
 
-In labs~01--06 you ran tools against the conveyor. Here you do no scanning at all: you sit with the ladder source on screen and produce the paperwork an auditor actually asks for. Risk management is a \emph{writing} exercise -- the artefacts you produce here are what regulators (NIS2, NIST 800-82~R3, IEC 62443-3-2) demand.
+In labs~01--06 you ran tools against the gas plant. Here you scan nothing and attack nothing: you sit with the PLC program and the plant description on screen and produce the paperwork an auditor actually asks for. Risk management is a \emph{writing} exercise -- the artefacts you produce here are what regulators (NIS2, NIST 800-82~R3, IEC 62443-3-2) demand.
 
 \medskip\noindent
 \textbf{IT analogy.} A Cyber-PHA is the OT cousin of an IT threat model. Where STRIDE asks ``what can go wrong with this data flow?'', a Cyber-PHA asks ``what can go wrong with this \emph{physical process}, and which of those failures can an attacker cause on purpose?'' The verbs (\emph{No}, \emph{More}, \emph{Less}, \emph{Reverse}, \emph{As Well As}) replace STRIDE's letters; the rhythm is the same.
 
-\section*{Part A -- Pre-flight: read the ladder logic}
+\section*{Part A -- Pre-flight: read the process and the PLC program}
 
-\begin{stepbox}{A1 -- Read \texttt{conveyor.st}}
-Open the ladder source that the OpenPLC container loads at boot:
+\begin{stepbox}{A1 -- Read \texttt{cybICS.st} and the plant description}
+Two files describe everything you analyse today. On your computer, in the repository:
 \begin{lstlisting}[language=bash]
-less bachelor/labs/_stack/scripts/ladder/conveyor.st
+less bachelor/labs/_stack/PLANT.md
+less bachelor/labs/_stack/scripts/ladder/cybICS.st
 \end{lstlisting}
-You should see a single seal-in latch:
+The process: a supply refills the \textbf{gas storage tank (GST)}; a \textbf{compressor} moves gas into the \textbf{high-pressure tank (HPT)}; a \textbf{system valve} feeds the consumer. In automatic mode the PLC program (scanned every 50\,ms) keeps the HPT between about 60 and 90\,bar with this latch (the compressor starts below 60, runs up to 89, and stops at 90 or when the GST falls to 50):
 \begin{lstlisting}
-Motor := (Start OR Motor) AND Stop AND Guard1 AND Guard2;
-Lamp  := Motor;
+IF hpt < 60 AND compressorState = 0 AND gst > 50 THEN
+  compressorState := 1;
+ELSIF hpt < 90 AND compressorState = 1 AND gst > 50 THEN
+  compressorState := 1;
+ELSE
+  compressorState := 0;
+END_IF;
 \end{lstlisting}
-This is the entire ``process'' you will analyse. Treat it as the smallest possible industrial plant.
+The system valve is open while 50\,<\,HPT\,<\,100. A \textbf{mechanical blowout valve}, not controlled by the PLC, opens above 220\,bar and closes again below 201\,bar; it vents more slowly than the compressor fills. The plant has \textbf{no safety instrumented system (SIS)}.
+\end{stepbox}
+
+\begin{stepbox}{A1b -- Watch one control cycle (read only)}
+Start the lab on your computer (\texttt{./lab up} in \texttt{bachelor/labs/\_stack}, then \texttt{./lab check}). In the attacker terminal (\url{http://127.0.0.1:7681}, or \texttt{./lab shell}) read the plant once a second for 40\,s:
+\begin{lstlisting}[language=bash]
+python3 /labs/scripts/modbus_read.py -n 40
+\end{lstlisting}
+Note at which HPT value the compressor switches on and off. This is the only command in the lab, and it only reads.
+
+\smallskip\noindent\textbf{Go further:} CybICS challenge \emph{Physical Process} on the landing page (\texttt{/ctf}): operate the plant by hand from the HMI.
 \end{stepbox}
 
 \begin{stepbox}{A2 -- Inventory the I/O}
-Fill in the table below (write directly on this sheet). Mark whether each item is a \textbf{sensor} (input), an \textbf{actuator} (output), or a \textbf{logic state} (internal). For each, write a one-line consequence of the item being \emph{stuck in the wrong state}.
+Fill in the table below (write directly on this sheet). Mark whether each item is a \textbf{sensor} (measured value), an \textbf{actuator} (output), or a \textbf{setpoint} (operator command). For each, write a one-line consequence of the item being \emph{stuck in the wrong state}.
 
 \medskip
 \renewcommand{\arraystretch}{1.25}
-\begin{tabular}{|P{18mm}|P{20mm}|P{32mm}|P{75mm}|}
+\begin{tabular}{|P{26mm}|P{17mm}|P{31mm}|P{71mm}|}
 \hline
-\textbf{Tag} & \textbf{Address} & \textbf{Role} & \textbf{Consequence if stuck wrong} \\
+\textbf{Tag} & \textbf{Modbus} & \textbf{Role} & \textbf{Consequence if stuck wrong} \\
 \hline
-Start  & \%IX0.0 & momentary push-button & \\
+\texttt{gst}         & HR 1124 & GST pressure & \\
 \hline
-Stop   & \%IX0.1 & normally-closed e-stop & \\
+\texttt{hpt}         & HR 1126 & HPT pressure & \\
 \hline
-Guard1 & \%IX0.2 & light-curtain / photo-eye & \\
+\texttt{stop}        & HR 1128 & HMI STOP button & \\
 \hline
-Guard2 & \%IX0.3 & light-curtain / photo-eye & \\
+\texttt{manual}      & HR 1130 & HMI manual / auto & \\
 \hline
-Motor  & \%QX0.0 & conveyor drive contactor & \\
+\texttt{compressor}  & coil 1  & compressor on & \\
 \hline
-Lamp   & \%QX0.1 & running indicator & \\
+\texttt{systemValve} & coil 2  & system valve open & \\
+\hline
+\texttt{gstSig}      & coil 3  & GST refill on & \\
 \hline
 \end{tabular}
 
 \medskip\noindent
-\textbf{IT analogy.} A sensor is a read-only API endpoint; an actuator is a write endpoint with real-world side effects; the seal-in latch is one line of stateful business logic. Modbus exposes all three to anyone on the network without authentication.
+\textbf{IT analogy.} A sensor is a read-only API endpoint; an actuator is a write endpoint with real-world side effects; a setpoint is a configuration flag. In this plant all three are Modbus holding registers or coils, readable \emph{and writable} by anyone on the network without authentication.
 \end{stepbox}
 
 \begin{stepbox}{A3 -- Note the trust assumptions}
-Re-read line~15 of \texttt{conveyor.st} and write the answer in one sentence: \emph{what does the PLC implicitly trust about the four input bits?} Why is this trust dangerous over Modbus/TCP (recall lab~04)?
+The PLC has no field wiring: the pressures in HR~1124 and HR~1126 are written over Modbus by the process simulation (PLANT.md). Write in one sentence: \emph{what does the PLC implicitly trust about \texttt{gst}, \texttt{hpt}, \texttt{stop} and \texttt{manual}?} Why is this trust dangerous over Modbus/TCP (recall lab~04)?
 \end{stepbox}
 
 \section*{Part B -- Bow-tie: define the top event}
 
 \begin{stepbox}{B1 -- Pick a top event}
-A bow-tie analysis sits the \emph{top event} -- the moment things go from ``everything fine'' to ``incident'' -- at the centre of the diagram. For a conveyor, choose one:
+A bow-tie analysis sits the \emph{top event} -- the moment things go from ``everything fine'' to ``incident'' -- at the centre of the diagram. For the gas plant, choose one:
 
 \medskip
 \begin{tabular}{P{8mm}P{145mm}}
-\labbox & \textbf{TE-A:} Motor runs while a guard is open $\rightarrow$ pinch injury to a maintenance worker. \\
-\labbox & \textbf{TE-B:} Conveyor jams under load, motor keeps energising $\rightarrow$ belt overheats, smoulders, ignites stored cardboard $\rightarrow$ warehouse fire. \\
-\labbox & \textbf{TE-C:} Stop button presses ignored $\rightarrow$ unsafe run-on past shift end. \\
+\labbox & \textbf{TE-A:} HPT pressure falls below 50\,bar $\rightarrow$ the consumer loses supply (production stop). \\
+\labbox & \textbf{TE-B:} HPT overpressure: pressure rises above 220\,bar $\rightarrow$ the blowout valve vents gas to atmosphere; if the pressure keeps rising, the tank is driven past its rating. \\
+\labbox & \textbf{TE-C:} STOP pressed on the HMI is ignored $\rightarrow$ the plant cannot be shut down remotely. \\
 \end{tabular}
 
 \medskip\noindent
@@ -98,16 +116,16 @@ The left half of the bow-tie lists causes -- things that can independently lead 
 \hline
 \textbf{ID} & \textbf{Cyber initiating event} & \textbf{Concrete attack action (one line)} \\
 \hline
-IE-1 & Setpoint write via Modbus & \emph{example:} attacker writes \texttt{1} to coil \%QX0.0 forcing Motor on, ignoring guards \\
+IE-1 & Command write via Modbus & \emph{example:} attacker writes \texttt{1} to HR~1130 (\texttt{manual}), so the PLC stops assigning outputs, then writes the actuator coils itself \\
 \hline
-IE-2 & Spoofed sensor read & \\
+IE-2 & Spoofed sensor value & \\
 \hline
 IE-3 & Logic bypass via PLC reprogramming & \\
 \hline
 \end{tabular}
 
 \medskip\noindent
-Hint for IE-2: which of the four input bits, if forced \texttt{TRUE}, would defeat a safety interlock? Hint for IE-3: OpenPLC accepts a new \texttt{.st} upload over its web UI with default credentials -- recall lab~05.
+Hint for IE-2: which register, if it read \emph{low}, would keep the compressor running? (PLANT.md says what happens to a single write; what would an attacker have to do to make it last?) Hint for IE-3: OpenPLC accepts a new program over its web UI on port 8080 -- recall lab~05.
 \end{stepbox}
 
 \begin{stepbox}{B3 -- List consequence categories}
@@ -135,9 +153,9 @@ The right half of the bow-tie lists consequences -- the impact dimensions a mana
 \section*{Part C -- Cyber-HAZOP: walk the guide words}
 
 \begin{stepbox}{C1 -- Apply the IEC 61882 guide words}
-A HAZOP picks a \emph{parameter} (a signal, a flow, a setpoint) and walks five deviation verbs over it. The classic verbs are \textbf{No}, \textbf{More}, \textbf{Less}, \textbf{Reverse}, and \textbf{As Well As}. Cyber-HAZOP adds the qualifier ``\ldots caused by an attacker.''
+A HAZOP picks a \emph{parameter} (a signal, a flow, a pressure) and walks five deviation verbs over it. The classic verbs are \textbf{No}, \textbf{More}, \textbf{Less}, \textbf{Reverse}, and \textbf{As Well As}. Cyber-HAZOP adds the qualifier ``\ldots caused by an attacker.''
 
-Pick \textbf{Motor} (\%QX0.0) as your parameter. Complete the table.
+Pick the \textbf{HPT pressure} as your parameter. Complete the table.
 
 \medskip
 \renewcommand{\arraystretch}{1.35}
@@ -146,84 +164,84 @@ Pick \textbf{Motor} (\%QX0.0) as your parameter. Complete the table.
 \hline
 \textbf{Guide word} & \textbf{Deviation} & \textbf{Cyber cause} & \textbf{Consequence} \\
 \hline
-No          & Motor never runs                & e.g.\ Stop bit pinned \texttt{FALSE} & line halted, lost shift \\
+No          & No pressure in the HPT          & e.g.\ \texttt{stop} (HR~1128) written \texttt{1} & consumer without gas, production stop \\
 \hline
-More        & Motor runs harder / longer      & & \\
+More        & HPT pressure too high           & & \\
 \hline
-Less        & Motor under-runs / chatters     & & \\
+Less        & HPT pressure too low            & & \\
 \hline
-Reverse     & Motor runs backwards            & & \\
+Reverse     & Gas flows back HPT\,$\rightarrow$\,GST & & \\
 \hline
-As Well As  & Motor runs \emph{and} something else (lamp off, alarm muted) & & \\
+As Well As  & Pressure high \emph{and} the HMI shows it normal & & \\
 \hline
 \end{tabular}
 
 \medskip\noindent
-\textbf{Note.} The conveyor.st program does not expose a direction bit, so ``Reverse'' is \emph{not credible} for this plant -- write ``N/A: hardware-fixed single direction'' and move on. Documenting a verb as \emph{not applicable} is a HAZOP output, not a failure of the method.
+\textbf{Note.} The compressor moves gas in one direction only, and nothing in \texttt{cybICS.st} can reverse it -- if you agree, write ``N/A: no reverse path'' for ``Reverse'' and move on. Documenting a verb as \emph{not applicable} is a HAZOP output, not a failure of the method.
 \end{stepbox}
 
-\begin{stepbox}{C2 -- Repeat for one input}
-Now repeat the same five-row table for \textbf{Guard1} (\%IX0.2). For each verb, ask the security-flavoured question: \emph{what if an attacker caused Guard1 to deviate that way?}
+\begin{stepbox}{C2 -- Repeat for one actuator}
+Now repeat the table for the \textbf{compressor} (coil~1). For each verb, ask the security-flavoured question: \emph{what if an attacker made the compressor deviate that way?}
 
 \medskip
 \renewcommand{\arraystretch}{1.35}
 \footnotesize
 \begin{tabular}{|P{16mm}|P{32mm}|P{46mm}|P{46mm}|}
 \hline
-\textbf{Guide word} & \textbf{Deviation on Guard1} & \textbf{Cyber cause} & \textbf{Consequence} \\
+\textbf{Guide word} & \textbf{Deviation of the compressor} & \textbf{Cyber cause} & \textbf{Consequence} \\
 \hline
 No          & & & \\
 \hline
 More        & (degenerate -- it is a Boolean) & N/A & N/A \\
 \hline
-Less        & (degenerate -- it is a Boolean) & N/A & N/A \\
+Less        & Compressor chatters on/off & & \\
 \hline
-Reverse     & Guard reads as opposite state & & \\
+Reverse     & (no reverse direction) & N/A & N/A \\
 \hline
-As Well As  & Guard reads OK \emph{and} attacker writes Motor=1 & & \\
+As Well As  & Compressor on \emph{and} system valve closed & & \\
 \hline
 \end{tabular}
 
 \medskip\noindent
-\textbf{Lesson.} Most conveyor signals are Boolean, so three of the five guide words collapse. On a real plant with analogue signals (flow rate, pressure, temperature, level) all five verbs are live and each row yields one or two attacker scenarios. The full HAZOP grows quickly.
+\textbf{Lesson.} An analogue parameter (C1) keeps all five verbs alive; a Boolean actuator (C2) collapses two or three of them. On a real plant you run the analogue parameters (flow, pressure, temperature, level) first: that is where most attacker scenarios come from.
 \end{stepbox}
 
 \section*{Part D -- LOPA: count the layers}
 
 \begin{stepbox}{D1 -- Inventory the protection layers}
-LOPA (Layer Of Protection Analysis, CCPS~2001) lists every \emph{independent} barrier between an initiating event and the top event, and assigns each a probability of failure on demand (PFD). For each row below, decide whether the layer exists on the conveyor plant, then decide whether \emph{a single cyber attacker} can defeat it. Tick the boxes.
+LOPA (Layer Of Protection Analysis, CCPS~2001) lists every \emph{independent} barrier between an initiating event and the top event, and assigns each a probability of failure on demand (PFD). For each row below, decide whether the layer exists on the gas plant, then decide whether \emph{a single cyber attacker} can defeat it. Tick the boxes.
 
 \medskip
 \renewcommand{\arraystretch}{1.35}
 \footnotesize
 \begin{tabular}{|P{38mm}|P{42mm}|P{18mm}|P{42mm}|}
 \hline
-\textbf{Layer} & \textbf{Realisation on conveyor} & \textbf{Exists?} & \textbf{Cyber-defeatable?} \\
+\textbf{Layer} & \textbf{Realisation on the gas plant} & \textbf{Exists?} & \textbf{Cyber-defeatable?} \\
 \hline
-Process design (inherent) & Motor sized so it stalls without damage & \labbox Y\hspace{0.8em}\labbox N & \\
+Process design (inherent) & HPT rated well above the highest pressure the compressor can reach & \labbox Y\hspace{0.8em}\labbox N & \\
 \hline
-BPCS (main controller)    & The ladder seal-in latch itself & \labbox Y\hspace{0.8em}\labbox N & \\
+BPCS (main controller)    & PLC interlocks in \texttt{cybICS.st} (compressor off at 90\,bar) & \labbox Y\hspace{0.8em}\labbox N & \\
 \hline
-Alarms + operator action  & Indicator lamp on the panel & \labbox Y\hspace{0.8em}\labbox N & \\
+Alarms + operator action  & Operator sees HPT on the HMI and presses STOP & \labbox Y\hspace{0.8em}\labbox N & \\
 \hline
-SIS (independent safety)  & Separate hard-wired e-stop \emph{not} via PLC & \labbox Y\hspace{0.8em}\labbox N & \\
+SIS (independent safety)  & Separate high-pressure trip \emph{not} via the PLC & \labbox Y\hspace{0.8em}\labbox N & \\
 \hline
-Physical protection       & Mechanical guard around pinch points & \labbox Y\hspace{0.8em}\labbox N & \\
+Physical protection       & Mechanical blowout valve (opens above 220\,bar) & \labbox Y\hspace{0.8em}\labbox N & \\
 \hline
-Emergency response        & Operator with fire extinguisher & \labbox Y\hspace{0.8em}\labbox N & \\
+Emergency response        & Evacuation, gas detection, fire brigade & \labbox Y\hspace{0.8em}\labbox N & \\
 \hline
 \end{tabular}
 
 \medskip\noindent
-\textbf{Independence is the value.} The whole LOPA argument relies on layers being independent: a single failure (or attack) must not collapse two layers at once. On the toy conveyor, the BPCS \emph{and} the lamp \emph{and} (if it existed) a software-only e-stop are all the same PLC -- one cyber compromise removes all three.
+\textbf{Independence and effectiveness are the value.} The whole LOPA argument relies on layers being independent: a single failure (or attack) must not collapse two layers at once. On the gas plant, the interlocks, the STOP button and the HMI's pressure display all pass through the same PLC and the same unauthenticated Modbus. A layer must also be \emph{effective} for the scenario: re-read what A1 says about the blowout valve's capacity before you credit it.
 \end{stepbox}
 
 \begin{stepbox}{D2 -- Score the residual}
-Multiply the PFD of every layer you ticked as ``Exists~AND~not cyber-defeatable'' to get the residual frequency of the top event. Use 10\textsuperscript{\textminus1} for an alarm/operator layer, 10\textsuperscript{\textminus2} for a SIL-2 SIS, 10\textsuperscript{\textminus3} for an inherently-safer design, 1 (no credit) for any layer that a cyber attacker can defeat.
+Multiply the PFD of every layer you ticked as ``Exists~AND~not cyber-defeatable~AND~effective'' to get the residual frequency of the top event. Use 10\textsuperscript{\textminus1} for an alarm/operator layer, 10\textsuperscript{\textminus2} for a SIL-2 SIS or a correctly sized relief valve, 10\textsuperscript{\textminus3} for an inherently-safer design, 1 (no credit) for any layer that a cyber attacker can defeat or that is not effective.
 
 \medskip
-Initiating event frequency (cyber attempt against an Internet-exposed OpenPLC):
-\textit{f}\textsubscript{IE}~≈~1 per year (this is generous; see Shodan).
+Initiating event frequency (cyber attempt against a network-reachable OpenPLC):
+\textit{f}\textsubscript{IE}~≈~1 per year (an assumption for this exercise; justify a different one if you like).
 
 \medskip
 Residual frequency:
@@ -234,7 +252,7 @@ f_{\textit{TE}} \;=\; f_{\textit{IE}} \times \prod_{\text{independent layers}} \
 Write your computed \textit{f}\textsubscript{TE} here: \underline{\hspace{60mm}} per year.
 
 \medskip\noindent
-\textbf{Sanity check.} If your number is ≥\,10\textsuperscript{\textminus2} per year (i.e.\ once every century or more often) for a fire-class consequence, the plant is \emph{not} ALARP-compliant under UK HSE doctrine and a regulator would demand additional layers.
+\textbf{Sanity check.} If your number is ≥\,10\textsuperscript{\textminus2} per year (i.e.\ once every century or more often) for a consequence that can hurt people, the plant is \emph{not} ALARP-compliant under UK HSE doctrine and a regulator would demand additional layers.
 \end{stepbox}
 
 \section*{Part E -- Risk register row}
@@ -258,7 +276,7 @@ Pick whichever of IE-1, IE-2, IE-3 you find most credible and fill exactly one r
 \medskip\noindent
 Guidance for each cell:
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{Zone}: name the IEC 62443 zone (e.g.\ \emph{Z-CONV-01: Conveyor cell PLC}).
+  \item \textbf{Zone}: name the IEC 62443 zone (e.g.\ \emph{Z-GAS-01: Gas plant control cell}).
   \item \textbf{Threat}: name the actor (\emph{unauthenticated attacker on OT LAN}, \emph{disgruntled insider}, \emph{commodity ransomware}\,\ldots).
   \item \textbf{Vulnerability}: cite the concrete weakness (\emph{Modbus accepts unauthenticated coil writes}, \emph{OpenPLC web UI default credentials}, \emph{no MFA on vendor VPN}).
   \item \textbf{Likelihood}: 1--5 from your scale; justify in one phrase.
@@ -296,7 +314,7 @@ ISO 31000:2018 (6.5.2) lists seven treatment options; practice condenses them in
 \end{tabular}
 
 \medskip\noindent
-\textbf{Hint -- avoidance is underused in OT.} If the conveyor genuinely does not need network access, the cleanest answer is \emph{Avoid}: unplug the Ethernet cable from the PLC. A CISO does not always have the authority to do this; that is what makes the decision honest.
+\textbf{Hint -- avoidance is underused in OT.} If a function is not needed, the cleanest answer is \emph{Avoid}: switch it off. The gas plant's PLC also listens on S7 (102), DNP3 (20000) and EtherNet/IP (44818), which no one in the plant uses; and does the operator really need \emph{remote} manual mode? A CISO does not always have the authority to do this; that is what makes the decision honest.
 \end{stepbox}
 
 \section*{Part G -- (Stretch) FAIR quantification}
@@ -309,7 +327,7 @@ FAIR (\emph{Factor Analysis of Information Risk}, O-RA C20A:2021) decomposes ann
 \hline
 \textbf{Factor} & \textbf{Estimate} & \textbf{Basis (one sentence)} \\
 \hline
-Threat Event Frequency (attempts/yr) &  & e.g.\ Shodan-exposed OpenPLC \\
+Threat Event Frequency (attempts/yr) &  & e.g.\ network-reachable OpenPLC \\
 \hline
 Vulnerability (P[success\,|\,attempt]) &  & default creds, no patching \\
 \hline
@@ -357,7 +375,7 @@ Answer in one or two lines each:
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item Which LOPA layer offered the most cyber-resilient protection? Why?
   \item Which guide word in the HAZOP produced the most credible attacker scenario?
-  \item If you could change one line of \texttt{conveyor.st} to make the plant safer, what would it be?
+  \item If you could change one line of \texttt{cybICS.st} to make the plant safer, what would it be?
   \item What does this exercise tell you about the limits of qualitative methods?
 \end{itemize}
 \end{stepbox}
@@ -366,7 +384,7 @@ Answer in one or two lines each:
 Hand in this sheet completed, plus a single A4 page containing:
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item the chosen top event and its bow-tie (causes on the left, consequences on the right);
-  \item the two HAZOP worksheets (Motor, Guard1);
+  \item the two HAZOP worksheets (HPT pressure, compressor);
   \item the LOPA table with your residual frequency;
   \item one risk register row, fully populated, with controls / treatment / owner / review / SL-T;
   \item one risk-response decision with justification;
@@ -374,8 +392,9 @@ Hand in this sheet completed, plus a single A4 page containing:
 \end{itemize}
 \end{deliverbox}
 
+\needspace{6\baselineskip}
 \begin{warnbox}
-The conveyor plant is fictional and the numbers you invent in Part~G are pedagogical. Do not reuse them in any real risk assessment. Real plants need real frequency data (Verizon DBIR manufacturing vertical, Dragos year-in-review, your own incident log) and real loss data from finance.
+CybICS is a training plant, not a real gas plant, and the numbers you invent in Part~G are pedagogical. Do not reuse them in any real risk assessment. Real plants need real frequency data (Verizon DBIR manufacturing vertical, Dragos year-in-review, your own incident log) and real loss data from finance.
 \end{warnbox}
 
 \end{document}

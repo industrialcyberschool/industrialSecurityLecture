@@ -50,8 +50,9 @@ The shared `template/*.mk` files do the heavy lifting; the per-leaf Makefile is 
 
 ## Coding style for lab Python helpers
 
-- Python 3.10+. `pymodbus[serial] == 3.6.9`, `asyncua`, `paho-mqtt` are pre-installed in the `student` container.
-- One responsibility per script. Hard-code the lab IPs (`172.28.0.10` etc.) — the student container is on the `is-lab` bridge.
+- Python 3.12 in the attacker terminal (`attack-shell`, built from the CybICS attack shell): `pymodbus` 3.11 (`device_id=`, not `slave=`), `asyncua`, `python-snap7`, `scapy`, `paho-mqtt` 2.1 are installed. The lab has no internet, so a script cannot `pip install` anything.
+- One responsibility per script. Default to the lab addresses (`172.18.0.3` for the PLC, see `bachelor/labs/_stack/PLANT.md`) and accept `--host` so tests can move the lab.
+- Test every script against the running lab (`bachelor/labs/preflight.sh --keep`) before you commit it.
 - Print human-readable output on stdout. If you must error, print a one-line cause then `sys.exit(1)`.
 
 ## Reporting issues

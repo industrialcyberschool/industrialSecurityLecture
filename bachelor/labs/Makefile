@@ -21,8 +21,9 @@ clean:
 distclean:
 	@for d in $(LAB_DIRS); do $(MAKE) -C $$d distclean; done
 
+# the course lab (CybICS plant + course services); see _stack/lab
 stack-up:
-	cd _stack && docker compose up -d
+	_stack/lab up
 
 stack-down:
-	cd _stack && docker compose down -v
+	_stack/lab down

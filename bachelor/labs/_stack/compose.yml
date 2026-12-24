@@ -1,0 +1,291 @@
+# The course lab of Industrial Security (Bachelor and Master), Industrial Cyber School.
+#
+# Start, check and stop it with ./lab (see README.md):
+#   ./lab up            the plant, the course services and the attacker terminal
+#   ./lab up master     also the analysis box of the Master labs
+#   ./lab up full       also the Kali desktop and the engineering workstation of CybICS
+#
+# The plant is CybICS (https://github.com/CybICS-lab/CybICS, MIT; see NOTICE), pinned at v1.2.8 by image digest.
+# The CybICS services, their addresses and their containment are the same as in the public course lab of
+# Industrial Cyber School (https://github.com/industrialcyberschool/labs): every container sits on an internal
+# network (172.18.0.0/24, no route out, no host address on it), and only the web proxy `ui` publishes pages, on
+# 127.0.0.1 only. checks/containment.sh verifies that every time the lab starts.
+#
+# Added for this course (not part of CybICS):
+#   attack-shell  the CybICS attacker image plus tshark, mosquitto-clients and paho-mqtt (student/Dockerfile)
+#   mqtt          an MQTT broker, 172.18.0.30, anonymous, as many IIoT brokers are shipped
+#   gateway       an IIoT edge gateway, 172.18.0.31: reads the PLC over Modbus, publishes the values over MQTT
+#   zeek          a passive Zeek sensor in the PLC's network stack: sees all traffic to and from the PLC
+#   span          a capture point in the PLC's network stack (tcpdump/tshark), like a SPAN port
+#   master-extras the Master labs' analysis box, 172.18.0.40 (profile master)
+#   the course page on http://127.0.0.1:8000 (lab sheets as PDF), served by the web proxy
+name: ics-course
+
+x-labels: &labels
+  labels:
+    ics.lab: course
+
+services:
+  # ---------------------------------------------------------------- CybICS v1.2.8 (MIT)
+  # The attacker host, 172.18.0.100: a terminal in the browser (port 7681) and `./lab shell`.
+  attack-shell:
+    build:
+      context: ./student
+    image: ics-course/attack-shell:cybics-1.2.8
+    hostname: attack-machine
+    restart: always
+    init: true
+    cap_add: [NET_ADMIN, NET_RAW]
+    sysctls:
+      - net.ipv4.ip_forward=1
+      - net.ipv4.conf.all.send_redirects=0
+    networks:
+      virt-cybics:
+        ipv4_address: 172.18.0.100
+    volumes:
+      - ./scripts:/labs/scripts:ro
+      - ./captures:/labs/captures
+      - zeek-logs:/labs/zeek-logs:ro
+    <<: *labels
+
+  attack-machine:
+    image: mniedermaier1337/cybics-attack-machine@sha256:172de57583c9446c701a9e92f050fb73639328cc03e1fd8e4c557675ca67c57c
+    restart: always
+    stdin_open: true
+    tty: true
+    cap_add: [NET_ADMIN, NET_RAW]
+    network_mode: service:attack-shell
+    depends_on: [attack-shell, openplc, fuxa, hwio]
+    profiles: [full]
+    <<: *labels
+
+  openplc:
+    image: mniedermaier1337/cybicsopenplc@sha256:450c9da01208ec0ac90865548ef191bc5de52cfd555bfb39fd77e18455200b10
+    restart: always
+    cap_add: [NET_ADMIN]
+    networks:
+      virt-cybics:
+        ipv4_address: 172.18.0.3
+    <<: *labels
+
+  opcua:
+    image: mniedermaier1337/cybicsopcua@sha256:fc1de2ee338644fdab43053c4cb4b0280cbf6837c1bfcbd93c7e4fc64bd0245c
+    restart: always
+    cap_add: [NET_ADMIN]
+    depends_on: [openplc]
+    networks:
+      virt-cybics:
+        ipv4_address: 172.18.0.5
+    <<: *labels
+
+  s7com:
+    image: mniedermaier1337/cybicss7com@sha256:e14a085992f8215aa66a0d711261030c521da867b3b40458ae274e5bd019008f
+    restart: always
+    depends_on: [openplc]
+    networks:
+      virt-cybics:
+        ipv4_address: 172.18.0.6
+    <<: *labels
+
+  fuxa:
+    image: mniedermaier1337/cybicsfuxa@sha256:6a50dd18d585ecef0355bc6f6a57539abf5e63fc945e6e492a584d7c1d37b7ef
+    restart: always
+    depends_on: [openplc]
+    networks:
+      virt-cybics:
+        ipv4_address: 172.18.0.4
+    <<: *labels
+
+  hwio:
+    image: mniedermaier1337/cybicshwio@sha256:7d26bd7425d83a91a2589e2e6e63bf000099f03dc2612bb5ae7cf91a9dd253a7
+    restart: always
+    depends_on: [openplc]
+    networks:
+      virt-cybics:
+        ipv4_address: 172.18.0.2
+    <<: *labels
+
+  landing:
+    image: mniedermaier1337/landing@sha256:33ab29486ced8c0d213b4448de5554fe6a9a9d864a7ca9dbfc8430b2b910d9b7
+    restart: always
+    cap_add: [NET_ADMIN, NET_RAW]
+    volumes:
+      - landing_data:/CybICS/data
+    environment:
+      - CYBICS_PLATFORM=virtual
+    depends_on: [openplc]
+    networks:
+      virt-cybics:
+        ipv4_address: 172.18.0.20
+    <<: *labels
+
+  engineeringws:
+    image: mniedermaier1337/cybics-engineeringws@sha256:e5868a7ed9eb0db1e0e50a30e460a0989f9a2e56bb1be27aea0a159cb9eb9b54
+    restart: always
+    depends_on: [openplc]
+    networks:
+      virt-cybics:
+        ipv4_address: 172.18.0.10
+    profiles: [full]
+    <<: *labels
+
+  ids:
+    image: mniedermaier1337/cybics-ids@sha256:783d6c7e453a0871d8729efb397dcaed358576611c349e3eb3ae615cce8bfb14
+    restart: always
+    cap_add: [NET_ADMIN, NET_RAW]
+    depends_on: [openplc]
+    networks:
+      virt-cybics:
+        ipv4_address: 172.18.0.21
+    <<: *labels
+
+  # ---------------------------------------------------------------- course services
+  mqtt:
+    image: eclipse-mosquitto:2@sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4
+    restart: always
+    volumes:
+      - ./mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    networks:
+      virt-cybics:
+        ipv4_address: 172.18.0.30
+    <<: *labels
+
+  # Same image as the attacker terminal (pymodbus + paho-mqtt), running one script.
+  gateway:
+    image: ics-course/attack-shell:cybics-1.2.8
+    restart: always
+    init: true
+    depends_on: [attack-shell, openplc, mqtt]
+    command: ["python3", "/labs/scripts/edge_gateway.py"]
+    volumes:
+      - ./scripts:/labs/scripts:ro
+    networks:
+      virt-cybics:
+        ipv4_address: 172.18.0.31
+    <<: *labels
+
+  # Zeek shares the PLC's network stack, so its eth0 sees every packet to and from 172.18.0.3 (a bridge port of
+  # its own would see only its own traffic). Logs: /labs/zeek-logs in the attacker terminal (volume zeek-logs).
+  zeek:
+    image: zeek/zeek@sha256:3e411089767bdcb3c5e6c07c1326d8bbad95a7a5515c7fc345ca48373ca66366
+    restart: always
+    network_mode: service:openplc
+    depends_on: [openplc]
+    cap_add: [NET_ADMIN, NET_RAW]
+    volumes:
+      - zeek-logs:/usr/local/zeek/logs
+      - ./zeek/local.zeek:/usr/local/zeek/share/zeek/site/local.zeek:ro
+    working_dir: /usr/local/zeek/logs
+    # -C: ignore checksums (the bridge hands Zeek packets before checksum offload).
+    # -f: leave out the process simulation (hwio, 172.18.0.2). It stands for the PLC's field I/O, which in a real
+    # plant is wired or on a fieldbus, not on the control network; it writes the PLC about 230 times a second and
+    # would fill modbus.log and notice.log with several MB a minute.
+    command: ["zeek", "-C", "-i", "eth0", "-f", "not host 172.18.0.2", "/usr/local/zeek/share/zeek/site/local.zeek"]
+    <<: *labels
+
+  # A capture point at the PLC: the attacker image, idle, in the PLC's network stack (like a SPAN port on the PLC's
+  # switch port). `./lab shell span`, then tcpdump -i eth0 -w /labs/captures/<name>.pcap. Unlike Zeek it also sees
+  # the simulation's I/O traffic (filter it with `not host 172.18.0.2`).
+  span:
+    image: ics-course/attack-shell:cybics-1.2.8
+    restart: always
+    init: true
+    network_mode: service:openplc
+    depends_on: [attack-shell, openplc]
+    cap_add: [NET_ADMIN, NET_RAW]
+    command: ["sleep", "infinity"]
+    volumes:
+      - ./scripts:/labs/scripts:ro
+      - ./captures:/labs/captures
+    <<: *labels
+
+  master-extras:
+    build: ./master-extras
+    image: ics-course/master-extras:1
+    profiles: [master]
+    stdin_open: true
+    tty: true
+    cap_add: [NET_ADMIN, NET_RAW]
+    volumes:
+      - ./scripts:/labs/scripts:ro
+      - ./captures:/labs/captures
+      - ../../../master/labs:/labs/master:ro
+      - master-firmware:/labs/firmware
+    networks:
+      virt-cybics:
+        ipv4_address: 172.18.0.40
+    <<: *labels
+
+  # Opt-in one-shot builder of the PDFs (lab sheets, exercises, handouts) for the course page, for computers without
+  # LaTeX: ./lab docs (TeX Live image, about 5 GB, pulled only then). No network: the build needs none.
+  build-docs:
+    image: texlive/texlive:latest
+    profiles: [docs]
+    network_mode: none
+    working_dir: /repo
+    volumes:
+      - ../../../:/repo
+    command: ["sh", "-c", "make -C bachelor labs exercises handouts && make -C master labs exercises && chown -R \"$$(stat -c '%u:%g' /repo)\" /repo/bachelor /repo/master"]
+    restart: "no"
+
+  # ---------------------------------------------------------------- the only container that publishes ports
+  ui:
+    image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+    restart: always
+    read_only: true
+    tmpfs: [/var/cache/nginx, /var/run, /tmp]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    dns: [127.0.0.1]
+    volumes:
+      - ./.run/proxy.conf:/etc/nginx/nginx.conf:ro
+      - ./landing:/course:ro
+      - ../:/course/labs:ro
+      - ../../../master/labs:/course/master-labs:ro
+    networks:
+      virt-cybics:
+        ipv4_address: 172.18.0.250
+      ui-net:
+        ipv4_address: 172.19.250.2
+    ports:
+      - 127.0.0.1:${LAB_PORT_LANDING:-8082}:10000
+      - 127.0.0.1:${LAB_PORT_PLANT:-8090}:10001
+      - 127.0.0.1:${LAB_PORT_HMI:-1881}:10002
+      - 127.0.0.1:${LAB_PORT_OPENPLC:-8080}:10003
+      - 127.0.0.1:${LAB_PORT_IDS:-8443}:10004
+      - 127.0.0.1:${LAB_PORT_TERMINAL:-7681}:10005
+      - 127.0.0.1:${LAB_PORT_KALI:-6081}:10006
+      - 127.0.0.1:${LAB_PORT_EWS:-6080}:10007
+      - 127.0.0.1:${LAB_PORT_COURSE:-8000}:10008
+    <<: *labels
+
+volumes:
+  landing_data:
+  zeek-logs:
+  master-firmware:
+
+networks:
+  virt-cybics:
+    driver: bridge
+    internal: true
+    enable_ipv6: false
+    ipam:
+      config:
+        - subnet: 172.18.0.0/24
+          gateway: 172.18.0.1
+    driver_opts:
+      # no address for this computer on the lab network: the lab cannot reach services on the host
+      com.docker.network.bridge.inhibit_ipv4: "true"
+    labels:
+      ics.lab: course
+  ui-net:
+    driver: bridge
+    enable_ipv6: false
+    ipam:
+      config:
+        - subnet: 172.19.250.0/24
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+    labels:
+      ics.lab: course

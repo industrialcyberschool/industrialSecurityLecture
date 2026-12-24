@@ -4,10 +4,10 @@
 # call for, EXCEPT Ghidra (~400 MB graphical app -- install on the host).
 #
 # Built only when the "master" Compose profile is active:
-#     docker compose --profile master up -d
+#     ./lab up master
 #
 # Once running, exec in:
-#     docker compose exec master-extras bash
+#     ./lab shell master-extras
 #
 # Package coverage:
 #   Lab 01 firmware RE       -- binwalk (+ matplotlib for -E -J plots,
@@ -63,12 +63,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/*
 
 # Python tooling. Pinned where the API matters (scapy contrib, stix2,
-# boofuzz). The pymodbus / asyncua / paho-mqtt mirror the student container.
+# boofuzz). pymodbus matches the attacker terminal (3.11: device_id=, not slave=).
 RUN pip3 install --break-system-packages --no-cache-dir \
       "scapy==2.5.0" \
       "stix2==3.0.1" \
       "boofuzz==0.4.2" \
-      "pymodbus[serial]==3.6.9" \
+      "pymodbus[serial]==3.11.3" \
       asyncua \
       paho-mqtt \
       jefferson \

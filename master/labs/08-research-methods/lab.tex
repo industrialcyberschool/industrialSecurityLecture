@@ -12,11 +12,11 @@
 \labheader
 
 \begin{goalbox}
-Turn a vague interest in OT security into a defensible piece of research. By the end you will have produced three artefacts: (1) a one-page \emph{extended abstract} in a real venue format, anchored on a sharp research question and a falsifiable hypothesis; (2) a \emph{reproducibility package} -- scripts, pinned environment, data, and a cold-start README -- that re-runs one small experiment on the Bachelor lab stack; and (3) an \emph{ethics + coordinated-disclosure statement} that would survive a programme-committee reviewer and an institutional review board. This is a research-skills seminar lab, not an exploit lab. The deliverable is a proposal you could actually submit, plus the artefact that backs it.
+Turn a vague interest in OT security into a defensible piece of research. By the end you will have produced three artefacts: (1) a one-page \emph{extended abstract} in a real venue format, anchored on a sharp research question and a falsifiable hypothesis; (2) a \emph{reproducibility package} -- scripts, pinned environment, data, and a cold-start README -- that re-runs one small experiment on the course lab (the CybICS gas plant); and (3) an \emph{ethics + coordinated-disclosure statement} that would survive a programme-committee reviewer and an institutional review board. This is a research-skills seminar lab, not an exploit lab. The deliverable is a proposal you could actually submit, plus the artefact that backs it.
 \end{goalbox}
 
 \begin{warnbox}
-You are working on a lab testbed only. Every command you run targets the Bachelor Docker stack on your own machine -- never a real plant, never a third party's network, never a live PLC you do not own. The research question you formulate may have dual-use value (an OT attack technique is also an OT defence-evasion finding). Treat that the way the lecture's disclosure section demands: scope it to the testbed, write the disclosure plan \emph{before} you generate findings, and do not publish anything that hands a working plant attack to an adversary ahead of a patch.
+You are working on a lab testbed only. Every command you run targets the course lab on your own machine -- never a real plant, never a third party's network, never a live PLC you do not own. The research question you formulate may have dual-use value (an OT attack technique is also an OT defence-evasion finding). Treat that the way the lecture's disclosure section demands: scope it to the testbed, write the disclosure plan \emph{before} you generate findings, and do not publish anything that hands a working plant attack to an adversary ahead of a patch.
 \end{warnbox}
 
 \section*{Setup -- before Step 1}
@@ -26,14 +26,13 @@ You are working on a lab testbed only. Every command you run targets the Bachelo
 Stand up the four things every reproducible study needs, in this order:
 \begin{enumerate}\setlength{\itemsep}{2pt}
   \item \textbf{Reference manager.} Install Zotero (or JabRef / a shared BibTeX file). Create a collection \texttt{ot-sec-lab08}. You will export it as \texttt{references.bib} into the artefact, so every claim in the abstract is a citation key, not a copy-pasted title.
-  \item \textbf{Testbed + lab notebook.} Bring up the Bachelor lab stack and confirm it is healthy. Open a dated, append-only lab notebook (a Markdown file, a Jupyter notebook, or an org-mode file -- anything timestamped and version-controlled).
+  \item \textbf{Testbed + lab notebook.} Bring up the course lab and confirm it is healthy. Open a dated, append-only lab notebook (a Markdown file, a Jupyter notebook, or an org-mode file -- anything timestamped and version-controlled). On your computer, from the repository root:
 \begin{lstlisting}[language=bash]
 cd bachelor/labs/_stack
-docker compose up -d
-sleep 10
-docker compose ps        # all services Up?
-# start your notebook now -- first entry is the `docker compose ps` output
-git rev-parse HEAD       # record the stack commit you are pinning to
+./lab up && ./lab check  # plant + attacker terminal, health check
+./lab status             # first notebook entry: this output
+git rev-parse HEAD       # the commit you pin to; compose.yml
+                         # pins the CybICS images by digest
 \end{lstlisting}
   \item \textbf{Repository skeleton.} Create the artefact layout you will fill in across the lab:
 \begin{lstlisting}[language=bash]
@@ -53,7 +52,7 @@ printf "data/raw/\n*.pdf\n" > .gitignore
 \toprule
 \textbf{Pre-flight question} & \textbf{Required answer to proceed} \\
 \midrule
-Whose system do I touch?            & Only my own lab testbed (the Bachelor Docker stack). \\
+Whose system do I touch?            & Only my own lab testbed (the course lab on my computer). \\
 Could a finding harm a real plant?  & If yes, I have a disclosure plan \emph{before} I run the experiment. \\
 Is any data personal / sensitive?   & No PII; if any, anonymised and justified in \texttt{ethics.md}. \\
 Is this dual-use?                    & Documented; benefit-to-harm argument written down. \\
@@ -62,7 +61,7 @@ Is this dual-use?                    & Documented; benefit-to-harm argument writ
 \end{stepbox}
 
 \begin{notebox}
-Why a citation manager and a notebook \emph{before} the science? Because reproducibility is a habit, not a final step. A study that was logged as it happened can be written up honestly; a study reconstructed from memory three weeks later cannot. The Bachelor stack is your apparatus -- pin its commit hash now so ``it worked on my machine'' becomes ``it works on commit \texttt{abc1234}''.
+Why a citation manager and a notebook \emph{before} the science? Because reproducibility is a habit, not a final step. A study that was logged as it happened can be written up honestly; a study reconstructed from memory three weeks later cannot. The course lab is your apparatus -- pin its commit hash now so ``it worked on my machine'' becomes ``it works on commit \texttt{abc1234}''.
 \end{notebox}
 
 \section*{Part A -- Frame the question}
@@ -71,9 +70,9 @@ Why a citation manager and a notebook \emph{before} the science? Because reprodu
 A good OT-security research question is \emph{specific}, \emph{measurable}, and \emph{tractable on your testbed in one lab session}. ``Is Modbus insecure?'' is none of those. Apply the FINER test (Feasible, Interesting, Novel, Ethical, Relevant) and the PICO-style scoping below.
 
 \begin{enumerate}\setlength{\itemsep}{2pt}
-  \item Pick a method that matches the question you want to answer (from the lecture's table): \emph{case study}, \emph{measurement}, \emph{experiment}, or \emph{design science}. For a 4-hour lab on the Bachelor stack, an \emph{experiment} (``does X cause Y?'') is usually the right fit.
+  \item Pick a method that matches the question you want to answer (from the lecture's table): \emph{case study}, \emph{measurement}, \emph{experiment}, or \emph{design science}. For a 4-hour lab on the course lab, an \emph{experiment} (``does X cause Y?'') is usually the right fit.
   \item Write \textbf{one} research question (RQ) in a single sentence. Then write \textbf{one} falsifiable hypothesis (H1) and its null (H0). A hypothesis you cannot imagine being wrong is not a hypothesis.
-  \item State the scope explicitly: what is in, what is out. ``Modbus/TCP write-coil injection latency on OpenPLC'' is in scope; ``all ICS protocols'' is out.
+  \item State the scope explicitly: what is in, what is out. ``forged Modbus/TCP sensor writes to the CybICS PLC'' is in scope; ``all ICS protocols'' is out.
 \end{enumerate}
 
 \vspace{1mm}
@@ -120,7 +119,7 @@ The last column is the point of the whole exercise: it is where your contributio
 \section*{Part C -- Design and run the experiment}
 
 \begin{stepbox}{3 -- Experiment design: variables, controls, metrics}
-Pin down the experiment on paper \emph{before} you touch the stack. Fill this design table -- it is your pre-registration in miniature.
+Pin down the experiment on paper \emph{before} you touch the lab. Fill this design table -- it is your pre-registration in miniature.
 
 \vspace{1mm}
 {\footnotesize
@@ -128,45 +127,63 @@ Pin down the experiment on paper \emph{before} you touch the stack. Fill this de
 \toprule
 \textbf{Element} & \textbf{Your choice for this study} \\
 \midrule
-Independent variable (what you change) & e.g.\ Modbus write rate: \{1, 10, 50\} writes/s \\
-Dependent variable (what you measure)  & e.g.\ Zeek-detected unsolicited-write count; PLC scan-cycle jitter \\
-Controlled variables (held constant)   & stack commit, container CPU limit, network MTU, payload size \\
-Baseline / control condition           & no injection (idle poll loop only) \\
-Metric + unit                          & detections/min; jitter in ms; precision/recall \\
+Independent variable (what you change) & e.g.\ rate of forged writes of the HPT pressure (HR 1126 := 95): \{0, 10, 50, 200\} writes/s \\
+Dependent variable (what you measure)  & e.g.\ share of probe samples in which the PLC holds the forged value; secondary: Zeek \texttt{Unsolicited\_Write} notices, read round-trip time \\
+Controlled variables (held constant)   & lab commit (CybICS images pinned by digest), forged value, 20\,s window, probe interval, no other lab traffic than the HMI and gateway polls \\
+Baseline / control condition           & rate 0: the probe alone, no writes \\
+Metric + unit                          & share of samples (0--1); notices per run; round trip in ms \\
 Repetitions                            & ≥\,5 runs per condition (for a mean + spread) \\
-Randomisation / order                  & randomise condition order to avoid warm-up bias \\
-Confounds + mitigation                 & Docker noisy-neighbour $\to$ pin CPU; clock drift $\to$ NTP-sync host \\
+Randomisation / order                  & randomise condition order to avoid warm-up and drift bias \\
+Confounds + mitigation                 & plant state carries over between runs $\to$ wait until HPT is back in 60--89 bar; a probe with a fixed period can lock onto the writer's period (aliasing) $\to$ random sampling gaps; noisy neighbour $\to$ no other load \\
 \bottomrule
 \end{tabular}}
 \end{stepbox}
 
-\begin{stepbox}{4 -- Run it: baseline first, then the intervention}
-Always measure the \emph{control} before the \emph{treatment} -- a result with no baseline is uninterpretable. Drive the existing stack scripts and capture results as CSV (machine-readable, not screenshots).
+\begin{warnbox}
+Step~4 forges a sensor value in the PLC: a process attack, allowed only on the
+course lab. \texttt{m08\_write\_rate.py} writes HPT values of 90--99 bar only
+(the PLC then switches the compressor \emph{off}, the safe direction) and
+refuses anything else. Forging a low value would keep the compressor running
+up to the blowout valve. Stop a run with Ctrl-C and \texttt{pkill -f m08\_};
+the plant recovers on its own within a minute (\texttt{modbus\_read.py -n 5}),
+or use \texttt{./lab reset} on your computer.
+\end{warnbox}
+
+\begin{stepbox}{4 -- Run it: baseline and intervention, in random order}
+\raggedright
+Always measure the \emph{control} next to the \emph{treatment} -- a result with no baseline is uninterpretable. Two course scripts are the apparatus: \texttt{m08\_write\_rate.py} (the independent variable: FC~06 writes at a fixed rate over one connection) and \texttt{m08\_probe.py} (the dependent variables: it samples HR 1124--1134 and the coils about every 0.1\,s, at random gaps, like an HMI). Try each once in the attacker terminal (\url{http://127.0.0.1:7681}):
 \begin{lstlisting}[language=bash]
-cd ../bachelor/labs/_stack   # from lab08-artefact/
-count() { cat zeek-logs/notice.log 2>/dev/null | grep -c Unsolicited_Write; }
-# --- baseline: poll loop only, no injection ---
-before=$(count)
-docker compose exec -d student python3 /labs/scripts/modbus_poll_loop.py
-sleep 60
-docker compose exec student pkill -f modbus_poll_loop
-# detections in the control window (your dependent variable)
-echo "baseline: $(( $(count) - before ))"
-# --- treatment: inject at your chosen rate, N repetitions ---
+python3 /labs/scripts/m08_probe.py --duration 10 --hpt-value 95
+\end{lstlisting}
+Then write the data-collection script on your computer as \texttt{bachelor/labs/\_stack/captures/lab08/run\_experiment.sh} (create the folder with \texttt{mkdir -p} on your computer first; the attacker terminal sees it as \texttt{/labs/captures/lab08}). The script is part of your artefact:
+\begin{lstlisting}[language=bash]
+cd /labs/captures/lab08
+S=/labs/scripts
+count() { cat /labs/zeek-logs/notice.log 2>/dev/null |
+          grep -c Unsolicited_Write; }
+settle() {                # wait until HPT is back in 60-89 bar
+  until python3 $S/modbus_read.py | grep -qE 'HPT +[6-8][0-9] '
+  do sleep 2; done; }
+H=condition,run,samples,rtt_p50_ms,rtt_p95_ms
+echo "$H,compressor_on,hpt_match,errors,notices" > run.csv
 for run in 1 2 3 4 5; do
-  before=$(count)
-  docker compose exec student python3 /labs/scripts/modbus_inject.py
-  sleep 5
-  echo "run $run: $(( $(count) - before ))"
+  for rate in $(shuf -e 0 10 50 200); do      # random order
+    settle; before=$(count)
+    [ "$rate" -gt 0 ] && python3 $S/m08_write_rate.py \
+      --rate "$rate" --duration 21 --register 1126 --value 95 \
+      >/dev/null &
+    sleep 0.5
+    m=$(python3 $S/m08_probe.py --duration 20 --hpt-value 95 --csv)
+    wait; sleep 3                  # let Zeek write its notices
+    echo "$rate,$run,$m,$(( $(count) - before ))" >> run.csv
+  done
 done
 \end{lstlisting}
-\texttt{notice.log} is cumulative and only exists after Zeek's first
-notice, hence the \texttt{count} helper and the before/after deltas.
-Write each run's numbers to \texttt{results/run.csv} as \texttt{condition,run,metric,value} so a script -- not your eyes -- produces the figure. Log every command verbatim in the lab notebook with its timestamp.
+Run it in the attacker terminal with \texttt{sh /labs/captures/lab08/run\_experiment.sh} (about 12 minutes for 20 runs). \texttt{notice.log} is cumulative and only exists after Zeek's first notice, hence the \texttt{count} helper and the before/after deltas. Each row of \texttt{run.csv} is one run, so a script -- not your eyes -- produces the figure. Log every command verbatim in the lab notebook with its timestamp.
 \end{stepbox}
 
 \begin{stepbox}{5 -- Analyse and plot from the data, not the screen}
-Produce one figure that answers the RQ, generated by a committed script so a third party can regenerate it from your CSV.
+Produce one figure that answers the RQ, generated by a committed script so a third party can regenerate it from your CSV. Copy \texttt{run.csv} from \texttt{bachelor/labs/\_stack/captures/lab08/} to \texttt{lab08-artefact/results/}, then run the script on your computer (Python with matplotlib):
 \begin{lstlisting}[language=python]
 # scripts/plot_results.py
 # regenerates figures/result.png from results/run.csv
@@ -174,13 +191,21 @@ import csv, statistics, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 rows = list(csv.DictReader(open("results/run.csv")))
-conds = sorted({r["condition"] for r in rows})
-means = [statistics.mean(float(r["value"]) for r in rows if r["condition"]==c) for c in conds]
-plt.bar(conds, means)
-plt.ylabel("detections / min"); plt.xlabel("condition")
+rates = sorted({int(r["condition"]) for r in rows})
+share = {c: [float(r["hpt_match"]) for r in rows
+             if int(r["condition"]) == c] for c in rates}
+mean = [statistics.mean(share[c]) for c in rates]
+err = [[m - min(share[c]) for m, c in zip(mean, rates)],
+       [max(share[c]) - m for m, c in zip(mean, rates)]]
+plt.bar([str(c) for c in rates], mean, yerr=err, capsize=4)
+plt.ylabel("share of samples with forged HPT")
+plt.xlabel("forged writes per second"); plt.ylim(0, 1)
 plt.tight_layout(); plt.savefig("figures/result.png", dpi=150)
 \end{lstlisting}
-State plainly whether the data lets you \emph{reject H0} or not. ``No significant effect'' is a real, publishable result -- do not torture the data until it confesses.
+State plainly whether the data lets you \emph{reject H0} or not. ``No significant effect'' is a real, publishable result -- do not torture the data until it confesses. Look at the secondary columns too: does the round-trip time move at all, and does the notice count tell you anything the number of writes sent does not?
+
+\medskip
+\noindent\textbf{Go further:} CybICS challenges \emph{Flood \& Overwrite} and \emph{Detect Overwrite} on the landing page (\texttt{/ctf}).
 \end{stepbox}
 
 \section*{Part D -- Ethics, disclosure, dual-use}
@@ -217,11 +242,14 @@ Assemble the artefact so a stranger can reproduce your result cold. Aim for ACM 
   \item \texttt{scripts/}: the data-collection and \texttt{plot\_results.py} scripts, runnable with no manual edits.
   \item \texttt{data/}: the raw CSV (or a fetch script if it is large), with provenance noted.
   \item \texttt{results/}, \texttt{figures/}: regenerated outputs, plus the expected hash so a re-runner can confirm a match.
-  \item \textbf{Environment pinning:} the Bachelor stack commit hash, a \texttt{requirements.txt} with exact versions (\texttt{pip freeze}), and the \texttt{docker compose} versions used.
+  \item \textbf{Environment pinning:} the course-lab commit hash (it pins the CybICS images by digest), a \texttt{requirements.txt} with the exact versions of the attacker terminal, where the experiment ran (\texttt{pip freeze} there: pymodbus 3.11.3 on Python 3.12), and the Docker and Compose versions used.
 \end{itemize}
+In the attacker terminal: \texttt{pip freeze > /labs/captures/lab08/requirements.txt}. Then on your computer:
 \begin{lstlisting}[language=bash]
 cd lab08-artefact
-pip freeze > requirements.txt
+C=../bachelor/labs/_stack/captures/lab08
+cp $C/run.csv results/; cp $C/requirements.txt .
+cp $C/run_experiment.sh scripts/
 docker --version > docs/env.txt
 docker compose version >> docs/env.txt
 ( cd ../bachelor/labs/_stack && git rev-parse HEAD ) >> docs/env.txt
@@ -237,7 +265,7 @@ git add -A && git commit -q -m "lab08 reproducibility package"
 Optional but strongly recommended for the seminar grade:
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item \textbf{Pre-registration.} Write the Step-3 design table as a timestamped \texttt{docs/preregistration.md} \emph{committed before} you ran the experiment (check the git log proves the order). This is the single strongest defence against the reviewer accusation of HARKing (hypothesising after results are known).
-  \item \textbf{Threats to validity.} Expand Step 7's one-liner into a full subsection: \emph{internal} (did the cause really cause the effect, or a confound?), \emph{external} (does it generalise beyond OpenPLC / one vendor / one protocol?), \emph{construct} (does ``detections/min'' actually measure ``detectability''?), and \emph{conclusion} (is your sample of 5 runs enough for the claim?).
+  \item \textbf{Threats to validity.} Expand Step 7's one-liner into a full subsection: \emph{internal} (did the cause really cause the effect, or a confound?), \emph{external} (does it generalise beyond OpenPLC / a simulated process / one protocol?), \emph{construct} (does ``share of samples with the forged value'' actually measure what the PLC acts on?), and \emph{conclusion} (is your sample of 5 runs enough for the claim?).
   \item \textbf{Power / sample size.} State why 5 repetitions suffice -- or admit they do not and say what N you would need.
 \end{itemize}
 \end{stepbox}
@@ -245,13 +273,13 @@ Optional but strongly recommended for the seminar grade:
 \section*{Troubleshooting}
 
 \begin{notebox}
-\textbf{Scope too broad.} If your RQ needs more than the Bachelor stack and one lab session, you have a thesis, not a lab. Cut until exactly one independent and one dependent variable remain.
+\textbf{Scope too broad.} If your RQ needs more than the course lab and one lab session, you have a thesis, not a lab. Cut until exactly one independent and one dependent variable remain.
 
 \vspace{1mm}
-\textbf{No baseline.} A treatment number with nothing to compare it to means nothing. Always run and record the control condition first (Step 4) -- ``50 detections/min'' is only interesting next to the idle baseline.
+\textbf{No baseline.} A treatment number with nothing to compare it to means nothing. Always run and record the control condition in every repetition (Step 4) -- ``0.8 of samples forged'' is only interesting next to the baseline's 0.
 
 \vspace{1mm}
-\textbf{Irreproducible setup.} ``It worked yesterday'' usually means an unpinned dependency moved. If a re-run disagrees with your CHECKSUMS, the cause is almost always an unpinned version, a different stack commit, or uncommitted local edits. Pin everything in Step 8; re-clone into a fresh directory and run the README block to prove it.
+\textbf{Irreproducible setup.} ``It worked yesterday'' usually means an unpinned dependency moved. If a re-run disagrees with your CHECKSUMS, the cause is almost always an unpinned version, a different lab commit, uncommitted local edits -- or a process that does not repeat exactly: compare means and spreads, not bytes, for data from a running plant. Pin everything in Step 8; re-clone into a fresh directory and run the README block to prove it.
 \end{notebox}
 
 \begin{deliverbox}
@@ -260,7 +288,7 @@ Hand in, as a single zip (or a repo URL) labelled by author and date:
   \item \textbf{Mini research proposal} -- the one-page extended abstract (Step 7) with exactly one RQ, one H1, one H0 (Step 1).
   \item \textbf{Citation matrix} (Step 2) -- 8--12 rows with the gap column filled.
   \item \textbf{Experiment design table} (Step 3) and the regenerated figure (Step 5).
-  \item \textbf{Reproducibility package} (Step 8) -- scripts, data, pinned \texttt{requirements.txt} + stack commit, \texttt{README.md}, \texttt{CHECKSUMS}.
+  \item \textbf{Reproducibility package} (Step 8) -- scripts, data, pinned \texttt{requirements.txt} + lab commit, \texttt{README.md}, \texttt{CHECKSUMS}.
   \item \textbf{Ethics + coordinated-disclosure + dual-use statement} (Step 6), \texttt{docs/ethics.md}.
   \item \textbf{(Stretch)} pre-registration commit + full threats-to-validity subsection (Step 9).
 \end{enumerate}

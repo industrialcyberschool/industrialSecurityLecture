@@ -57,14 +57,21 @@ python3 -m venv ~/fwlab/venv && . ~/fwlab/venv/bin/activate
 pip install jefferson ubi_reader uefi_firmware
 \end{lstlisting}
 
-The \texttt{is-master-extras} container
-(\texttt{docker compose --profile master up -d} in
-\texttt{bachelor/labs/\_stack}) already carries \texttt{binwalk},
-\texttt{squashfs-tools}, \texttt{qemu-user-static}, \texttt{binutils},
-\texttt{file}, \texttt{strace}, \texttt{mtd-utils} and the PyPI
-\texttt{jefferson} and \texttt{ubi\_reader}; drop images into
-\texttt{/labs/firmware} there. It does not carry
-\texttt{uefi\_firmware}, \texttt{radare2} or Ghidra.
+Or use the course lab's Master analysis box, \texttt{master-extras}
+(172.18.0.40). On the host, in \texttt{bachelor/labs/\_stack}:
+\begin{lstlisting}[language=bash]
+./lab up master            # the lab plus the analysis box
+./lab shell master-extras  # a root shell in it, in /labs
+\end{lstlisting}
+It already carries \texttt{binwalk}, \texttt{squashfs-tools},
+\texttt{qemu-user-static}, \texttt{binutils}, \texttt{file},
+\texttt{strace}, \texttt{gdb}, \texttt{mtd-utils} and the PyPI
+\texttt{jefferson} and \texttt{ubi\_reader}. It does not carry
+\texttt{uefi\_firmware}, \texttt{radare2} or Ghidra, and the lab
+network has no internet: download the image in your own browser, save
+it in \texttt{bachelor/labs/\_stack/captures/} on your computer (it
+appears as \texttt{/labs/captures} in the box), and copy it to the
+working volume \texttt{/labs/firmware} there. Ghidra runs on the host.
 
 Ghidra is a separate download (it is not in apt) and current releases
 (11.2 and later) need a \textbf{JDK~21}: \texttt{openjdk-21-jdk} on
@@ -83,16 +90,16 @@ cd ghidra_*_PUBLIC && ./ghidraRun &
 
 \begin{notebox}
 This sheet uses the classic Python \texttt{binwalk} v2 CLI, which is
-what Debian~12 and Ubuntu 24.04 ship (2.3.x; so does
-\texttt{is-master-extras}). Some rolling distributions have moved to
+what Debian~12 and Ubuntu 24.04 ship (2.3.x; \texttt{master-extras}
+has 2.3.3). Some rolling distributions have moved to
 \texttt{binwalk} v3 (the Rust rewrite), whose flags differ: check
 \texttt{binwalk -h | head -1}. Do not \texttt{pip install binwalk} to
 get v2 back -- the PyPI package is a stale 2.1.0; build v2 from the
-ReFirmLabs source tag, or use the container. Binwalk~2 refuses to run
-extraction utilities as root: inside the container, or under
+ReFirmLabs source tag, or use \texttt{master-extras}. Binwalk~2 refuses to run
+extraction utilities as root: inside \texttt{master-extras}, or under
 \texttt{sudo}, add \texttt{--run-as=root} to every \texttt{-e}. On a
 host, \texttt{-E -J} needs \texttt{python3-matplotlib} to write its
-PNG (the container has it).
+PNG (\texttt{master-extras} has it).
 \end{notebox}
 
 \subsection*{Working tree}
@@ -102,6 +109,8 @@ together:
 \begin{lstlisting}[language=bash]
 mkdir -p ~/fwlab/<vendor>-<model>-<version> && cd $_
 # everything for this image -- the .bin, *.extracted, notes.md -- lives here
+# in master-extras:  mkdir -p /labs/firmware/<name> && cd $_
+#                    cp /labs/captures/firmware.bin .
 \end{lstlisting}
 
 \begin{stepbox}{1 -- Source a lawful image and pin its provenance}
@@ -114,6 +123,14 @@ Choose one image you may lawfully analyse:
         updater, JTAG/SPI flash dump).
   \item An ICS artefact you are entitled to via a partner programme
         (Siemens Industry Online Support, Rockwell PCDC).
+  \item The firmware of the CybICS training board, whose plant the
+        course lab simulates: its source is published under MIT in the
+        CybICS repository (\texttt{software/stm32}: Zephyr RTOS on an
+        STM32G070RB, Arm Cortex-M0+, 128\,KB flash), with build
+        instructions in its README. Built yourself (outside the lab, it
+        needs the Zephyr toolchain), it is a lawful bare-metal target for
+        the ``no filesystem'' branch of Step~2, and you can check every
+        finding against the source.
 \end{itemize}
 Pin provenance immediately -- a finding with no chain of custody is
 worthless in a disclosure.
@@ -125,12 +142,14 @@ sha256sum firmware.bin | tee firmware.sha256
 # download date/time (UTC), and how you are entitled to the image.
 \end{lstlisting}
 
+\par\noindent\begin{minipage}{\linewidth}
 \textbf{Expected output} -- a stable 64-hex-char digest that matches
 the vendor-published value (if one exists):
 
 \begin{lstlisting}
 3f9a...c21e  firmware.bin
 \end{lstlisting}
+\end{minipage}\par
 
 \textbf{What to look for:} if the vendor publishes a hash, it must
 match. A mismatch means a truncated download or a tampered mirror --
@@ -198,6 +217,7 @@ cat rootfs/etc/shadow 2>/dev/null
 find rootfs -name '*.conf' | head
 \end{lstlisting}
 
+\par\noindent\begin{minipage}{\linewidth}
 \textbf{Expected output} -- a recognisable Linux root tree and a
 \texttt{passwd} file:
 
@@ -208,6 +228,7 @@ $ cat rootfs/etc/passwd
 root:$1$abcd$Xy...:0:0:root:/root:/bin/sh
 admin:x:1000:1000:admin:/home/admin:/bin/sh
 \end{lstlisting}
+\end{minipage}\par
 
 \textbf{What to look for:} a \texttt{root} entry with a populated
 password hash field (not \texttt{x}, not \texttt{*}) means the hash is
@@ -356,6 +377,7 @@ diff -u rootfs.old/etc/passwd rootfs.new/etc/passwd
 radiff2 -A -C rootfs.old/usr/sbin/httpd rootfs.new/usr/sbin/httpd | head
 \end{lstlisting}
 
+\par\noindent\begin{minipage}{\linewidth}
 \textbf{Expected output} -- a small, targeted change set pointing at a
 security fix:
 
@@ -363,6 +385,7 @@ security fix:
 Files rootfs.old/usr/sbin/httpd and rootfs.new/usr/sbin/httpd differ
 - if (strcmp(pass, "Zte521") == 0) return 1;   /* removed in new */
 \end{lstlisting}
+\end{minipage}\par
 
 \textbf{What to look for:} a changed file count in the single digits
 clustered around one daemon, an added bounds check, or a removed

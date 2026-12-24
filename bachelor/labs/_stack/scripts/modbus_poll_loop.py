@@ -1,21 +1,31 @@
 #!/usr/bin/env python3
-"""Lab 06 helper: generate a steady stream of legitimate Modbus reads
-so that Zeek can build a baseline.
+"""Generate steady, legitimate Modbus traffic (an extra HMI-like poller) for baselines and detection labs.
+
+    python3 /labs/scripts/modbus_poll_loop.py &        # every 2 s: FC 03 read of HR 1124-1134 and FC 01 of coils 0-3
+    pkill -f modbus_poll_loop                          # stop it
 """
+import argparse
 import time
+
 from pymodbus.client import ModbusTcpClient
 
-HOST = "172.28.0.10"
-PORT = 502
+ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+ap.add_argument("--host", default="172.18.0.3")
+ap.add_argument("--interval", type=float, default=2.0)
+a = ap.parse_args()
 
-c = ModbusTcpClient(HOST, port=PORT)
-c.connect()
+c = ModbusTcpClient(a.host, port=502, timeout=3)
 try:
     while True:
-        rr = c.read_holding_registers(address=0, count=10, slave=1)
-        if rr.isError():
-            print("err:", rr)
-        time.sleep(2)
+        if not c.connected:
+            c.connect()
+        try:
+            c.read_holding_registers(1124, count=11, device_id=1)
+            c.read_coils(0, count=4, device_id=1)
+        except Exception as e:   # the PLC restarts in some labs; keep polling
+            print("poll error:", e)
+            c.close()
+        time.sleep(a.interval)
 except KeyboardInterrupt:
     pass
 finally:

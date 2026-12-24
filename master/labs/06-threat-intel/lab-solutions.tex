@@ -133,19 +133,22 @@ least two gaps.
 \toprule
 \textbf{Txxxx} & \textbf{Detection} & \textbf{Telemetry} & \textbf{Coverage} \\
 \midrule
-T1692.001 & Zeek notice on unsolicited Modbus write & \texttt{modbus.log},\newline\texttt{notice.log} & Full (lab proves it) \\
-T0836 & Same notice, write-register func codes  & \texttt{modbus.log} & Partial (value-context missing) \\
-T0846 & Conn-count heuristic (host fan-out)     & \texttt{conn.log} & Partial (noisy) \\
-T0859 & --                                     & no IAM/auth log in lab & \textbf{Gap} \\
-T0814 & --                                     & no relay/OPC telemetry & \textbf{Gap} \\
+T1692.001 & Zeek \texttt{Unsolicited\_Write} notice, one per write FC 5/6/15/16 & \texttt{notice.log},\newline\texttt{modbus.log} & Full for Modbus to the PLC (lab proves it: \texttt{FC=6} from .100) \\
+T0836 & Same notice & \texttt{modbus.log} has no register or value & Partial (cannot tell a no-op from a forged pressure) \\
+T0846 & Fan-out in conn records & \texttt{conn.log}, PLC only & Partial (a sweep shows only where it hits the PLC) \\
+T0812 / T0859 & POST \texttt{/login} to the OpenPLC web UI & \texttt{http.log} & Partial (browser logins arrive from the proxy .250; outcome not logged) \\
+T0858 & -- (S7 CPU stop on port 102) & \texttt{conn.log}: connection, no S7 analyzer & \textbf{Gap} \\
+T0814 & -- & no sensor at OPC~UA (.5) or MQTT (.30) & \textbf{Gap} \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-Teaching point: the Bachelor lab can demonstrate the Modbus-impact techniques
-convincingly but has no identity or protective-relay telemetry, so
-account-abuse and DoS-on-relay techniques are honest blind spots -- exactly the
-kind of gap a real OT SOC must acknowledge.
+Teaching point: one sensor at one host. Zeek sees the PLC's traffic only, so
+the Modbus-impact techniques are demonstrable while everything that happens at
+the OPC~UA server, the broker or the HMI is a blind spot. The CybICS IDS has
+the right rules (Modbus flood, unauthorised write) but reports 0 hits here: it
+sees only its own traffic. A rule without telemetry is a gap, not coverage --
+exactly the distinction a real OT SOC must make.
 \end{solutionbox}
 
 \begin{solutionbox}{Step 5 -- worked Diamond Model (Industroyer2, Apr 2022)}

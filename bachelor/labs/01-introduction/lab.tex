@@ -13,11 +13,11 @@
 
 \begin{goalbox}
 Get your bearings in the OT world. By the end of this lab you will have
-the lab stack running on your machine, watched a real soft-PLC react to
-a wire-level Modbus read, and mapped the human stakeholders around one
-industrial system you can physically see. No EE or PLC background is
-assumed: every OT term in this sheet is anchored to an IT analogue you
-already know.
+the course lab running on your machine, watched a real soft-PLC that
+controls a (simulated) gas-pressure plant answer a wire-level Modbus
+read, and mapped the human stakeholders around one industrial system
+you can physically see. No EE or PLC background is assumed: every OT
+term in this sheet is anchored to an IT analogue you already know.
 \end{goalbox}
 
 \subsection*{Mental model before you start}
@@ -31,62 +31,72 @@ analogue of a Grafana dashboard: a screen that polls the PLC and shows
 live values to a human operator. Keep these three mappings in mind --
 the lab will refer to all of them.
 
+\smallskip
+\noindent\textbf{The plant.} The lab runs \emph{CybICS}, an open-source
+training plant (MIT licence). A supply refills a \emph{gas storage tank}
+(GST); a \emph{compressor} moves the gas into a \emph{high-pressure
+tank} (HPT); a \emph{system valve} feeds the consumer. An OpenPLC
+soft-PLC switches compressor, valve and refill; a process simulation
+plays the tanks and sensors; the FUXA HMI shows it all to the
+operator. Pressures are integers from 0 to 255 (``bar'').
+
 \begin{warnbox}
-Everything in this lab happens on the lab stack on your own machine.
-Do \textbf{not} run \texttt{nmap}, \texttt{modbus\_read.py}, or any
-other probe against a device you walked past in Step 4, against
-campus infrastructure, or against any IP outside
-\texttt{172.28.0.0/16}. Touching a real PLC without written
+Everything in this lab runs in the lab on your own machine. Do
+\textbf{not} run \texttt{nmap}, \texttt{modbus\_read.py}, or any other
+probe against a device you walked past in Step 4, against campus
+infrastructure, or against any address outside the lab network
+\texttt{172.18.0.0/24}. Touching a real PLC without written
 authorisation is a criminal offence in most jurisdictions (in Germany:
 \S 202a, 202c, 303b StGB) and can trigger a safety event in the
-physical world. Observe with your eyes, attack only the containers.
+physical world. Observe with your eyes, attack only the lab.
 \end{warnbox}
 
 \subsection*{Pre-flight}
-Open a terminal in the lab stack directory and bring everything up.
-The first \texttt{up} pulls images, so allow a couple of minutes on a
-fresh machine.
+Open a terminal on your computer in the lab directory and start the
+lab. The first start downloads about 4\,GB and builds two images, so
+allow several minutes on a fresh machine.
 
 \begin{lstlisting}[language=bash]
 cd bachelor/labs/_stack
-docker compose up -d
-docker compose ps
+./lab up          # starts the plant, the course services, the terminal
+./lab check       # is the lab healthy and contained?
 \end{lstlisting}
 
-\noindent The stack has seven containers: \texttt{is-landing},
-\texttt{is-openplc}, \texttt{is-openplc-init}, \texttt{is-opcua},
-\texttt{is-mqtt}, \texttt{is-student}, and \texttt{is-zeek}. The
-one-shot \texttt{is-openplc-init} exits with code~0 once it has started
-the PLC, so it only shows up in \texttt{docker compose ps -a}. Every
-long-running container must show \texttt{Up} or \texttt{Up (healthy)}.
-If any is restarting, jump to the Troubleshooting section before
-continuing.
+\noindent \texttt{./lab up} ends by printing the web addresses of the
+lab (all on \texttt{127.0.0.1}, reachable only from your computer).
+\texttt{./lab check} must pass; if it does not, jump to the
+Troubleshooting section before continuing.
+
+Now open the \emph{attacker terminal}: either
+\url{http://127.0.0.1:7681} in your browser, or \texttt{./lab shell} in
+the terminal on your computer. Both give you the same shell:
 
 \begin{lstlisting}[language=bash]
-docker compose exec student bash
-# inside the student container:
 ip -4 addr show eth0 | grep inet
-# expect:  inet 172.28.0.20/16 ...
+# expect:  inet 172.18.0.100/24 ...
 \end{lstlisting}
 
-\noindent The \texttt{student} container at \texttt{172.28.0.20} is your
-attacker/operator workstation throughout the course. It already has
-\texttt{python3}, \texttt{pymodbus}, \texttt{nmap}, \texttt{tshark},
-\texttt{curl}, and \texttt{mosquitto-clients} installed.
+\noindent The attacker terminal at \texttt{172.18.0.100}
+(prompt \texttt{root@attack-machine:/labs\#}) is your workstation
+throughout the course. It already has \texttt{python3} with
+\texttt{pymodbus}, \texttt{nmap}, \texttt{tcpdump}, \texttt{tshark},
+\texttt{curl} and \texttt{mosquitto-clients}. All commands in the steps
+below run in it unless the step says ``on your computer''.
 
 \needspace{14\baselineskip}
 \begin{stepbox}{1 -- Confirm the services are reachable}
-Still inside the \texttt{student} container, ping the three OT
-endpoints by name -- Docker's embedded DNS resolves the service names
-to their fixed addresses on the \texttt{is-lab} bridge.
+In the attacker terminal, resolve the main plant hosts by name -- the
+lab's DNS resolves the service names to their fixed addresses on the
+lab network -- and check that their ports are open.
 
 \par\noindent\begin{minipage}{\linewidth}\vspace*{\medskipamount}
 \begin{lstlisting}[language=bash]
-getent hosts openplc opcua mqtt landing
-# expect four lines, one per service, on 172.28.0.{10,11,12,5}
-nc -zv openplc 502        # Modbus TCP
+getent hosts openplc fuxa opcua mqtt
+# expect four lines, on 172.18.0.{3,4,5,30}
+nc -zv openplc 502        # Modbus/TCP (the PLC)
+nc -zv fuxa    1881       # the HMI (web)
 nc -zv opcua   4840       # OPC UA binary
-nc -zv mqtt    1883       # MQTT
+nc -zv mqtt    1883       # MQTT broker
 \end{lstlisting}
 \end{minipage}\par
 
@@ -95,85 +105,102 @@ with \texttt{curl -I https://service/}. We are just asking ``is the
 port open?'' before talking the protocol on top of it.
 \end{stepbox}
 
-\begin{stepbox}{2 -- Browse the landing page and the OpenPLC web UI}
-On your \emph{host} (not inside the container), open two browser tabs:
+\begin{stepbox}{2 -- The plant from above: plant view, HMI, OpenPLC}
+On your \emph{computer}, open these browser tabs:
 
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \url{http://127.0.0.1:8000} -- the lab landing page. It links
-        to every lab PDF and gives a one-page picture of the stack.
+  \item \url{http://127.0.0.1:8000} -- the course page. It links to
+        every lab sheet.
+  \item \url{http://127.0.0.1:8090} -- the plant view: the tanks,
+        compressor and valves, animated by the process simulation.
+  \item \url{http://127.0.0.1:1881} -- the HMI (FUXA). It opens with a
+        \emph{Sign in} dialog; click \textbf{Cancel} to watch without
+        logging in. Note the values table and the
+        \texttt{Running}~/ \texttt{Automatic} indicators.
   \item \url{http://127.0.0.1:8080} -- the OpenPLC web UI. Log in
         with \texttt{openplc} / \texttt{openplc}.
 \end{itemize}
 
 In the OpenPLC UI, open \textbf{Monitoring}. You are looking at the
-HMI side of a PLC: a table of named variables (\texttt{Start},
-\texttt{Stop}, \texttt{Motor}, \ldots) with their type, their I/O
-location (\texttt{\%IX0.0}, \texttt{\%QX0.0}, \ldots) and their current
-value. Identify, in writing:
+inside of the PLC: a table of the program's named variables
+(\texttt{gst}, \texttt{hpt}, \texttt{compressor}, \ldots) with their
+type, their location (\texttt{\%QX0.1}, \texttt{\%MW100}, \ldots) and
+their live value. Identify, in writing:
 
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item which variables are \emph{inputs} (the PLC reads them from the
-        plant -- switches, sensors),
-  \item which are \emph{outputs} (the PLC drives them -- motors,
-        valves, lamps),
-  \item which are \emph{internal state} (counters, flags).
+  \item which variables are \emph{measurements} the PLC reads from the
+        plant (pressures, sensors),
+  \item which are \emph{outputs} the PLC drives (compressor, valves,
+        a blinking heartbeat lamp),
+  \item which are \emph{commands} from the operator (set from the HMI),
+  \item which are \emph{internal state} of the program.
 \end{itemize}
 
-Cross-check your answer against the program source in
-\texttt{\_stack/scripts/}\allowbreak\texttt{ladder/conveyor.st}:
-\texttt{\%IX} marks an input, \texttt{\%QX} an output.
+Cross-check against the program source,
+\texttt{/labs/scripts/}\allowbreak\texttt{ladder/cybICS.st} (open it
+with \texttt{less} in the terminal): \texttt{\%QX} marks an output bit
+(a \emph{coil}), \texttt{\%MW} a 16-bit word (a \emph{holding
+register}). The comment lines tell you what each part does.
 
-\emph{IT analogue:} the Monitoring page is a Grafana dashboard pinned
-on top of a single backend. The program behind it runs every 20\,ms
-(the \texttt{TASK} line at the end of \texttt{conveyor.st}) -- a hard
+\emph{IT analogue:} the Monitoring page is a debugger's watch window on
+a single backend. The program behind it runs every 50\,ms (the
+\texttt{TASK} line at the end of \texttt{cybICS.st}) -- a hard
 real-time deadline, not a best-effort latency target.
 \end{stepbox}
 
+\needspace{16\baselineskip}
 \begin{stepbox}{3 -- First Modbus read from outside}
-From inside the \texttt{student} container, talk Modbus to the PLC.
-The script \texttt{modbus\_read.py} opens a TCP connection to
-\texttt{172.28.0.10:502}, reads ten consecutive holding registers
-starting at address \texttt{0}, and prints them.
+From the attacker terminal, talk Modbus to the PLC. The course script
+\texttt{modbus\_read.py} connects to \texttt{172.18.0.3:502}, reads the
+plant's holding registers and coils, and prints them with names:
 
 \begin{lstlisting}[language=bash]
-docker compose exec student python3 /labs/scripts/modbus_read.py
+python3 /labs/scripts/modbus_read.py
 \end{lstlisting}
 
-Expected output (values will depend on the running program):
+Output (your pressures will differ; they change every second):
 
 \begin{lstlisting}
-Registers 0..9: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+GST  76 bar | HPT  88 bar | stop 0 | manual 0 | operational 1 | blowout 0
+|| compressor 0 | valve 1 | refill 1 | heartbeat 0
 \end{lstlisting}
 
-Now break the script down. Open
-\texttt{bachelor/labs/\_stack/scripts/modbus\_read.py} on your host:
+\noindent (one line on your screen). Now do the same read by hand, so
+that you see what is on the wire. Paste this into the terminal:
 
 \begin{lstlisting}[language=Python]
+python3 - <<'PY'
 from pymodbus.client import ModbusTcpClient
-c = ModbusTcpClient("172.28.0.10", port=502)
+c = ModbusTcpClient("172.18.0.3", port=502)
 c.connect()
-rr = c.read_holding_registers(address=0, count=10, slave=1)
-print("Registers 0..9:", rr.registers)
+rr = c.read_holding_registers(1124, count=11, device_id=1)
+print("Registers 1124..1134:", rr.registers)
 c.close()
+PY
 \end{lstlisting}
 
-Four observations to write down:
+\noindent It prints eleven bare numbers, for example
+\texttt{[138, 0, 62, 0, 0, 0, 0, 0, 1, 0, 0]}. Four observations to
+write down:
 
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item There is no authentication. No username, no password, no
         token, no TLS. The PLC answered because we asked.
-  \item \texttt{slave=1} is the Modbus \emph{unit ID} -- a 1-byte
+  \item \texttt{device\_id=1} is the Modbus \emph{unit ID} -- a 1-byte
         sub-addressing field. On a single PLC it is almost always 1.
-  \item The values are \emph{unsigned 16-bit integers}. Two consecutive
-        registers can encode a 32-bit value; four can encode a float.
-        The PLC and the client must agree out-of-band on the layout.
+  \item The values are \emph{unsigned 16-bit integers} with no names
+        and no units. That register 1124 is the GST pressure and 1126
+        the HPT pressure is agreed out of band: OpenPLC maps the
+        program's \texttt{\%MW100} to register 1124, \texttt{\%MW102}
+        to 1126, and someone has to write that down.
   \item This is exactly the protocol used in production plants today.
         It is not a teaching toy.
 \end{itemize}
 
 \emph{IT analogue:} imagine an HTTP API that exposes
-\texttt{GET /array?from=0\&len=10} with no auth and no schema. That is
-Modbus -- and it is the dominant fieldbus protocol on the planet.
+\texttt{GET /array?from=1124\&len=11} with no auth and no schema. That
+is Modbus -- and it is still one of the most widely used industrial
+protocols.
 \end{stepbox}
 
 \begin{stepbox}{4 -- Spot eight industrial systems near the classroom}
@@ -202,7 +229,7 @@ For each, fill one row of a table with these columns:
 
 \begin{stepbox}{5 -- Stakeholder map for one system}
 Pick one row from Step 4 -- ideally a system you walked past, not the
-PLC in the container. Draw a stakeholder diagram with at least these
+plant in the lab. Draw a stakeholder diagram with at least these
 five roles: \textbf{operator} (the human who pushes the buttons day to
 day), \textbf{owner} (the entity carrying the bill and the legal
 risk), \textbf{integrator} (the company that installed it),
@@ -243,85 +270,74 @@ Avoid the easy answer ``they're just lazy''. They aren't.
 \end{stepbox}
 
 \subsection*{Stretch goal -- wire-level meets HMI}
-Open the OpenPLC \textbf{Monitoring} page in one window. In a terminal,
-start a loop that reads the two output coils (\texttt{Motor},
-\texttt{Lamp}) ten times a second for 30 seconds:
+Put the HMI tab (\url{http://127.0.0.1:1881}, Sign-in dialog
+cancelled) next to your terminal. Start a read loop that prints the
+plant's state once a second for 30 seconds:
 
 \begin{lstlisting}[language=bash]
-docker compose exec student python3 -c '
-import time
-from pymodbus.client import ModbusTcpClient
-c = ModbusTcpClient("172.28.0.10", port=502); c.connect()
-for _ in range(300):
-    print("Motor, Lamp:", c.read_coils(address=0, count=2, slave=1).bits[:2])
-    time.sleep(0.1)
-c.close()'
+python3 /labs/scripts/modbus_read.py -n 30
 \end{lstlisting}
 
-\noindent While it runs, switch the motor on from a second terminal by
-writing coil~0 -- the unauthenticated write you will dissect in Lab~02:
+\noindent While it runs, open a second attacker terminal (a second
+browser tab or \texttt{./lab shell}) and press the plant's STOP button
+from the wire -- one unauthenticated Modbus write to the
+\texttt{stop} register, which you will dissect in later labs:
 
 \begin{lstlisting}[language=bash]
-docker compose exec student python3 /labs/scripts/modbus_inject.py
+python3 /labs/scripts/modbus_inject.py stop
+# FC 06 write HR 1128 := 1: accepted; read back 1
 \end{lstlisting}
 
-\noindent Within a fraction of a second the loop prints
-\texttt{[True, True]} and the Monitoring page shows \texttt{Motor} and
-\texttt{Lamp} as \texttt{TRUE}. The page reads the PLC over Modbus too:
-the bit in the browser and the bit on the terminal are the \emph{same}
-memory cell, seen from two angles -- HMI on top, wire on the side. That
-is the entire idea of this course in one exercise.
+\noindent Within a second the loop prints \texttt{stop 1} and
+\texttt{compressor 0 | valve 0 | refill 0}, and \texttt{operational}
+drops to 0: the PLC has switched every output off. The HMI turns its
+\texttt{Running} indicator into a red \texttt{Stopped} and shows the
+system as \texttt{Non operational}. The HMI reads the PLC over Modbus
+too: the value in the browser and the number on the terminal are the
+\emph{same} register, seen from two angles -- HMI on top, wire on the
+side. That is the entire idea of this course in one exercise.
 
-\texttt{Motor} stays \texttt{TRUE} after the write because the
-program's seal-in latch holds it. (You cannot press \texttt{Start}
-instead: the Force option on the Monitoring page has no effect in this
-OpenPLC build, and inputs are read-only over Modbus.) Switch the motor
-off again before you leave:
+The plant stays stopped: \texttt{stop} is a command register, and
+nothing in the program writes it back. Start the plant again before you
+leave, and check that the loop shows \texttt{stop 0} again:
 
 \begin{lstlisting}[language=bash]
-docker compose exec student python3 -c '
-from pymodbus.client import ModbusTcpClient
-c = ModbusTcpClient("172.28.0.10", port=502); c.connect()
-c.write_coil(address=0, value=False, slave=1); c.close()'
+python3 /labs/scripts/modbus_inject.py run
 \end{lstlisting}
 
 \subsection*{Troubleshooting}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{\texttt{docker compose ps} shows \texttt{is-openplc}
-        restarting.} Check \texttt{docker compose logs openplc}. On
-        Apple Silicon, the \texttt{platform: linux/amd64} line in
-        \texttt{docker-compose.yml} is mandatory; without Rosetta 2
-        the image will not start.
-  \item \textbf{Port 502 reports ``connection refused''.} The PLC web
-        UI is up but no program is loaded. Confirm
-        \texttt{is-openplc-init} exited \texttt{0}; if it failed,
-        \texttt{docker compose up -d openplc-init} re-runs the
-        bootstrap. As a last resort, log into the OpenPLC UI and click
-        \textbf{Start PLC} manually.
-  \item \textbf{\texttt{modbus\_read.py} hangs.} The PLC is reachable
-        on TCP but the Modbus service is not yet answering. Wait 10
-        seconds and retry; the runtime takes a moment after
-        \texttt{Start PLC}.
-  \item \textbf{Host port 502 conflicts with another process.} On
-        Linux, ports below 1024 need root or a one-off
-        \texttt{sysctl net.ipv4.ip\_unprivileged\_port\_start=502}.
-        The lab works perfectly without the host port-forward as long
-        as you exec into \texttt{student}.
-  \item \textbf{\url{http://127.0.0.1:8000} shows ``connection
-        refused''.} The \texttt{landing} container is down or its bind
-        mount could not be created; \texttt{docker compose up -d
-        landing} usually clears it.
+  \item \textbf{\texttt{./lab up} stops with ``Docker is not
+        running'' or ``too old''.} Start Docker Desktop (or the Docker
+        service); the lab needs Docker Engine 28 or newer.
+  \item \textbf{\texttt{./lab up} says another network already uses
+        the lab addresses.} A CybICS or Industrial Cyber School lab is
+        still running on this computer; stop it as the message says.
+  \item \textbf{\texttt{./lab check} fails.} Run \texttt{./lab down},
+        then \texttt{./lab up} again, and do not use the lab until the
+        check passes.
+  \item \textbf{\texttt{modbus\_read.py} prints ``no Modbus/TCP
+        connection''.} The PLC is still starting. \texttt{./lab status}
+        on your computer lists the containers; wait 10 seconds and
+        retry. As a last resort \texttt{./lab reset} puts the whole
+        lab back to its start state.
+  \item \textbf{A page on \texttt{127.0.0.1} does not load.} Check
+        the addresses that \texttt{./lab status} prints; if another
+        program on your computer already uses one of these ports, stop
+        it and run \texttt{./lab up} again.
 \end{itemize}
 
 \begin{deliverbox}
 Hand in a single PDF containing:
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{Step 1:} terminal output of \texttt{docker compose ps}
-        and the three \texttt{nc -zv} probes.
+  \item \textbf{Pre-flight and Step 1:} the output of
+        \texttt{./lab check}, the address of the attacker terminal, and
+        the four \texttt{nc -zv} probes.
   \item \textbf{Step 2:} a screenshot of the OpenPLC Monitoring page
-        and your input/output/state classification of its variables.
-  \item \textbf{Step 3:} the terminal output of \texttt{modbus\_read.py}
-        plus your four-bullet write-up.
+        and your measurement/output/command/state classification of
+        its variables.
+  \item \textbf{Step 3:} the output of \texttt{modbus\_read.py} and of
+        the hand-made read, plus your four-bullet write-up.
   \item \textbf{Step 4:} an 8-row table (System / Class / Worst case
         / Owner).
   \item \textbf{Step 5:} the stakeholder diagram with C-I-A tags.
@@ -341,10 +357,16 @@ The stretch goal is optional and earns bonus credit.
   \item Dragos, \emph{ICS/OT Cybersecurity Year in Review} (latest
         annual edition), \url{https://www.dragos.com/ot-cybersecurity-year-in-review/}
         -- read the executive summary for current threat groups.
+  \item CybICS, the training plant of this lab (MIT licence),
+        \url{https://github.com/CybICS-lab/CybICS} -- its landing page
+        in the lab (\url{http://127.0.0.1:8082}) has a Theory Path and
+        CTF challenges. Go further: CybICS challenge
+        \emph{Understanding the Physical Process} on the landing page
+        (\texttt{/ctf}).
   \item OpenPLC Project, \emph{OpenPLC Runtime Documentation},
         \url{https://openplcproject.com/docs/} -- skim the
-        ``Modbus Addressing'' page; you will see exactly the registers
-        you read in Step 3.
+        ``Modbus Addressing'' page; it explains why \texttt{\%MW100}
+        is register 1124.
   \item Modbus Organization, \emph{Modbus Application Protocol
         Specification V1.1b3}, 2012,
         \url{modbus.org/specs.php} -- 50 short pages; the

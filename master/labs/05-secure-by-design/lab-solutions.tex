@@ -20,6 +20,18 @@ alternative with sound reasoning earns full marks. Mark the
 \emph{reasoning}, not conformance to this exact dossier.
 \end{goalbox}
 
+\begin{solutionbox}{Step 0 -- The course lab as an anti-example (optional)}
+Measured on the course lab with \texttt{./lab up master}: \texttt{nmap -sn}
+from the attacker terminal (172.18.0.100) finds 12 hosts on one /24 (11
+without the analysis box .40), and the attacker reaches every one of them
+directly; there is no default route (no internet). What a good answer names as missing: no separation of control
+(PLC), supervisory (HMI, OPC~UA) and IIoT (broker, gateway) zones; no
+conduit filter (the attacker can write the PLC over Modbus, which has no
+login); an anonymous broker; no iDMZ between the engineering workstation
+and the cell. The point is that CybICS is \emph{built} vulnerable for
+training; NorthCell must not inherit any of these.
+\end{solutionbox}
+
 \begin{solutionbox}{Step 1 -- Sample zone model + SL-T}
 A defensible zoning of NorthCell. Accept any partition where each zone
 groups one threat profile / consequence class, and SL-T is justified by

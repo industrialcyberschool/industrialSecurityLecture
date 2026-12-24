@@ -12,17 +12,20 @@
 \labheader
 
 \begin{goalbox}
-Treat the lab Docker stack as a tiny plant. (a) Discover every host on the
-\texttt{172.28.0.0/16} network and pin each one to a Purdue level.
-(b) Probe which TCP ports are reachable from the \emph{student} container --
-those are the \emph{conduits} that exist today.
-(c) Capture one Modbus poll, count packets per direction, and decide whether
-each source--destination pair is in policy.
-(d) Write a deny-by-default \texttt{nftables} ruleset that enforces the zone
-boundaries you drew.
+Treat the course lab as a small plant -- it is one: the CybICS
+gas-pressure plant with its PLC, HMI, OPC~UA server, an IIoT gateway and
+an MQTT broker. (a) Discover every host on the lab network
+\texttt{172.18.0.0/24} and pin each one to a Purdue level.
+(b) Probe which TCP ports are reachable from the \emph{attacker
+terminal} -- those are the \emph{conduits} that exist today.
+(c) Capture at the PLC's switch port, count packets per direction and
+per client, and decide whether each source--destination pair is in
+policy.
+(d) Write a deny-by-default \texttt{nftables} ruleset that enforces the
+zone boundaries you drew.
 \end{goalbox}
 
-\begin{notebox}{}
+\begin{notebox}
 \textbf{IT analogy first.} A Purdue level is just a \emph{DMZ tier}: L0--L2
 is the inside LAN (databases, internal services), L3 is your application
 tier, L3.5 is the classical DMZ (reverse proxies, jump hosts), L4--L5 is
@@ -35,38 +38,39 @@ just a networking problem.
 
 \section*{Pre-flight}
 
-\begin{stepbox}{0 -- Bring up the stack and shell into the student}
-You did this in Lab 02; the same commands apply.
+\begin{stepbox}{0 -- Start the lab and open the attacker terminal}
+You did this in Lab 02; on your computer:
 \begin{lstlisting}[language=bash]
 cd bachelor/labs/_stack
-docker compose up -d
-docker compose ps          # every service should show "Up" / "running"
+./lab up
+./lab check          # must end with "The lab is healthy and contained."
 \end{lstlisting}
 
-Every command below runs \emph{inside} the \texttt{student} container --
-that container plays the role of an engineering workstation parked on the
-plant network. Open a shell in it:
+Every command below runs in the \emph{attacker terminal}
+(\url{http://127.0.0.1:7681} or \texttt{./lab shell}) unless the step
+says otherwise. It plays a laptop that someone has plugged into the
+plant network. Check where you are:
 
 \begin{lstlisting}[language=bash]
-docker compose exec student bash
-# you are now 172.28.0.20 on the is-lab bridge network
 ip -4 addr show eth0 | grep inet
 ip route
 \end{lstlisting}
 
-Expected: one IPv4 address \texttt{172.28.0.20/16} on \texttt{eth0} and a
-default route via \texttt{172.28.0.1} (the Docker bridge gateway). If you
-do not see \texttt{172.28.0.20}, stop and fix the stack before continuing.
+Expected: one IPv4 address \texttt{172.18.0.100/24} on \texttt{eth0},
+and a single route, \texttt{172.18.0.0/24 dev eth0 \ldots\ src
+172.18.0.100}. There is \emph{no default route}: the lab network is
+internal and has no way out to the internet or to your network. Note
+that in your hand-in -- it is the first boundary you will draw.
 \end{stepbox}
 
 \begin{warnbox}
-Everything in this lab runs inside the lab containers. Do \emph{not}
+Everything in this lab runs inside the course lab. Do \emph{not}
 point \texttt{nmap}, \texttt{tcpdump}, or any of these scripts at hosts,
 PLCs, or networks that you do not own. On a production OT network, even
 a version scan (\texttt{nmap -sV}) can make legacy controllers hang or
 reboot: their network stacks were never tested against unexpected
 probes.
-The Docker stack here is intentionally flat (no firewall between
+The lab network is intentionally flat (no firewall between the
 containers) so you can \emph{see} the problem that real plants use the
 techniques in this lab to fix.
 \end{warnbox}
@@ -74,55 +78,88 @@ techniques in this lab to fix.
 \section*{Part A -- Host discovery and Purdue mapping}
 
 \begin{stepbox}{1 -- Sweep the lab subnet with nmap}
-From inside the student container:
 \begin{lstlisting}[language=bash]
-nmap -sn -n 172.28.0.0/24
+nmap -sn -n 172.18.0.0/24 | grep report
 \end{lstlisting}
 
-\texttt{-sn} skips port scanning and just pings (ICMP + ARP on a local
-bridge). \texttt{-n} disables DNS. You should see at least five hosts up:
+\texttt{-sn} skips port scanning and just checks which addresses answer
+(ARP on a local network). \texttt{-n} disables DNS. You should see
+eleven hosts:
 
 \begin{lstlisting}
-Nmap scan report for 172.28.0.1     # Docker bridge gateway
-Nmap scan report for 172.28.0.5     # landing  (web overview)
-Nmap scan report for 172.28.0.6     # openplc-init (sidecar, may be gone)
-Nmap scan report for 172.28.0.10    # openplc  (soft PLC, Modbus)
-Nmap scan report for 172.28.0.11    # opcua    (OPC UA server)
-Nmap scan report for 172.28.0.12    # mqtt     (Mosquitto broker)
-Nmap scan report for 172.28.0.20    # student  (you)
+Nmap scan report for 172.18.0.2      # hwio     process simulation
+Nmap scan report for 172.18.0.3      # openplc  the PLC
+Nmap scan report for 172.18.0.4      # fuxa     the HMI
+Nmap scan report for 172.18.0.5      # opcua    OPC UA server
+Nmap scan report for 172.18.0.6      # s7com    S7comm endpoint
+Nmap scan report for 172.18.0.20     # landing  CybICS landing page
+Nmap scan report for 172.18.0.21     # ids      CybICS IDS
+Nmap scan report for 172.18.0.30     # mqtt     MQTT broker
+Nmap scan report for 172.18.0.31     # gateway  IIoT edge gateway
+Nmap scan report for 172.18.0.250    # ui       web proxy to your browser
+Nmap scan report for 172.18.0.100    # attack-machine (you)
 \end{lstlisting}
 
-The \texttt{openplc-init} container is a short-lived bootstrap and may
-already be \texttt{Exited}; nmap will then not list \texttt{.6}. That is
-fine.
+The names come from the lab's address table (the banner of the attacker
+terminal, \texttt{cat /etc/motd}), not from nmap. With
+\texttt{./lab up master} a twelfth host, \texttt{.40}, appears; with
+\texttt{./lab up full} also the engineering workstation \texttt{.10}.
+Note that \texttt{.1} does not answer: your computer has no address on
+the lab network at all.
 \end{stepbox}
 
-\begin{stepbox}{2 -- Fingerprint each host (per-port banner)}
-\texttt{-sV} probes the open ports and tries to identify the service. Run
-it once per host so the output is readable:
+\begin{stepbox}{2 -- Which ports, which services?}
+First a fast port sweep of the hosts you found (a few seconds; the two
+ports above 10000 are DNP3 and EtherNet/IP):
 \begin{lstlisting}[language=bash]
-nmap -Pn -sV -p 1-10000 172.28.0.10   # openplc
-nmap -Pn -sV -p 1-10000 172.28.0.11   # opcua
-nmap -Pn -sV -p 1-10000 172.28.0.12   # mqtt
-nmap -Pn -sV -p 1-10000 172.28.0.5    # landing
+nmap -n --open -p 1-10000,20000,44818 \
+     172.18.0.2-6,20,21,30,31 | grep -E 'report|open'
 \end{lstlisting}
 
-Roughly what you should see:
+What you should see:
 
 \begin{lstlisting}
-172.28.0.10  502/tcp  open  modbus     Modbus TCP
-             8080/tcp open  http       Werkzeug httpd (Python 2.7)
-172.28.0.11  4840/tcp open  opcua-tcp?
-172.28.0.12  1883/tcp open  mosquitto  version 2.x
-172.28.0.5   80/tcp   open  http       nginx 1.27.x
+172.18.0.2   8090/tcp   open  opsmessaging     # plant view (web)
+172.18.0.3   102/tcp    open  iso-tsap         # S7comm
+             502/tcp    open  mbap             # Modbus/TCP
+             8080/tcp   open  http-proxy       # OpenPLC web UI
+             8443/tcp   open  https-alt
+             20000/tcp  open  dnp
+             44818/tcp  open  EtherNetIP-2
+172.18.0.4   1881/tcp   open  ibm-mqseries2    # FUXA HMI (web)
+172.18.0.5   4840/tcp   open  opcua-tcp
+172.18.0.6   1102/tcp   open  adobeserver-1    # S7comm
+172.18.0.20  80/tcp     open  http
+172.18.0.21  8443/tcp   open  https-alt
+172.18.0.30  1883/tcp   open  mqtt
 \end{lstlisting}
 
-\texttt{-Pn} skips host discovery (treat host as up); useful because some
-containers may not respond to ICMP. A trailing \texttt{?} means nmap
-only guessed from the port number -- the OPC UA server returns no
-banner it recognises. Record the raw port and move on. Version strings
-change with the images; the OpenPLC web UI, for instance, is a
-Python~2.7 Flask application served by Werkzeug.
+\noindent (shortened; the comments after \texttt{\#} are ours; \texttt{opsmessaging}, \texttt{ibm-mqseries2} and \texttt{adobeserver-1} are nmap's port-table names, wrong here). The service
+names in this sweep are only nmap's guess from the port number. Ask
+the services themselves with \texttt{-sV} -- on the PLC it takes about
+a minute:
+\begin{lstlisting}[language=bash]
+nmap -n -sV -p 102,502,8080,8443 172.18.0.3
+nmap -n -sV -p 1881 172.18.0.4
+nmap -n -sV -p 1883 172.18.0.30
+\end{lstlisting}
+
+Roughly what you should see (version strings change with the images):
+
+\begin{lstlisting}
+102/tcp   open  iso-tsap   Siemens S7 PLC
+502/tcp   open  modbus     Modbus TCP
+8080/tcp  open  http       Werkzeug httpd 2.3.7 (Python 3.11.2)
+8443/tcp  open  ssl/http   Werkzeug httpd 2.3.7 (Python 3.11.2)
+1881/tcp  open  http       Node.js Express framework
+1883/tcp  open  mosquitto  version 2.1.4
+\end{lstlisting}
+
+One PLC, six open ports, four industrial protocols. A trailing
+\texttt{?} in nmap's output means it only guessed. The banner of the
+landing page (\texttt{.20}, port 80) is left out on purpose: it is a
+CybICS challenge. Go further: CybICS challenge \emph{Service Scanning}
+on the landing page (\url{http://127.0.0.1:8082}, \texttt{/ctf}).
 \end{stepbox}
 
 \begin{stepbox}{3 -- Map each host to a Purdue level}
@@ -133,41 +170,49 @@ On paper or in your notes, fill in the table below. Think about
 \renewcommand{\arraystretch}{1.25}
 \begin{tabular}{|l|l|l|l|}
 \hline
-\textbf{Host} & \textbf{Role in the ``plant''} & \textbf{Purdue level} & \textbf{IT analogue} \\
+\textbf{Host} & \textbf{Role in the plant} & \textbf{Purdue level} & \textbf{IT analogue} \\
 \hline
-172.28.0.10 (openplc)  & ?  & ?  & ? \\
-172.28.0.11 (opcua)    & ?  & ?  & ? \\
-172.28.0.12 (mqtt)     & ?  & ?  & ? \\
-172.28.0.5  (landing)  & ?  & ?  & ? \\
-172.28.0.20 (student)  & ?  & ?  & ? \\
+172.18.0.2 (hwio)        & ?  & ?  & ? \\
+172.18.0.3 (openplc)     & ?  & ?  & ? \\
+172.18.0.4 (fuxa)        & ?  & ?  & ? \\
+172.18.0.5 (opcua)       & ?  & ?  & ? \\
+172.18.0.31 (gateway)    & ?  & ?  & ? \\
+172.18.0.30 (mqtt)       & ?  & ?  & ? \\
+172.18.0.250 (ui)        & ?  & ?  & ? \\
+172.18.0.100 (you)       & ?  & ?  & ? \\
 \hline
 \end{tabular}
 \end{center}
 
-\textbf{Hint.} OpenPLC controls a (simulated) physical process $\rightarrow$
-that is L1 (basic control) and the simulated I/O behind it is L0. The OPC
-UA server is the canonical SCADA/HMI plant-data broker $\rightarrow$ L2.
-MQTT is normally an IIoT broker that aggregates plant data for upper tiers
-$\rightarrow$ L3 or L3.5. The landing page is just an enterprise-facing
-HTML overview $\rightarrow$ L4. The student container is an engineering
-workstation; in a real plant it would sit at L2 or in the iDMZ.
+\textbf{Hint.} The simulation plays the tanks, sensors and actuators
+$\rightarrow$ L0. OpenPLC executes the control program $\rightarrow$
+L1. The HMI is where the operator supervises the process
+$\rightarrow$ L2. The OPC~UA server publishes plant data to whoever
+needs it above the HMI $\rightarrow$ L2 or L3. The gateway reads the
+PLC and pushes the values to the broker, which aggregates IIoT data for
+upper tiers or a cloud $\rightarrow$ L3 / L3.5. The web proxy is the
+only way from your computer into the lab: a remote-access gateway
+$\rightarrow$ iDMZ. You are an unmanaged laptop: which level
+\emph{should} a laptop have?
+(\texttt{s7com}, \texttt{landing} and \texttt{ids} are optional:
+place them if you can argue it.)
 
 \emph{One sentence per host explaining why.}
 \end{stepbox}
 
 \begin{stepbox}{4 -- Draw the zones-and-conduits diagram}
 Take any tool you like -- pen and paper, \texttt{draw.io},
-\texttt{excalidraw}, \texttt{mermaid} -- and draw the lab stack as zones
-and conduits:
+\texttt{excalidraw}, \texttt{mermaid} -- and draw the lab as zones and
+conduits:
 
 \begin{itemize}\setlength{\itemsep}{2pt}
   \item One rectangle per \emph{zone}, labelled with a Purdue level and an
         IEC 62443 SL-T target (1--4). At minimum: a \textbf{Control zone}
-        (PLC + its I/O), a \textbf{Supervisory zone} (HMI / OPC UA), an
-        \textbf{IIoT/iDMZ zone} (MQTT broker), an \textbf{Enterprise
-        zone} (landing page).
-  \item One arrow per \emph{conduit}. Label each arrow with the protocol
-        and TCP port (e.g.\ ``Modbus/TCP 502'').
+        (PLC + its I/O), a \textbf{Supervisory zone} (HMI, OPC~UA), an
+        \textbf{IIoT/iDMZ zone} (gateway, broker, web proxy).
+  \item One arrow per \emph{conduit}, from the side that opens the
+        connection. Label each arrow with the protocol and TCP port
+        (e.g.\ ``Modbus/TCP 502'').
   \item Mark the conduit you would replace with a \textbf{hardware data
         diode} if this were a safety-critical plant.
 \end{itemize}
@@ -179,147 +224,161 @@ labelled by Purdue level and the only sanctioned arrows are conduits.
 
 \section*{Part B -- What is actually reachable?}
 
-\begin{stepbox}{5 -- From the student, probe every service}
-The student container can talk to \emph{everything} because the Docker
-bridge does not enforce inter-container ACLs. Verify it:
+\begin{stepbox}{5 -- From the attacker terminal, probe every service}
+The attacker terminal can talk to \emph{everything}, because nothing
+filters between the containers. Verify it:
 \begin{lstlisting}[language=bash]
-# TCP connect on every well-known industrial port
-for h in 172.28.0.5 172.28.0.10 172.28.0.11 172.28.0.12; do
-  echo "--- $h ---"
-  nmap -Pn -n --open -p 80,502,1883,4840,8080 $h
-done
+nmap -Pn -n --open -p 80,102,502,1881,1883,4840,8080,20000,44818 \
+     172.18.0.3,4,5,20,30 | grep -E 'report|open'
 \end{lstlisting}
 
-You should see \texttt{.5:80}, \texttt{.10:502}, \texttt{.10:8080},
-\texttt{.11:4840}, \texttt{.12:1883} all \textbf{open}. The student
-container therefore has a path to \emph{every} Purdue level -- enterprise
-web, IIoT broker, supervisory OPC UA, and L1 Modbus. \textbf{In a real
-plant this is exactly what you want a firewall to prevent.}
+You should see \texttt{.3:102}, \texttt{.3:502}, \texttt{.3:8080},
+\texttt{.3:20000}, \texttt{.3:44818}, \texttt{.4:1881},
+\texttt{.5:4840}, \texttt{.20:80} and \texttt{.30:1883} all
+\textbf{open}. A laptop plugged into this network therefore has a path
+to \emph{every} level -- the PLC's programming interface, all four of its
+industrial protocols, the HMI, the plant data and the IIoT broker.
+\textbf{In a real plant this is exactly what you want a firewall to
+prevent.}
 \end{stepbox}
 
 \begin{stepbox}{6 -- Enumerate today's conduits}
-Each \texttt{open} port observed in step 5 is a conduit that exists right
-now in the stack. Write them down in this form:
+Each \texttt{open} port observed in Step~5 is a conduit that exists
+right now. Write them down in this form, one row per open port:
 
 \begin{center}
 \renewcommand{\arraystretch}{1.2}
 \begin{tabular}{|l|l|l|l|l|}
 \hline
-\textbf{From zone} & \textbf{To zone} & \textbf{Protocol} & \textbf{Port} & \textbf{In policy?} \\
+\textbf{From} & \textbf{To (zone)} & \textbf{Protocol} & \textbf{Port} & \textbf{In policy?} \\
 \hline
-student (engineering WS) & openplc (L1) & Modbus/TCP    & 502  & ?  \\
-student (engineering WS) & openplc (L1) & HTTP (web UI) & 8080 & ?  \\
-student (engineering WS) & opcua  (L2)  & OPC UA binary & 4840 & ?  \\
-student (engineering WS) & mqtt   (L3)  & MQTT          & 1883 & ?  \\
-student (engineering WS) & landing(L4)  & HTTP          & 80   & ?  \\
+attacker (.100) & openplc (L1) & Modbus/TCP    & 502   & ?  \\
+attacker (.100) & openplc (L1) & HTTP (web UI) & 8080  & ?  \\
+attacker (.100) & openplc (L1) & S7comm        & 102   & ?  \\
+attacker (.100) & openplc (L1) & DNP3, EtherNet/IP & 20000, 44818 & ?  \\
+attacker (.100) & fuxa (L2)    & HTTP (HMI)    & 1881  & ?  \\
+attacker (.100) & opcua (L2/3) & OPC UA binary & 4840  & ?  \\
+attacker (.100) & mqtt (L3.5)  & MQTT          & 1883  & ?  \\
 \hline
 \end{tabular}
 \end{center}
 
-\textbf{Question to answer in your notes:} of these five conduits, which
-two are obviously legitimate for an engineering workstation, and which
-three are red flags? (Hint: an engineer should never reach the
-\emph{enterprise} web tier through the plant network, and they should not
-have a TCP path to a public IIoT broker either.)
+\textbf{Question to answer in your notes:} as an unknown laptop, none
+of these should exist. Now suppose the laptop were the plant's
+\emph{engineering workstation}: which rows become legitimate, and
+which stay red flags? (Hint: an engineer programs the PLC, but does
+the plant use S7comm, DNP3 or EtherNet/IP at all? Who should talk to
+the broker?)
 \end{stepbox}
 
 \section*{Part C -- Capture a real conduit and count the packets}
 
-\begin{stepbox}{7 -- Start tcpdump in one shell}
-Open a \emph{second} shell into the student container (leave the first
-one for the Modbus client):
+The attacker terminal only sees its own traffic: the lab network is a
+switch (a Linux bridge) and delivers each frame only to the port it is
+addressed to. To see the PLC's conversations you need a capture point
+at the PLC's switch port, like a \emph{SPAN} (mirror) port on a real
+switch. The lab has one: the \texttt{span} container shares the PLC's
+network interface.
+
+\begin{stepbox}{7 -- Start tcpdump at the PLC}
+On your \emph{computer}, open a shell in the capture point and start
+the capture:
 \begin{lstlisting}[language=bash]
-docker compose exec student bash
-mkdir -p /labs/captures
-tcpdump -i eth0 -nn -w /labs/captures/lab03.pcap host 172.28.0.10
+./lab shell span
+tcpdump -i eth0 -nn -w /labs/captures/lab03.pcap \
+        'tcp port 502 and not host 172.18.0.2'
 \end{lstlisting}
 
-\texttt{tcpdump} writes a pcap of every frame between this host and the
-PLC. The capture is mounted to \texttt{bachelor/labs/\_stack/captures/}
-on your host so you can open it in Wireshark later.
+The filter keeps Modbus/TCP and leaves out the process simulation
+(\texttt{172.18.0.2}): it writes the PLC hundreds of times a second and
+stands for the PLC's field wiring, which on a real plant is not on the
+control network. The capture appears in
+\texttt{bachelor/labs/\_stack/captures/} on your computer, so you can
+open it in Wireshark later.
 \end{stepbox}
 
-\begin{stepbox}{8 -- Generate one Modbus exchange in the first shell}
-Back in your first student shell:
+\begin{stepbox}{8 -- Generate one Modbus exchange, then stop}
+In the attacker terminal:
 \begin{lstlisting}[language=bash]
 python3 /labs/scripts/modbus_read.py
 \end{lstlisting}
 
-Expected output: \texttt{Registers 0..9: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}
-(values depend on the running ladder).
-
-Now stop tcpdump in the second shell with \texttt{Ctrl-C}. You should see
-something like \texttt{10 packets captured} -- the TCP handshake (3), the
-Modbus request and response with their ACKs (4), and the FIN/ACK
-teardown (3). One or two ARP frames may add to the count.
+Wait about ten seconds, then stop tcpdump in the span shell with
+\texttt{Ctrl-C}. It reports how many packets it captured -- many more
+than your one read: in ten seconds about 200.
 \end{stepbox}
 
 \begin{stepbox}{9 -- Count packets per direction with tshark}
-Still inside the student container:
+The capture is also visible in the attacker terminal, under
+\texttt{/labs/captures}. There:
 \begin{lstlisting}[language=bash]
+cd /labs/captures
 # total packets
-tshark -r /labs/captures/lab03.pcap | wc -l
+tshark -r lab03.pcap | wc -l
 
-# packets student -> plc
-tshark -r /labs/captures/lab03.pcap \
-       -Y 'ip.src == 172.28.0.20 && ip.dst == 172.28.0.10' | wc -l
+# packets per source -> destination pair
+tshark -r lab03.pcap -T fields -e ip.src -e ip.dst | sort | uniq -c
 
-# packets plc -> student
-tshark -r /labs/captures/lab03.pcap \
-       -Y 'ip.src == 172.28.0.10 && ip.dst == 172.28.0.20' | wc -l
+# only your own conversation, both directions
+tshark -r lab03.pcap -Y 'ip.addr == 172.18.0.100' | wc -l
 
-# only Modbus application-layer messages
-tshark -r /labs/captures/lab03.pcap -Y 'mbtcp' \
+# only your Modbus application-layer messages
+tshark -r lab03.pcap -Y 'mbtcp && ip.addr == 172.18.0.100' \
        -T fields -e ip.src -e ip.dst -e mbtcp.trans_id -e modbus.func_code
 \end{lstlisting}
 
-Typical result: roughly equal counts in each direction (every TCP packet
-is acknowledged), and exactly \emph{two} Modbus application-layer
-messages -- function code \texttt{3} request (read holding registers) and
-function code \texttt{3} response.
+Typical result: your own read is about 13 packets (TCP handshake,
+two request/response pairs with their ACKs, teardown) that carry four
+Modbus messages -- function code \texttt{3} (read holding registers) and
+\texttt{1} (read coils), each a request and a response. The other pairs
+are the plant's own clients, which keep their connections open and
+poll all the time.
 
-\textbf{Why this matters.} In a real plant, ``one read every 200\,ms''
-becomes thousands of packets per minute on a single conduit. Knowing
-\emph{request/response pairs vs.\ raw packet count} is the difference
-between a useful baseline and a misleading one when you later write IDS
-signatures (Lab 08).
+\textbf{Why this matters.} ``One read'' is a dozen packets; a client
+that polls once a second is thousands of packets an hour on a single
+conduit. Knowing \emph{request/response pairs vs.\ raw packet count}
+is the difference between a useful baseline and a misleading one when
+you later write IDS rules (Lab~08).
 \end{stepbox}
 
-\begin{stepbox}{10 -- List unique source--destination pairs}
+\begin{stepbox}{10 -- Who talks to the PLC?}
+List the Modbus requests per client and function code:
 \begin{lstlisting}[language=bash]
-tshark -r /labs/captures/lab03.pcap \
-       -T fields -e ip.src -e ip.dst \
-  | sort -u
+tshark -r lab03.pcap -Y 'mbtcp && ip.dst == 172.18.0.3' \
+       -T fields -e ip.src -e modbus.func_code | sort | uniq -c
 \end{lstlisting}
 
-Expected: exactly two lines -- \texttt{172.28.0.20 $\rightarrow$ 172.28.0.10}
-and \texttt{172.28.0.10 $\rightarrow$ 172.28.0.20}. If you see more, you
-either captured broadcasts or some other student talked to the PLC during
-your capture window. Note any extra pair in your notes -- in a real
-investigation, every unexpected pair is a potential lateral-movement
-indicator.
+You should find four clients: \texttt{172.18.0.4},
+\texttt{172.18.0.5}, \texttt{172.18.0.31} and you. Match each to a
+host from Step~1 and work out how often it polls (the capture lasted
+about ten seconds; \texttt{capinfos lab03.pcap} prints the exact
+duration). These are the \emph{real} conduits into the control zone.
+Note them for Step~11 -- in a real investigation, every pair that is
+not on this list is a potential lateral-movement indicator.
 \end{stepbox}
 
 \section*{Part D -- Propose a firewall ruleset}
 
 \begin{stepbox}{11 -- Draft a deny-by-default nftables ruleset}
-\textbf{You do not apply this to the stack -- you write it.} The
+\textbf{You do not apply this to the lab -- you write it.} The
 exercise is to design the rules that \emph{would} enforce the zone
-boundaries you drew in step 4.
+boundaries you drew in Step~4, on a firewall between the zones.
 
 \textbf{Policy in plain language:}
 \begin{itemize}\setlength{\itemsep}{2pt}
-  \item Allow the engineering workstation (\texttt{172.28.0.20}) to read
-        Modbus on the PLC (\texttt{172.28.0.10:502/tcp}).
-  \item Allow the engineering workstation to reach the OpenPLC engineering
-        web UI on \texttt{172.28.0.10:8080/tcp}.
-  \item Allow the supervisory zone (here also \texttt{172.28.0.20} -- a
-        real plant would have a separate HMI host) to talk OPC UA to
-        \texttt{172.28.0.11:4840/tcp}.
-  \item Allow the PLC to push telemetry to the IIoT broker on
-        \texttt{172.28.0.12:1883/tcp} -- \emph{outbound only from the
-        PLC}, never inbound to it (iron rule: push from OT, pull from IT).
-  \item Deny everything else, log the deny.
+  \item The HMI (\texttt{172.18.0.4}) and the OPC~UA server
+        (\texttt{172.18.0.5}) may talk Modbus to the PLC
+        (\texttt{172.18.0.3:502/tcp}).
+  \item The edge gateway (\texttt{172.18.0.31}) may read the PLC over
+        Modbus and publish to the broker
+        (\texttt{172.18.0.30:1883/tcp}) -- \emph{outbound only from
+        OT}, never inbound to it (iron rule: push from OT, pull from IT).
+  \item The engineering workstation (\texttt{172.18.0.10}) may program
+        the PLC: Modbus and the web UI on port 8080.
+  \item The operators' browsers reach the HMI through the web proxy
+        (\texttt{172.18.0.250} to \texttt{172.18.0.4:1881}).
+  \item Deny everything else -- including S7comm, DNP3 and EtherNet/IP,
+        which this plant does not use -- and log the deny.
 \end{itemize}
 
 A minimal \texttt{nftables} sketch (write this in a file, do not run it):
@@ -332,47 +391,52 @@ table inet plant {
 
     ct state established,related accept
 
-    # Engineering WS  -->  PLC (Modbus + engineering web)
-    ip saddr 172.28.0.20 ip daddr 172.28.0.10 tcp dport { 502, 8080 } accept
+    # HMI and OPC UA server  -->  PLC (Modbus)
+    ip saddr { 172.18.0.4, 172.18.0.5 } ip daddr 172.18.0.3 \
+        tcp dport 502 accept
 
-    # Supervisory (same host in this lab)  -->  OPC UA server
-    ip saddr 172.28.0.20 ip daddr 172.28.0.11 tcp dport 4840 accept
+    # Edge gateway reads the PLC and pushes to the broker (it initiates)
+    ip saddr 172.18.0.31 ip daddr 172.18.0.3 tcp dport 502 accept
+    ip saddr 172.18.0.31 ip daddr 172.18.0.30 tcp dport 1883 accept
 
-    # PLC pushes telemetry  -->  MQTT broker (one-way: PLC initiates)
-    ip saddr 172.28.0.10 ip daddr 172.28.0.12 tcp dport 1883 \
-        ct state new,established accept
+    # Engineering workstation  -->  PLC (Modbus + programming web UI)
+    ip saddr 172.18.0.10 ip daddr 172.18.0.3 tcp dport { 502, 8080 } accept
+
+    # Remote access proxy  -->  HMI web
+    ip saddr 172.18.0.250 ip daddr 172.18.0.4 tcp dport 1881 accept
 
     # Anything else: log and drop
-    log prefix "plant-drop: " flags all counter drop
+    log prefix "plant-drop: " counter drop
   }
 }
 \end{lstlisting}
 
 \textbf{Things to notice} (write a one-line note for each):
 \begin{itemize}\setlength{\itemsep}{2pt}
-  \item The \emph{first} matching rule is \texttt{ct state established}.
-        Without it, the response packet from the PLC back to the
-        workstation is dropped and your TCP session never completes.
-  \item There is no rule that allows the broker
-        (\texttt{172.28.0.12}) to initiate anything inbound to the PLC.
-        That is the ``push from OT, pull from IT'' iron rule from the
-        slides expressed in iptables/nftables vocabulary.
-  \item Every deny is logged. In a real plant that log is the input to
-        the IDS in Lab 08.
+  \item The \emph{first} rule is \texttt{ct state established}.
+        Without it, the PLC's replies would be dropped and no TCP
+        session would complete.
+  \item There is no rule that lets the broker (\texttt{172.18.0.30})
+        open anything towards the gateway or the PLC. That is the ``push
+        from OT, pull from IT'' iron rule from the slides in nftables
+        vocabulary.
+  \item The process simulation (\texttt{172.18.0.2}) has no rule: on a
+        real plant its traffic is the PLC's I/O wiring, not a network
+        conduit. In this lab it would need one -- why?
+  \item Every deny is logged. In a real plant that log is an input to
+        the IDS in Lab~08.
 \end{itemize}
 \end{stepbox}
 
 \begin{stepbox}{12 -- Same idea as an iptables ruleset (optional)}
-If you grew up on iptables, here is the equivalent first three rules --
-just for comparison. Do not apply.
+If you grew up on iptables, here are the first rules of the same policy
+-- just for comparison. Do not apply.
 \begin{lstlisting}[language=bash]
 iptables -P FORWARD DROP
-iptables -A FORWARD -m state --state ESTABLISHED,RELATED -j ACCEPT
-iptables -A FORWARD -s 172.28.0.20 -d 172.28.0.10 -p tcp \
-         -m multiport --dports 502,8080 -j ACCEPT
-iptables -A FORWARD -s 172.28.0.20 -d 172.28.0.11 -p tcp \
-         --dport 4840 -j ACCEPT
-iptables -A FORWARD -s 172.28.0.10 -d 172.28.0.12 -p tcp \
+iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+iptables -A FORWARD -s 172.18.0.4,172.18.0.5,172.18.0.31 \
+         -d 172.18.0.3 -p tcp --dport 502 -j ACCEPT
+iptables -A FORWARD -s 172.18.0.31 -d 172.18.0.30 -p tcp \
          --dport 1883 -j ACCEPT
 iptables -A FORWARD -j LOG --log-prefix "plant-drop: "
 iptables -A FORWARD -j DROP
@@ -383,72 +447,72 @@ iptables -A FORWARD -j DROP
 
 \begin{stepbox}{T -- What if it does not work}
 \begin{itemize}\setlength{\itemsep}{2pt}
-  \item \texttt{nmap -sn} returns nothing $\rightarrow$ you are running it
-        from your host, not from inside the student container. Use
-        \texttt{docker compose exec student bash} first.
-  \item \texttt{nmap -sV} on \texttt{172.28.0.10:502} shows
-        \texttt{filtered} $\rightarrow$ the openplc-init sidecar has not
-        finished. Wait $\sim$20\,s after \texttt{up -d} or check
-        \texttt{docker logs is-openplc-init}.
-  \item \texttt{tcpdump: eth0: You don't have permission} $\rightarrow$
-        the student container is missing \texttt{NET\_RAW}; re-run
-        \texttt{docker compose up -d} so it picks up
-        \texttt{cap\_add: NET\_RAW} from the compose file.
-  \item \texttt{tshark} complains it cannot dissect
-        \texttt{modbus/mbtcp} $\rightarrow$ on some builds the field
-        is \texttt{mbtcp} not \texttt{modbus}; both filters work in the
-        examples above.
-  \item Your capture has zero packets $\rightarrow$ you ran
-        \texttt{modbus\_read.py} \emph{before} tcpdump was listening.
-        Order matters: start the dump first, then the client.
+  \item \texttt{nmap -sn} returns nothing or your home network
+        $\rightarrow$ you are running it on your computer, not in the
+        attacker terminal.
+  \item \texttt{nmap -sV} seems to hang $\rightarrow$ it waits for
+        services that do not answer its probes; on the PLC it takes
+        about a minute. Scan only the ports given in the sheet.
+  \item \texttt{./lab shell span} says the service is not running
+        $\rightarrow$ the lab is not up; run \texttt{./lab up} and
+        \texttt{./lab check}.
+  \item Your capture has none of your packets $\rightarrow$ you ran
+        \texttt{modbus\_read.py} \emph{before} tcpdump was listening,
+        or you started tcpdump in the attacker terminal instead of the
+        span shell. Order matters: start the dump first, then the
+        client.
+  \item \texttt{tshark} says the file does not exist $\rightarrow$ the
+        capture is in \texttt{/labs/captures}; \texttt{cd} there first.
 \end{itemize}
 \end{stepbox}
 
 \needspace{24\baselineskip}
 \section*{Stretch goal}
 
-\begin{stepbox}{S -- Policy audit from a fresh capture}
-Generate a slightly noisier capture and audit every flow against your
-own ruleset:
+\begin{stepbox}{S -- Policy audit of your own flows}
+Your own conduits are the ones the attacker terminal \emph{can} see.
+Capture them there and audit every flow against your ruleset:
 \par\noindent\begin{minipage}{\linewidth}\vspace*{\medskipamount}
 \begin{lstlisting}[language=bash]
-# in one shell
+# in one attacker terminal
 tcpdump -i eth0 -nn -w /labs/captures/lab03-audit.pcap \
-        'host 172.28.0.10 or host 172.28.0.11 or host 172.28.0.12'
+        'host 172.18.0.3 or host 172.18.0.5 or host 172.18.0.30'
 
-# in a second shell, generate a mix
+# in a second attacker terminal, generate a mix
 python3 /labs/scripts/modbus_read.py
 python3 /labs/scripts/opcua_browse.py
-python3 /labs/scripts/mqtt_publish.py  || true   # OK if broker silent
+python3 /labs/scripts/mqtt_publish.py lab03/test hello
 
-# stop the dump (Ctrl-C in shell 1), then:
+# stop the dump (Ctrl-C in the first terminal), then: who opened what?
 tshark -r /labs/captures/lab03-audit.pcap \
-       -T fields -e ip.src -e ip.dst -e tcp.dstport \
-  | sort -u
+       -Y 'tcp.flags.syn == 1 && tcp.flags.ack == 0' \
+       -T fields -e ip.src -e ip.dst -e tcp.dstport | sort -u
 \end{lstlisting}
 \end{minipage}\par
 
-For each unique \texttt{(src, dst, dport)} triple decide: would my
-nftables rules from step 11 \textbf{accept} or \textbf{drop} this flow?
-Anything that should be dropped but currently passes through the Docker
-bridge is a real-world finding -- record it.
+For each unique \texttt{(src, dst, dport)} triple decide: would your
+nftables rules from Step~11 \textbf{accept} or \textbf{drop} this flow?
+Anything that should be dropped but currently passes is a real-world
+finding -- record it.
 \end{stepbox}
 
 \begin{deliverbox}
 Hand in a single PDF with:
 \begin{enumerate}\setlength{\itemsep}{0pt}
-  \item The host table from step 3 (Purdue level + one-sentence
-        justification per host).
-  \item The zones-and-conduits diagram from step 4 (drawing or
+  \item The host table from Step~3 (Purdue level + one-sentence
+        justification per host), and your note on the missing default
+        route from Step~0.
+  \item The zones-and-conduits diagram from Step~4 (drawing or
         screenshot). Mark the data-diode candidate.
-  \item The conduit table from step 6, with the ``in policy / red flag''
-        column filled in.
-  \item Your packet counts from step 9 (total, per-direction, Modbus
-        application-layer) and the unique src/dst list from step 10.
-  \item Your \texttt{nftables} ruleset from step 11, plus the three
+  \item The conduit table from Step~6, with the ``in policy / red flag''
+        column filled in for the engineering-workstation case.
+  \item Your packet counts from Step~9 (total, per pair, your own
+        conversation, your Modbus messages) and the client list with
+        polling rates from Step~10.
+  \item Your \texttt{nftables} ruleset from Step~11, plus the four
         one-line notes at the bottom of the step.
 \end{enumerate}
-Optional: stretch-goal audit table from step S.
+Optional: stretch-goal audit table from Step~S.
 \end{deliverbox}
 
 \section*{References}
@@ -465,6 +529,8 @@ Optional: stretch-goal audit table from step S.
         Cybersecurity with Defense-in-Depth Strategies}, 2016.
   \item Netfilter project, \texttt{nftables} wiki:
         \url{https://wiki.nftables.org/}.
+  \item CybICS, the training plant of this lab (MIT licence),\\
+        \url{https://github.com/CybICS-lab/CybICS}.
 \end{itemize}
 
 \end{document}

@@ -69,21 +69,29 @@ plane for the 14 OEM vendors who will support equipment for 20 years.
 \needspace{12\baselineskip}
 \section*{Pre-flight (optional, 10 min)}
 
-\begin{stepbox}{0 -- Tooling}
+\begin{stepbox}{0 -- Tooling and an anti-example}
 This lab needs only a drawing surface and a text editor. Use
 \texttt{draw.io}, \texttt{excalidraw}, or paper for diagrams; a
 spreadsheet or markdown table for the matrices. If you want a reference
-topology to react against, the shared lab stack stands in for a single
-machine cell:
+topology to react against, look at the course lab: the CybICS gas plant
+(PLC, HMI, OPC~UA server, IIoT broker and edge gateway; an engineering
+workstation with \texttt{./lab up full}). On your computer, in \texttt{bachelor/labs/\_stack}:
 \begin{lstlisting}[language=bash]
-cd bachelor/labs/_stack        # from the repository root
-docker compose ps
+./lab up          # the plant and the attacker terminal
+./lab check       # health and containment check
 \end{lstlisting}
-Treat one running \texttt{openplc}+\texttt{opcua}+\texttt{mqtt}
-trio (PLC, OPC~UA server, IIoT broker; the stack has no historian) as
-\emph{one} of NorthCell's many machine cells -- it is the unit
-you replicate across the floor, not the whole plant. Everything else
-in this lab is drawn and written, not typed.
+Then, in the attacker terminal (\url{http://127.0.0.1:7681}), list who
+shares your network:
+\begin{lstlisting}[language=bash]
+ip -4 -o addr show eth0      # 172.18.0.100/24
+nmap -sn -n 172.18.0.0/24 | grep report
+\end{lstlisting}
+About a dozen hosts answer (PLC .3, HMI .4, OPC~UA .5, broker .30,
+gateway .31, \ldots): one flat /24 with no zone boundary, no conduit
+filter, Modbus without login and an anonymous MQTT broker. Read it as an
+\emph{anti-example}: name the zones and conduits it lacks, then design
+NorthCell so that none of them is missing. Everything else in this lab
+is drawn and written, not typed. Stop the lab with \texttt{./lab down}.
 \end{stepbox}
 
 \needspace{12\baselineskip}

@@ -12,7 +12,7 @@
 \labheader
 
 \begin{goalbox}
-Walk an industrial control loop end-to-end against a real soft-PLC: read the program it is running, query its inputs and outputs over the wire, measure its scan cycle, watch what happens when the cycle is overloaded, and compare the flat Modbus register space with the structured OPC~UA model. You will leave this lab able to point at every box in the slide-deck control-loop diagram and say what it does, what it speaks, and how you would observe it.
+Walk an industrial control loop end-to-end against a real soft-PLC that runs the CybICS gas-pressure plant: read the program it is running, query its outputs and registers over the wire, measure its scan cycle from outside, check whether load on the network disturbs that cycle, watch the HMI as a view onto the same registers, and compare the flat Modbus register space with OPC~UA. You will leave this lab able to point at every box in the slide-deck control-loop diagram and say what it does, what it speaks, and how you would observe it.
 \end{goalbox}
 
 \bigskip
@@ -24,15 +24,15 @@ Walk an industrial control loop end-to-end against a real soft-PLC: read the pro
 \toprule
 \textbf{OT term} & \textbf{What it is in IT terms} & \textbf{Where you meet it in this lab} \\
 \midrule
-PLC                  & Embedded server with a fixed event loop & \texttt{openplc} container, port 502 \\
-Ladder logic         & Visual dataflow DSL (relay diagram as code) & \texttt{conveyor.st} \\
-Scan cycle           & The event-loop tick; deterministic & 20\,ms interval, Step~5 \\
-Coil (\%QX)          & Output GPIO bit & \texttt{Motor}, \texttt{Lamp} \\
-Discrete input (\%IX) & Input GPIO bit & \texttt{Start}, \texttt{Stop}, \texttt{Guard1/2} \\
-Holding register     & 16-bit key/value cell at a fixed offset & Registers 0--9 \\
-Modbus TCP           & Fixed-offset key/value store over TCP & Port 502 \\
-HMI                  & Operator dashboard (the plant's admin web UI) & OpenPLC \emph{Monitoring} page \\
-OPC UA               & Structured RPC with a typed object tree & Port 4840 \\
+PLC                  & Embedded server with a fixed event loop & \texttt{openplc}, 172.18.0.3, port 502 \\
+Structured Text (ST) & Pascal-like PLC language (IEC 61131-3) & \texttt{cybICS.st} \\
+Scan cycle           & The event-loop tick; deterministic & 50\,ms task, Step~6 \\
+Coil (\%QX)          & Output bit (GPIO pin) & \texttt{compressor}, \texttt{systemValve}, \ldots \\
+Holding register (\%MW) & 16-bit key/value cell at a fixed offset & \texttt{gst}, \texttt{hpt}, \texttt{stop}: HR 1124--1134 \\
+Discrete input (\%IX) & Input bit (GPIO pin) & not used by this plant \\
+Modbus/TCP           & Fixed-offset key/value store over TCP & Port 502 \\
+HMI                  & Operator dashboard (the plant's admin web UI) & FUXA, \url{http://127.0.0.1:1881} \\
+OPC UA               & Structured RPC with a typed object tree & 172.18.0.5, port 4840 \\
 Watchdog             & Liveness probe with a hard reset on overrun & Cycle-time monitor \\
 \bottomrule
 \end{tabular}
@@ -41,90 +41,110 @@ Watchdog             & Liveness probe with a hard reset on overrun & Cycle-time 
 % =============================================================
 \section*{Pre-flight}
 
-\begin{stepbox}{0 -- Bring the stack up and verify reachability}
-From the repository root, on the \emph{host}:
+\begin{stepbox}{0 -- Start the lab and verify reachability}
+On your \emph{computer}, in the repository:
 \begin{lstlisting}[language=bash]
 cd bachelor/labs/_stack
-docker compose up -d
-docker compose ps
+./lab up
+./lab check
 \end{lstlisting}
-Wait $\sim$20\,s for the \texttt{openplc-init} sidecar to upload \texttt{conveyor.st}
-and click \emph{Start PLC} for you (it also turns on \emph{Start OpenPLC in RUN mode}, so the PLC survives a container restart). All services should report \texttt{Up}
-(or \texttt{Exited (0)} for the one-shot \texttt{openplc-init}).
+\texttt{./lab up} waits until every service is healthy and prints the web addresses; \texttt{./lab check} must pass.
 
 \smallskip
-Now confirm the \texttt{student} container can talk to the \texttt{openplc}
-container:
+Now open the attacker terminal (\url{http://127.0.0.1:7681}, or \texttt{./lab shell} on your computer) and confirm that it can talk to the PLC:
 \begin{lstlisting}[language=bash]
-docker compose exec student bash -c "getent hosts openplc"
-docker compose exec student bash -c "nc -zv 172.28.0.10 502"
+getent hosts openplc
+nc -zv 172.18.0.3 502
 \end{lstlisting}
+\par\noindent\begin{minipage}{\linewidth}
 Expected output:
 \begin{lstlisting}
-172.28.0.10     openplc
-Connection to 172.28.0.10 502 port [tcp/*] succeeded!
+172.18.0.3        openplc  openplc
+Connection to 172.18.0.3 502 port [tcp/*] succeeded!
 \end{lstlisting}
+\end{minipage}\par
 If \texttt{nc} cannot connect, the PLC is still starting; wait 10\,s and retry. If it still fails, jump to the \emph{Troubleshooting} section.
 \end{stepbox}
 
-\begin{stepbox}{0b -- Open a shell on the student container}
-Almost every command in this lab runs \emph{inside} the \texttt{student} container so that no tooling is required on your host:
-\begin{lstlisting}[language=bash]
-docker compose exec student bash
-\end{lstlisting}
-Your prompt should change to \texttt{root@<container-id>:/labs\#} (Docker uses the short container ID as hostname). Keep this shell open in a terminal tab; in the steps below, lines that start with \texttt{\$} run \emph{inside} this shell, lines that start with \texttt{docker compose} run on the host.
+\begin{stepbox}{0b -- Keep the attacker terminal open}
+Almost every command in this lab runs in the attacker terminal (172.18.0.100), so that no tooling is required on your computer. Its prompt is \texttt{root@attack-machine:/labs\#}. Keep it open in a tab; open a second one the same way when a step needs two. Commands that start with \texttt{./lab} run on your computer, in \texttt{bachelor/labs/\_stack}.
 \end{stepbox}
 
 % =============================================================
-\section*{Part A -- The program: reading ladder logic as dataflow}
+\section*{Part A -- The program: reading Structured Text as dataflow}
 
-\begin{stepbox}{1 -- Read the running ladder program (\texttt{conveyor.st})}
-The PLC is currently executing the program at
-\texttt{\_stack/scripts/ladder/}\allowbreak\texttt{conveyor.st}. Open the file in your editor; it is short. The program part is:
+\begin{stepbox}{1 -- Read the running program (\texttt{cybICS.st})}
+The PLC is executing the CybICS program, a copy of which is at \texttt{/labs/scripts/}\allowbreak\texttt{ladder/cybICS.st} (\texttt{less} it in the terminal). It is written in \emph{Structured Text}, the textual IEC~61131-3 language, not as a ladder diagram, but it is read the same way: as a set of assignments that the PLC re-evaluates on every scan. The core of it, shortened:
 \begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
-PROGRAM main
+PROGRAM cybICS
   VAR
-    Start AT %IX0.0 : BOOL;
-    Stop AT %IX0.1 : BOOL := TRUE;
-    Guard1 AT %IX0.2 : BOOL := TRUE;
-    Guard2 AT %IX0.3 : BOOL := TRUE;
-    Motor AT %QX0.0 : BOOL;
-    Lamp AT %QX0.1 : BOOL;
+    heartbeat AT %QX0.0 : BOOL;
+    compressor AT %QX0.1 : BOOL;
+    systemValve AT %QX0.2 : BOOL;
+    gstSig AT %QX0.3 : BOOL;
+    gst AT %MW100 : UINT := 0;
+    hpt AT %MW102 : UINT := 0;
+    stop AT %MW104 : UINT := 0;
+    manual AT %MW106 : UINT := 0;
+    (* ... and the two latch variables gstState, compressorState *)
   END_VAR
-
-  Motor := (Start OR Motor) AND Stop AND Guard1 AND Guard2;
-  Lamp  := Motor;
+  IF stop < 1 THEN
+    IF manual < 1 THEN
+      (* Refill GST, when below 60 and fill it up to 254 *)
+      IF gst < 60 AND gstState = 0 THEN
+        gstState := 1;
+      ELSIF gst < 240 AND gstState = 1 THEN
+        gstState := 1;
+      ELSE
+        gstState := 0;
+      END_IF;
+      (* ... the compressor: the same pattern on hpt ... *)
+      IF hpt > 50 AND hpt<100 THEN
+        systemValve := TRUE;
+      ELSE
+        systemValve := FALSE;
+      END_IF;
+      (* ... compressor and gstSig copy their latch ... *)
+    END_IF;
+  ELSE
+    compressorState := 0;
+    compressor := FALSE;
+    systemValve := FALSE;
+    gstState := 0;
+    gstSig := FALSE;
+  END_IF;
 END_PROGRAM
 \end{lstlisting}
 
-\noindent\textbf{Decode each line as if it were Python.}
+\noindent\textbf{Decode it as if it were Python.}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \texttt{Start AT \%IX0.0 : BOOL} --- ``\texttt{Start} is a Boolean variable bound to discrete input bit 0.0''. Think \texttt{Start = GPIO.input(0)}.
-  \item \texttt{Stop ... := TRUE} --- the initial value is \texttt{True}. This is the \emph{normally closed} convention: an undriven wire (or a cut wire) reads \texttt{True}, so the motor runs only when the Stop button is \emph{not} pressed. The cut-wire-stops-the-motor property is the OT version of \emph{fail-safe defaults}.
-  \item \texttt{Motor AT \%QX0.0} --- ``\texttt{Motor} is a Boolean bound to discrete output bit 0.0''. Think \texttt{GPIO.output(0, Motor)} at the end of every tick.
-  \item \texttt{Motor := (Start OR Motor) AND Stop AND Guard1 AND Guard2} --- the entire control law, in one line. Read it as: ``\texttt{Motor} stays on once started, but only while \texttt{Stop} is not pressed and both guards are closed.'' The \texttt{(Start OR Motor)} term is the \emph{seal-in latch} --- it is the OT equivalent of the assignment\\
-  \hbox{}\quad\texttt{self.running = self.running or button.pressed}\\
-  inside the event loop, which makes the state survive the moment the button is released.
+  \item \texttt{compressor AT \%QX0.1 : BOOL} --- ``\texttt{compressor} is a Boolean bound to output bit 0.1''. Think \texttt{GPIO.output(1, compressor)} at the end of every tick. On Modbus, \%QX0.\emph{n} is coil~\emph{n}.
+  \item \texttt{gst AT \%MW100 : UINT} --- an unsigned 16-bit word in the PLC's memory. On Modbus it is holding register 1024\,+\,100\,=\,1124. The pressure does not arrive on an input pin: the process simulation \emph{writes} it into this register about 50 times a second over Modbus, the way a remote I/O module would.
+  \item The \texttt{gstState} block is a \emph{latch with hysteresis}: refilling starts when the tank falls below 60 and then keeps going until 240, because the second branch reads the latch's own last value. It is the event-loop assignment\\
+  \hbox{}\quad\texttt{refill = gst < 60 or (refill and gst < 240)}\\
+  that lets a state survive from one tick to the next. The compressor uses the same pattern on \texttt{hpt}, with an extra condition on \texttt{gst} (an interlock).
+  \item \texttt{IF stop < 1} wraps everything: any non-zero \texttt{stop} switches all outputs off. Any non-zero \texttt{manual} skips the block, so the outputs are no longer assigned at all.
 \end{itemize}
 
 \noindent\textbf{Answer in your notes:}
 \begin{enumerate}\setlength{\itemsep}{1pt}
-  \item Which IT data type does \texttt{BOOL} map to? Which networking ``port'' do \texttt{\%IX} and \texttt{\%QX} resemble?
-  \item Trace, in writing, what \texttt{Motor} becomes for these four input vectors (\texttt{Start}, \texttt{Stop}, \texttt{Guard1}, \texttt{Guard2}): (0,\,1,\,1,\,1), (1,\,1,\,1,\,1), (0,\,1,\,1,\,1) \emph{just after} the previous case, (1,\,0,\,1,\,1).
-  \item Where is the program's main loop? (Hint: look at the \texttt{CONFIGURATION} block at the end of the file and its \texttt{TASK} line with \texttt{INTERVAL := T\#20ms}.) What does that interval mean in event-loop terms?
+  \item Which IT data types do \texttt{BOOL} and \texttt{UINT} map to? Which of the program's variables does the PLC \emph{read} from the plant, which does it \emph{drive}, which come from the operator?
+  \item Trace \texttt{gstState} (start: 0) through these \texttt{gst} values, one scan each: 120, 55, 150, 245, 150, 55. When is the refill on?
+  \item The comment says ``fill it up to 254''. What does the code do? Which one does the plant follow?
+  \item Where is the program's main loop? (Hint: the \texttt{CONFIGURATION} block at the end of the file and its \texttt{TASK} line.) What does its interval mean in event-loop terms?
 \end{enumerate}
 \end{stepbox}
 
-\begin{stepbox}{2 -- Match the program to the HMI}
-Open \url{http://127.0.0.1:8080} in your browser. Log in (default \texttt{openplc} / \texttt{openplc}; change the password and record the new one in your notes). On the left, click \emph{Monitoring}.
+\begin{stepbox}{2 -- Match the program to the PLC's own view}
+Open \url{http://127.0.0.1:8080} in your browser and log in with \texttt{openplc} / \texttt{openplc} (CybICS's documented default). The \emph{Dashboard} says \texttt{Status: Running}, \texttt{Program: cybics}. On the left, click \emph{Monitoring}.
 
-You should see six rows --- \texttt{Start, Stop, Guard1, Guard2, Motor, Lamp} --- with type, location (\texttt{\%IX0.0} \ldots) and live value. Check the idle state against \texttt{conveyor.st}: \texttt{Stop}, \texttt{Guard1} and \texttt{Guard2} read \texttt{TRUE} (their initial values; no field wiring is attached to the container, so nothing changes them), while \texttt{Start}, \texttt{Motor} and \texttt{Lamp} read \texttt{FALSE}.
-
-\smallskip
-Clicking a row opens a page with a \emph{Force} checkbox. In the OpenPLC build used here it has no effect, and inputs cannot be written over Modbus either, so you cannot press \texttt{Start} from this lab. Instead you will set \texttt{Motor} from the wire in Step~8. \textbf{Predict in your notes:} if a client writes \texttt{Motor = TRUE} once, what do \texttt{Motor} and \texttt{Lamp} show one scan later, and one minute later? Why? (Hint: the \texttt{OR Motor} term.)
+You see twelve rows: every located variable of \texttt{cybICS.st} with type, location (\texttt{\%QX0.1}, \texttt{\%MW100}, \ldots) and live value. Watch it for half a minute: \texttt{heartbeat} blinks, \texttt{gst} and \texttt{hpt} move, the outputs switch as the pressures cross the thresholds you read in Step~1.
 
 \smallskip
-The \emph{Refresh Rate} field above the table (default 100\,ms) is how often the browser asks the web server for new values. It is not the PLC's scan cycle -- that is the 20\,ms \texttt{TASK} interval from Step~1.
+The \texttt{BOOL} rows carry \emph{true}/\emph{false} buttons that write the coil. \textbf{Predict in your notes:} the plant is in automatic mode; if you set \texttt{compressor} to the opposite of its current value, what does the PLC show one scan later? Why? (Hint: who assigns \texttt{compressor} on every scan?) You will test the same thing from the wire in Step~4.
+
+\smallskip
+The \emph{Refresh Rate} field above the table (default 500\,ms) is how often the browser asks the web server for new values. It is not the PLC's scan cycle -- that is the \texttt{TASK} interval from Step~1.
 \end{stepbox}
 
 % =============================================================
@@ -137,170 +157,192 @@ A PLC exposes its state to the outside world through four parallel arrays, each 
 \footnotesize
 \begin{tabular}{@{}llll@{}}
 \toprule
-\textbf{Type} & \textbf{Read fn} & \textbf{Width} & \textbf{Analogue} \\
+\textbf{Type} & \textbf{Function codes} & \textbf{Width} & \textbf{In OpenPLC} \\
 \midrule
-Coil (read/write)               & FC1 / FC5,15 & 1 bit  & Output GPIO bit (\texttt{\%QX}) \\
-Discrete input (read-only)      & FC2          & 1 bit  & Input GPIO bit (\texttt{\%IX}) \\
-Input register (read-only)      & FC4          & 16 bit & Sensor reading \\
-Holding register (read/write)   & FC3 / FC6,16 & 16 bit & Setpoint / parameter \\
+Coil (read/write)               & FC1 / FC5,15 & 1 bit  & Output bits \texttt{\%QX} \\
+Discrete input (read-only)      & FC2          & 1 bit  & Input bits \texttt{\%IX} \\
+Input register (read-only)      & FC4          & 16 bit & Input words \texttt{\%IW} \\
+Holding register (read/write)   & FC3 / FC6,16 & 16 bit & \texttt{\%QW} (0--1023), \texttt{\%MW} (from 1024) \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\begin{stepbox}{3 -- Read holding registers (FC3)}
-Inside the \texttt{student} shell:
+\begin{stepbox}{3 -- Read the plant (FC3 and FC1)}
+In the attacker terminal:
 \begin{lstlisting}[language=bash]
-python3 /labs/scripts/modbus_read.py
+python3 /labs/scripts/modbus_read.py -n 3
 \end{lstlisting}
-Expected output (values may differ; the point is that you get ten 16-bit numbers):
+Example output (one line per second; your values differ):
 \begin{lstlisting}
-Registers 0..9: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+GST  76 bar | HPT  88 bar | stop 0 | manual 0 | operational 1 | blowout 0
+|| compressor 0 | valve 1 | refill 1 | heartbeat 0
 \end{lstlisting}
-The script issues a single \texttt{ReadHoldingRegisters} call against unit~1, offset~0, count~10. In HTTP terms it is one \texttt{GET /holding[0..9]}. Record the values in your notes.
+The script sends one \texttt{Read Holding Registers} (FC3) request for registers 1124--1134 and one \texttt{Read Coils} (FC1) request for coils 0--3, both to unit~1, and puts names on the numbers. In HTTP terms it is two \texttt{GET}s. The names come from the script, not from the PLC.
 \end{stepbox}
 
 \needspace{22\baselineskip}
-\begin{stepbox}{4 -- Read coils (FC1) and discrete inputs (FC2)}
-Still in the \texttt{student} shell, run an inline Python session that hits all three read function codes:
+\begin{stepbox}{4 -- All four types, and one write}
+Run an inline Python session that hits all four read function codes, then writes one coil:
 \begin{lstlisting}[language=bash]
 python3 - <<'PY'
+import time
 from pymodbus.client import ModbusTcpClient
-c = ModbusTcpClient("172.28.0.10", port=502); c.connect()
+c = ModbusTcpClient("172.18.0.3", port=502); c.connect()
 
-coils  = c.read_coils(address=0, count=8, slave=1)
-inputs = c.read_discrete_inputs(address=0, count=8, slave=1)
-holds  = c.read_holding_registers(address=0, count=10, slave=1)
+co = c.read_coils(0, count=8, device_id=1)
+di = c.read_discrete_inputs(0, count=8, device_id=1)
+ir = c.read_input_registers(0, count=4, device_id=1)
+hr = c.read_holding_registers(1124, count=11, device_id=1)
+print("coils 0-7      :", [int(b) for b in co.bits[:8]])
+print("inputs 0-7     :", [int(b) for b in di.bits[:8]])
+print("in-regs 0-3    :", ir.registers)
+print("holding 1124-34:", hr.registers)
 
-print("coils 0..7 (%QX) :", coils.bits[:8])
-print("inputs 0..7 (%IX):", inputs.bits[:8])
-print("holding 0..9     :", holds.registers)
+now = c.read_coils(1, count=1, device_id=1).bits[0]
+c.write_coil(1, not now, device_id=1)          # FC5: flip the compressor
+print("compressor", int(now), "-> wrote", int(not now), "-> read",
+      int(c.read_coils(1, count=1, device_id=1).bits[0]))
+time.sleep(0.1)                                # two scans later
+print("after 100 ms:", int(c.read_coils(1, count=1, device_id=1).bits[0]))
 c.close()
 PY
 \end{lstlisting}
-Expected output (with the program in its idle state):
+\par\noindent\begin{minipage}{\linewidth}
+Example output:
 \begin{lstlisting}
-coils 0..7 (%QX) : [False, False, False, False, False, False, False, False]
-inputs 0..7 (%IX): [False, True, True, True, False, False, False, False]
-holding 0..9     : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+coils 0-7      : [0, 1, 1, 1, 0, 0, 0, 0]
+inputs 0-7     : [0, 0, 0, 0, 0, 0, 0, 0]
+in-regs 0-3    : [0, 0, 0, 0]
+holding 1124-34: [138, 0, 62, 0, 0, 0, 0, 0, 1, 0, 0]
+compressor 0 -> wrote 1 -> read 1
+after 100 ms: 0
 \end{lstlisting}
+\end{minipage}\par
 
-\noindent\textbf{Check your understanding.} The discrete-input bits 1, 2, 3 read \texttt{True}. Open \texttt{conveyor.st} again --- which variables are these? Why are they \texttt{True} by default? (\emph{Hint:} normally-closed inputs and fail-safe defaults.)
-
-\smallskip
-Keep this snippet: in Step~8 you will switch \texttt{Motor} on from the wire and re-run it to watch \texttt{coils[0]} change -- the PLC's output bit, observed from outside, over the network, with no authentication.
+\noindent\textbf{Check your understanding.}
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item Which variable of \texttt{cybICS.st} is each non-zero value? Why are the discrete inputs and input registers all zero?
+  \item Why is every second holding register (1125, 1127, \ldots) zero? (Look at the \texttt{\%MW} numbers in the declarations.)
+  \item The write was accepted without any login, and read back. Why is it gone 100\,ms later? Compare with your prediction in Step~2.
+\end{itemize}
 \end{stepbox}
 
 % =============================================================
 \section*{Part C -- The clock: measuring the scan cycle}
 
-In the slide deck the PLC's scan cycle was drawn as a four-step loop (read inputs, execute, write outputs, housekeeping). \texttt{conveyor.st} pins that loop to a 20\,ms interval. From outside, we cannot see the loop directly --- but we can sample the registers at a high rate, observe when they change, and measure how steady the cadence is. The IT analogue is \emph{measuring the tick rate of a remote event loop by polling it}.
+In the slide deck the PLC's scan cycle was drawn as a four-step loop (read inputs, execute, write outputs, housekeeping). \texttt{cybICS.st} pins that loop to a fixed interval. From outside we cannot see the loop directly, but we can (a) time how fast the PLC answers, and (b) watch a value that the program changes on a fixed count of scans. The IT analogue is \emph{measuring the tick rate of a remote event loop by polling it}.
 
 \begin{stepbox}{5 -- Time a tight read loop}
 \par\noindent\begin{minipage}{\linewidth}
-Inside the \texttt{student} shell:
+Save the measurement as a file in your home directory (you will reuse it in Step~7), then run it:
 \begin{lstlisting}[language=bash]
-python3 - <<'PY'
+cat > ~/rtt.py <<'PY'
 import time, statistics
 from pymodbus.client import ModbusTcpClient
-
-c = ModbusTcpClient("172.28.0.10", port=502); c.connect()
-samples = []
-t0 = time.perf_counter()
+c = ModbusTcpClient("172.18.0.3", port=502); c.connect()
+s = []
 for _ in range(200):
     a = time.perf_counter()
-    c.read_holding_registers(address=0, count=10, slave=1)
-    b = time.perf_counter()
-    samples.append((b - a) * 1000.0)        # ms per round-trip
-elapsed = time.perf_counter() - t0
+    c.read_holding_registers(1124, count=11, device_id=1)
+    s.append((time.perf_counter() - a) * 1000)       # ms per round trip
 c.close()
-
-print(f"200 reads in {elapsed*1000:7.1f} ms total")
-print(f"per-read  min  {min(samples):6.2f} ms")
-print(f"per-read  mean {statistics.mean(samples):6.2f} ms")
-print(f"per-read  p95  {sorted(samples)[int(0.95*len(samples))]:6.2f} ms")
-print(f"per-read  max  {max(samples):6.2f} ms")
+s.sort()
+print(f"min {s[0]:.2f}  mean {statistics.mean(s):.2f}  "
+      f"p95 {s[189]:.2f}  max {s[-1]:.2f}  (ms)")
 PY
+python3 ~/rtt.py
 \end{lstlisting}
 \end{minipage}\par
-\par\noindent\begin{minipage}{\linewidth}
-Example from one run on a Linux host (your numbers will differ; compare the \emph{shape}):
+Example from one run on a Linux laptop (your numbers will differ; compare the \emph{shape}):
 \begin{lstlisting}
-200 reads in    82.0 ms total
-per-read  min    0.03 ms
-per-read  mean   0.41 ms
-per-read  p95    0.07 ms
-per-read  max   72.86 ms
+min 0.05  mean 0.56  p95 0.59  max 75.41  (ms)
 \end{lstlisting}
-\end{minipage}\par
 
 \noindent\textbf{Interpret the numbers.}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item The \emph{minimum} and the \emph{p95} are one container-to-container round trip: OpenPLC answers straight from its I/O image, without waiting for the next scan.
-  \item The \emph{maximum} comes from a handful of outliers, often in the tens of milliseconds. OpenPLC's Modbus server is a separate thread that must take the same I/O-buffer lock as the 20\,ms scan; a request that arrives while the scan or the OS scheduler holds the lock or the CPU has to wait. Those few slow reads also pull the mean up, which is why the mean can sit above the p95.
-  \item Record min, mean, p95, and max in your notes.
+  \item The \emph{minimum} and the \emph{p95} are one container-to-container round trip, far below one scan: OpenPLC answers straight from its memory image, without waiting for the next scan.
+  \item The \emph{maximum} comes from a handful of outliers, often in the tens of milliseconds. OpenPLC's Modbus server is a separate thread that must take the same memory lock as the scan; a request that arrives while the scan or the OS scheduler holds the lock or the CPU has to wait. Those few slow reads also pull the mean up.
+  \item Record min, mean, p95 and max in your notes.
 \end{itemize}
 \end{stepbox}
 
-\begin{stepbox}{6 -- Run the supplied baseline poller in the background}
-A pre-written 2\,Hz baseline poller is included for the later IDS lab. Start it in the background and watch it tick:
+\begin{stepbox}{6 -- Measure the scan cycle with the heartbeat}
+The round trip does not tell you the scan time. The heartbeat does: the program counts scans and drives coil~0 from the count.
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+  IF countHeartbeat < 20 THEN
+    heartbeat := FALSE;
+  ELSIF countHeartbeat < 40 THEN
+    heartbeat := TRUE;
+  ELSE
+    countHeartbeat := 0;
+  END_IF;
+  ...
+  countHeartbeat := countHeartbeat + 1;
+\end{lstlisting}
+Work out on paper how many scans one heartbeat period lasts (careful with the \texttt{ELSE} branch). Then time the period from outside:
+\begin{lstlisting}[language=bash]
+cat > ~/heartbeat.py <<'PY'
+import time
+from pymodbus.client import ModbusTcpClient
+c = ModbusTcpClient("172.18.0.3", port=502); c.connect()
+edges, last = [], None
+while len(edges) < 6:                  # six rising edges = five periods
+    hb = c.read_coils(0, count=1, device_id=1).bits[0]
+    if hb and last is False:
+        edges.append(time.perf_counter())
+    last = hb
+    time.sleep(0.002)
+c.close()
+p = [b - a for a, b in zip(edges, edges[1:])]
+print("heartbeat periods (s):", " ".join(f"{x:.3f}" for x in p))
+print(f"scan time = period / 40 = {sum(p) / len(p) / 40 * 1000:.1f} ms")
+PY
+python3 ~/heartbeat.py
+\end{lstlisting}
+Example output (it takes about 12\,s):
+\begin{lstlisting}
+heartbeat periods (s): 2.000 1.999 2.001 2.002 1.998
+scan time = period / 40 = 50.0 ms
+\end{lstlisting}
+Does it match the \texttt{TASK} interval from Step~1? Note how steady the period is: that is what \emph{deterministic} means.
+
+\smallskip
+Finally, start the course's 2-second baseline poller (an HMI-like client used again in later labs) in the background, let it run, and stop it. It prints nothing while all is well:
 \begin{lstlisting}[language=bash]
 python3 /labs/scripts/modbus_poll_loop.py &
 sleep 6
 kill %1
-wait %1 2>/dev/null
 \end{lstlisting}
-The script does one read every 2 seconds. With nothing else going on the PLC barely notices it. We will add load next.
 \end{stepbox}
 
 % =============================================================
 \needspace{14\baselineskip}
-\section*{Part D -- Jitter under load: what cycle-time degradation looks like}
+\section*{Part D -- Load: what cycle-time degradation would look like}
 
-\enlargethispage{\baselineskip}
-\begin{stepbox}{7 -- Saturate the comms task and re-measure}
-In your existing \texttt{student} shell, launch a noisy concurrent reader in the background, then re-run the measurement from Step~5 \emph{while} the noise is running.
+\begin{warnbox}
+Part~D floods the PLC with requests. Run it only against the course lab. The same load can crash or trip a real PLC; never run it against equipment you do not own, and never against equipment that is wired to anything that can move, heat, or hold pressure.
+\end{warnbox}
+
+\begin{stepbox}{7 -- Saturate the Modbus server and re-measure}
+Write a noise client, start four copies in the background, and repeat both measurements \emph{while} the noise runs:
 \begin{lstlisting}[language=bash]
-# Background: a tight read loop with no sleep.
-python3 - <<'PY' &
+cat > ~/noise.py <<'PY'
 from pymodbus.client import ModbusTcpClient
-c = ModbusTcpClient("172.28.0.10", port=502); c.connect()
-try:
-    while True:
-        c.read_holding_registers(address=0, count=125, slave=1)
-except KeyboardInterrupt:
-    pass
-finally:
-    c.close()
+c = ModbusTcpClient("172.18.0.3", port=502); c.connect()
+while True:                                    # no sleep: as fast as it can
+    c.read_holding_registers(1024, count=125, device_id=1)
 PY
-NOISE_PID=$!
-
-# Foreground: same measurement as Step 5.
-python3 - <<'PY'
-import time, statistics
-from pymodbus.client import ModbusTcpClient
-c = ModbusTcpClient("172.28.0.10", port=502); c.connect()
-samples = []
-for _ in range(200):
-    a = time.perf_counter()
-    c.read_holding_registers(address=0, count=10, slave=1)
-    b = time.perf_counter()
-    samples.append((b - a) * 1000.0)
-c.close()
-print(f"under load  mean {statistics.mean(samples):6.2f} ms")
-print(f"under load  p95  {sorted(samples)[int(0.95*len(samples))]:6.2f} ms")
-print(f"under load  max  {max(samples):6.2f} ms")
-PY
-
-kill $NOISE_PID 2>/dev/null
-wait $NOISE_PID 2>/dev/null
+for i in 1 2 3 4; do python3 ~/noise.py & done
+sleep 2
+python3 ~/rtt.py
+python3 ~/heartbeat.py
+kill $(jobs -p)
 \end{lstlisting}
+\noindent One noise client alone sends about 6\,000 requests per second. Compare the numbers against Steps~5 and~6. How much they move depends on your computer: on a multi-core laptop the round trips usually change little and the heartbeat stays at 50\,ms, because OpenPLC serves each client in its own thread and runs the scan in a thread of its own. Either outcome is a valid measurement -- report what you saw. Make sure that \texttt{jobs} lists nothing afterwards.
 
-\smallskip
-Compare the numbers against Step~5. How much they move depends on your host: on a multi-core laptop a single noise client often changes only the max, because OpenPLC serves each client in its own thread and the container is not CPU-starved. With enough parallel noise clients (see the Stretch goal) the max can jump from milliseconds to seconds. Either outcome is a valid measurement -- report what you saw.
+\smallskip\noindent\textbf{IT analogue.} This is the picture you get when you point \texttt{ab} or \texttt{wrk} at an HTTP server until its event loop saturates: the mean response time creeps up first, then the tail explodes, then liveness probes start failing. The OT consequence is harder: on a small embedded PLC the communication task and the control task share one CPU, and its watchdog can decide that the cycle ran too long and \emph{stop the controller}, which on a continuous process can be a very expensive event.
 
-\smallskip\noindent\textbf{IT analogue.} This is exactly the picture you get when you point \texttt{ab} or \texttt{wrk} at an HTTP server until its event loop saturates: the mean response time creeps up first, then the tail explodes, then liveness probes start failing. The OT consequence is harder: on a real plant the PLC's watchdog can decide the cycle ran too long and \emph{reset the controller}, which on a continuous process can be a several-million-EUR event. Do not run this kind of load against equipment you do not own.
-
-\smallskip\noindent\textbf{Record in your notes:} (a) the four numbers under load, (b) the percentage increase versus Step~5, (c) one sentence on why a security tool that polls Modbus aggressively can itself be an availability incident.
+\smallskip\noindent\textbf{Record in your notes:} (a) the round-trip numbers and the scan time under load, (b) the percentage change versus Steps~5 and~6, (c) one sentence on why a security tool that polls Modbus aggressively can itself be an availability incident.
 \end{stepbox}
 
 % =============================================================
@@ -308,92 +350,102 @@ Compare the numbers against Step~5. How much they move depends on your host: on 
 \section*{Part E -- The picture above: the HMI}
 
 \begin{stepbox}{8 -- Read the HMI as a view onto the registers}
-The OpenPLC \emph{Monitoring} page is doing exactly what your Python loop did in Step~5 --- it polls the PLC over Modbus and renders the result. Convince yourself of this:
+Open the HMI, FUXA, at \url{http://127.0.0.1:1881}. It opens with a \emph{Sign in} dialog: click \textbf{Cancel} to watch without logging in. FUXA polls the PLC once a second with the same two requests as \texttt{modbus\_read.py} (FC3 for registers 1124--1134, FC1 for coils 0--3) and renders the result. Convince yourself of this:
 \begin{enumerate}\setlength{\itemsep}{1pt}
-  \item Open browser dev-tools (\textsf{F12}) $\to$ Network tab, then refresh the \emph{Monitoring} page.
-  \item Watch the XHR requests to \texttt{monitor-update}: the browser asks the web server every 100\,ms (the Refresh Rate field). Behind it, the web server reads the PLC through its own Modbus client about twice a second.
-  \item From the terminal, write coil~0 (\texttt{Motor}) directly:
+  \item Run \texttt{python3 /labs/scripts/modbus\_read.py -n 5} next to the HMI's values table: the same GST, HPT, compressor and valve values, at most a second apart.
+  \item \begin{minipage}[t]{\linewidth}Press STOP from the wire -- an FC6 write to the \texttt{stop} register:
 \begin{lstlisting}[language=bash]
-python3 /labs/scripts/modbus_inject.py
+python3 /labs/scripts/modbus_inject.py stop
 \end{lstlisting}
-        It prints \texttt{Write result: WriteCoilResponse(0) => True}. Within a refresh the HMI shows \texttt{Motor} \emph{and} \texttt{Lamp} as \texttt{TRUE}, and they stay on: the seal-in latch has adopted your write. Re-run the Step~4 snippet --- \texttt{coils[0]} and \texttt{coils[1]} are now \texttt{True}. \emph{One register, two windows.} Take the deliverable screenshot now.
-  \item \begin{minipage}[t]{\linewidth}Switch the motor off again from the wire and watch both rows drop:
+\end{minipage}\par
+        \noindent It prints \texttt{FC 06 write HR 1128 := 1: accepted; read back 1}. Within a second the HMI's \texttt{Running} indicator turns into a red \texttt{Stopped}, the system shows \texttt{Non operational}, and \texttt{modbus\_read.py} shows compressor, valve and refill at 0: the \texttt{ELSE} branch of \texttt{IF stop < 1}. \emph{One register, two windows.} Take the deliverable screenshot now.
+  \item Start the plant again from the wire and watch the HMI follow:
 \begin{lstlisting}[language=bash]
-python3 -c 'from pymodbus.client import ModbusTcpClient as C
-c = C("172.28.0.10", port=502); c.connect()
-c.write_coil(address=0, value=False, slave=1); c.close()'
+python3 /labs/scripts/modbus_inject.py run
 \end{lstlisting}
-\end{minipage}
+  \item Now do it the operator's way: \emph{Sign in} (the round icon at the top right) as \texttt{operator} / \texttt{operator}, the operator account documented by CybICS. The buttons \texttt{STOP / SHUTDOWN} and \texttt{Manual / Automatic} appear. Click \texttt{STOP / SHUTDOWN}: the HMI sends exactly the same FC6 write of the \texttt{stop} register that \texttt{modbus\_inject.py} sent. Click it again to start the plant, and check with \texttt{modbus\_read.py} that it shows \texttt{stop 0}.
 \end{enumerate}
 
-\noindent\textbf{Security takeaway.} The HMI is a \emph{view}, not the source of truth. An attacker with Modbus write access has already won; the HMI will faithfully report whatever the PLC believes. This is the exact pattern Stuxnet exploited at scale --- it replayed normal-looking values to the HMI while the centrifuges spun themselves apart.
+\noindent\textbf{Security takeaway.} The login protects the \emph{button}, not the \emph{register}: the PLC cannot tell the operator's write from yours. The HMI is a \emph{view}, not the source of truth; it faithfully reports whatever the PLC believes. This is the pattern Stuxnet exploited at scale --- it replayed normal-looking values to the operators while it drove the centrifuges outside their limits.
+
+\smallskip
+\noindent Go further: CybICS challenge \emph{HMI Project Recon} on the landing page (\url{http://127.0.0.1:8082}, \texttt{/ctf}).
 \end{stepbox}
 
 % =============================================================
 \section*{Part F -- A glimpse of the next protocol (OPC UA preview)}
 
-\begin{stepbox}{9 -- Browse the OPC UA server's address space}
-The same lab stack runs an OPC~UA server at \texttt{172.28.0.11:4840}. OPC~UA is the modern OT protocol: where Modbus is a flat array of unlabelled 16-bit cells, OPC~UA exposes a typed, hierarchical \emph{namespace} --- think filesystem vs.\ raw block device.
-
-\smallskip
-In the \texttt{student} shell:
+\begin{stepbox}{9 -- Ask the OPC UA server what security it offers}
+The plant also runs an OPC~UA server at \texttt{172.18.0.5:4840} that mirrors the PLC's process values. OPC~UA is the modern OT protocol: where Modbus is a flat array of unlabelled 16-bit cells, OPC~UA exposes a typed, hierarchical \emph{address space} --- think filesystem vs.\ raw block device --- and it has security built into the protocol. Ask it for its \emph{endpoints}, which every OPC~UA server answers before any login:
 \begin{lstlisting}[language=bash]
 python3 /labs/scripts/opcua_browse.py
 \end{lstlisting}
-\par\noindent\begin{minipage}{\linewidth}
-Expected output (abridged; the node list and its order vary with the open62541 build):
+Output:
 \begin{lstlisting}
-Connected to: opc.tcp://172.28.0.11:4840
- - QualifiedName(NamespaceIndex=1, Name='the answer')
- - QualifiedName(NamespaceIndex=1, Name='Demo')
- - QualifiedName(NamespaceIndex=0, Name='Server')
- ...
+endpoint  policy=None            mode=None            logins: Anonymous, Certificate, UserName
+endpoint  policy=Basic256Sha256  mode=SignAndEncrypt  logins: Anonymous, Certificate, UserName
 \end{lstlisting}
-\end{minipage}\par
+Then try to browse it without an account:
+\begin{lstlisting}[language=bash]
+python3 - <<'PY' 2>&1 | tail -1
+import asyncio
+from asyncua import Client
+async def main():
+    async with Client("opc.tcp://172.18.0.5:4840") as c:
+        print(await c.nodes.objects.get_children())
+asyncio.run(main())
+PY
+\end{lstlisting}
+It ends with \texttt{BadUserAccessDenied}: the server advertises anonymous logins but refuses them. Compare: the PLC's Modbus port answered your reads and your write without any question.
 
 \needspace{12\baselineskip}\smallskip\noindent\textbf{Side-by-side compare in your notes.}
 \begin{center}
 \footnotesize
 \begin{tabular}{@{}lll@{}}
 \toprule
-                          & \textbf{Modbus TCP}             & \textbf{OPC UA} \\
+                          & \textbf{Modbus/TCP}             & \textbf{OPC UA} \\
 \midrule
-What you ask for          & ``coil 7''                      & ``Objects/Conveyor/Motor.Status'' \\
-What it returns           & 1 bit                           & typed value + timestamp + status \\
-Discovery                 & none --- you must know offsets  & browse the tree at runtime \\
-Authentication            & none                            & user/cert (mode-dependent) \\
-Confidentiality           & none                            & TLS / message signing \\
-On-the-wire cost          & $\sim$12 bytes                  & hundreds of bytes \\
+What you ask for          & ``holding register 1126''        & a named node in a browsable tree \\
+What it returns           & 16 bits                          & typed value + timestamp + status \\
+Discovery                 & none --- you must know offsets   & browse the tree at runtime \\
+Authentication            & none                             & user / certificate (here: required) \\
+Confidentiality           & none                             & signing and encryption (if chosen) \\
+On-the-wire cost          & about 12 bytes per request       & hundreds of bytes \\
 \bottomrule
 \end{tabular}
 \end{center}
-We dig into both in Lab~04. For now, the takeaway is that ``industrial protocol'' is not a monolith --- the protocol choice changes what the attacker has to know and what the defender can authenticate.
+Note one weakness of the OPC~UA side too: the server still offers an endpoint with security policy \texttt{None}. We dig into both protocols in Lab~04. For now, the takeaway is that ``industrial protocol'' is not a monolith --- the protocol choice changes what the attacker has to know and what the defender can authenticate.
+
+\smallskip
+\noindent Go further: CybICS challenge \emph{OPC-UA} on the landing page (\texttt{/ctf}).
 \end{stepbox}
 
 % =============================================================
+\needspace{14\baselineskip}
 \section*{Troubleshooting}
 
 \begin{stepbox}{T -- When something refuses to work}
 \begin{itemize}\setlength{\itemsep}{2pt}
-  \item \textbf{\texttt{nc -zv 172.28.0.10 502} fails.} The init sidecar has not finished. \texttt{docker compose logs openplc-init} should end with \texttt{OpenPLC is running 'conveyor'. Modbus on 127.0.0.1:502 is open.}; if it ended with an error, re-run \texttt{docker compose up -d openplc openplc-init}.
-  \item \textbf{A Modbus call fails with \texttt{Modbus Error: [Connection] Failed to connect}.} The web UI is up but the PLC is not running a program, so port 502 is closed (for example after \texttt{docker compose down}, or if \texttt{openplc-init} failed; check \texttt{docker compose logs openplc-init}). Re-run the bootstrap with \texttt{docker compose up -d openplc-init}, or open the web UI and click \emph{Start PLC}.
-  \item \textbf{The web UI rejects \texttt{openplc/openplc}.} Somebody changed the password (possibly the init sidecar in an earlier run). Re-create the container (OpenPLC keeps its settings inside it, not in a volume) with \texttt{docker compose down -v \&\& docker compose up -d}.
-  \item \textbf{Step~7 numbers look identical to Step~5.} First check that the noise loop is still running (\texttt{ps -ef | grep python}) while you measure. If it is, the result is genuine: one client is not enough load on your host (see Step~7).
-  \item \textbf{Browser cannot reach \texttt{127.0.0.1:8080}.} Confirm the port forward exists with \texttt{docker compose port openplc 8080}; on macOS / WSL you may need to use the published host port reported there.
+  \item \textbf{\texttt{nc -zv 172.18.0.3 502} fails, or a script says ``no Modbus/TCP connection''.} The PLC is still starting. \texttt{./lab status} on your computer lists the services; wait 10\,s and retry. If it persists, \texttt{./lab reset} puts the lab back to its start state.
+  \item \textbf{The OpenPLC dashboard shows \texttt{Stopped}.} Someone stopped the PLC program. Click \emph{Start PLC} on the dashboard, or \texttt{./lab reset}.
+  \item \textbf{The web UI rejects \texttt{openplc} / \texttt{openplc}.} Somebody changed the password in an earlier session. \texttt{./lab reset} restores it.
+  \item \textbf{The HMI shows the plant stopped or in manual mode.} A previous step was not undone. \texttt{modbus\_inject.py run} and \texttt{modbus\_inject.py auto} (in \texttt{/labs/scripts}) put it back.
+  \item \textbf{Step~7 numbers look identical to Step~5.} Check that the noise clients are running (\texttt{jobs}) while you measure. If they are, the result is genuine: your computer absorbs the load (see Step~7).
+  \item \textbf{A page on \texttt{127.0.0.1} does not load.} \texttt{./lab status} prints the addresses; if another program on your computer uses one of these ports, stop it and run \texttt{./lab up} again.
 \end{itemize}
 \end{stepbox}
 
 % =============================================================
 \section*{Stretch goal (optional)}
 
-\begin{stepbox}{S -- Find the watchdog limit}
-\textbf{Do not run this against any system you do not own.} In the lab container only: gradually increase the noise (more concurrent connections, larger \texttt{count} per request, or several concurrent clients) until you can observe one of the following (keep \texttt{docker compose logs -f openplc} open in another terminal):
+\begin{stepbox}{S -- Look for the limit}
+\textbf{Do not run this against any system you do not own.} In the course lab only: gradually increase the noise (more copies of \texttt{noise.py}, larger \texttt{count}, several terminals) and re-run \texttt{heartbeat.py} and \texttt{rtt.py} until you can observe one of the following (keep the OpenPLC dashboard's \emph{Runtime Logs} open in the browser):
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item the max round trip from Step~5 jumps from milliseconds to seconds,
-  \item the Monitoring page stops updating,
-  \item the Modbus server starts refusing or dropping connections.
+  \item the heartbeat period drifts away from its usual value,
+  \item the HMI stops updating, or the Modbus server starts refusing or dropping connections.
 \end{itemize}
-Document the smallest configuration that reproduces this and a single mitigation an asset owner could deploy (rate-limit, ACL, separate management VLAN, etc.).
+Document the smallest configuration that reproduces this (or the largest you tried, if nothing broke) and a single mitigation an asset owner could deploy (rate limit, allow-list of Modbus clients, separate management network, etc.). Stop every noise client afterwards (\texttt{kill \$(jobs -p)}).
 \end{stepbox}
 
 % =============================================================
@@ -402,12 +454,12 @@ Document the smallest configuration that reproduces this and a single mitigation
 \begin{deliverbox}
 Hand in a single PDF or markdown file containing:
 \begin{enumerate}\setlength{\itemsep}{1pt}
-  \item Your annotated transcript of \texttt{conveyor.st} (Step~1, Q1--Q3 answered).
-  \item A screenshot of the OpenPLC \emph{Monitoring} page with \texttt{Motor} latched on via the seal-in (Step~8), plus your Step~2 prediction.
-  \item The terminal output of Step~4 (all three function codes) and one sentence identifying which discrete-input bit is which variable.
-  \item A small table of min / mean / p95 / max round-trip times for Step~5 (idle) and Step~7 (under load), plus the percentage increase.
+  \item Your annotated reading of \texttt{cybICS.st} (Step~1, Q1--Q4 answered).
+  \item A screenshot of the HMI showing the plant \texttt{Stopped} by your wire-level write (Step~8), plus your Step~2 prediction.
+  \item The terminal output of Step~4 (all four read function codes and the write) with your three answers.
+  \item A small table of min / mean / p95 / max round-trip times and the scan time for Steps~5--6 (idle) and Step~7 (under load), plus the percentage change.
   \item One paragraph (5--7 lines) answering: \emph{Why is an aggressive Modbus poller a plausible cause of an availability incident on a real plant, and which two of the four register types in Part~B are write-capable from the network with no authentication?}
-  \item Your filled-in Modbus-vs.-OPC~UA comparison table from Step~9.
+  \item Your filled-in Modbus-vs.-OPC~UA comparison table from Step~9, with one observation of your own.
 \end{enumerate}
 \end{deliverbox}
 
@@ -420,12 +472,13 @@ Hand in a single PDF or markdown file containing:
   \item Modbus Organization. \emph{Modbus Messaging on TCP/IP Implementation Guide V1.0b}, 24 Oct 2006.
   \item OPC Foundation. \emph{OPC UA Specification, Part 3: Address Space Model}, 2022.
   \item OpenPLC Project. \emph{OpenPLC Runtime documentation}, \url{https://openplcproject.com/docs/}.
-  \item Lecture slides, Section 02 -- ICS and SCADA Fundamentals (control-loop, scan-cycle, ladder-logic, HMI frames).
+  \item CybICS, the training plant of this lab (MIT licence), \url{https://github.com/CybICS-lab/CybICS}.
+  \item Lecture slides, Section 02 -- ICS and SCADA Fundamentals (control-loop, scan-cycle, PLC-language, HMI frames).
 \end{itemize}
 
 % =============================================================
-\begin{warnbox}
-The Modbus listener on this lab is bound to \texttt{127.0.0.1:502} on your host; do not publish it to a wider network. The default OpenPLC credentials (\texttt{openplc/openplc}) are well known --- treat any PLC reachable with them as already compromised. The load-and-jitter steps in Part~D can crash or trip a real PLC; never run them against equipment you do not own, and never against equipment that is wired to anything that can move, heat, or hold pressure.
-\end{warnbox}
+\begin{notebox}
+The lab network is internal: it has no route to the internet or to your network, and its web pages are published on \texttt{127.0.0.1} only. Keep it that way. The default credentials of OpenPLC (\texttt{openplc} / \texttt{openplc}) and FUXA's operator account are well known --- treat any PLC or HMI reachable with them as already compromised. Before you leave, check with \texttt{modbus\_read.py} that the plant shows \texttt{stop 0} and \texttt{manual 0}; \texttt{./lab down} on your computer stops the lab.
+\end{notebox}
 
 \end{document}

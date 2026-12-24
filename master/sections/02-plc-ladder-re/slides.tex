@@ -310,7 +310,7 @@ Lamp  := Motor;
 Name the \emph{behaviour}: ``self-holding motor start, fail-safe stop, two guard interlocks''. A decompile you cannot state in one safety sentence is only transcribed.
 \end{notebox}
 \par\vspace{1mm}
-\source{IEC 61131-3:2013 (seal-in / latch pattern) \textbar{} repo lab \texttt{labs/\_stack/scripts/ladder/conveyor.st}.}
+\source{IEC 61131-3:2013 (seal-in / latch pattern).}
 \note{
   The pedagogical pivot of the section: decompilation is necessary but not sufficient. Work the example live --- read the rung, then force the class to articulate intent. Key teaching beats: (1) the \texttt{(Start OR Motor)} term is the classic seal-in/latch --- once Motor is TRUE it holds itself until a series condition drops; recognising this idiom instantly is the RE skill. (2) Stop is normally-closed and ANDed, so a broken wire stops the motor --- de-energise-to-stop is a safety design choice you must call out, because an attacker who flips it to normally-open removes the fail-safe with a one-character change. (3) Two guards in series = both must be closed; this is a safety interlock, not arbitrary logic. The notebox is the assessment criterion: if a student hands back ST that is correct but cannot say what it is FOR, mark it incomplete. Transition: ``Now imagine logic that LOOKS like this rung but hides a payload.''
 }

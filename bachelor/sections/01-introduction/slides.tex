@@ -402,7 +402,7 @@ Every cloud connector is a new ingress -- and a new authentication challenge for
 \hline
 7 & Risk management & Build a Cyber-PHA register for the lab plant\\
 \hline
-8 & Defense in depth & Tune Zeek + Suricata rules against simulated attacks\\
+8 & Defense in depth & Write and tune Zeek detections against simulated attacks\\
 \hline
 9 & Standards & Run an IEC 62443-3-2 zoning exercise on the lab plant\\
 \hline
@@ -410,9 +410,9 @@ Every cloud connector is a new ingress -- and a new authentication challenge for
 \hline
 \end{tabular}
 \par\vspace{2mm}
-{\footnotesize One Docker stack, ten labs --- OpenPLC + OPC UA + MQTT + Zeek, all on your laptop.}
+{\footnotesize One lab on your laptop, ten labs --- the CybICS gas plant (OpenPLC, HMI, OPC UA, S7) plus MQTT and Zeek.}
 \note{
-  Tell them up front that this is the practical spine of the course --- the labs are the reason the homework feels real. The stack is one \texttt{docker compose up -d} away; the OpenPLC simulator is the closest you can get to a real Siemens or Allen-Bradley PLC without spending €5k. Walk the labs as a story: Labs 1--4 build vocabulary on a working plant; Labs 5--6 turn the tools on the plant offensively; Labs 7 and 9 apply the risk and standards discipline, Lab 8 the defensive monitoring; Lab 10 brings it all together in a tabletop. The Lab 10 tabletop is the one students remember --- a Triconex-style safety-controller scenario where they decide, in real time, whether to keep producing or shut the unit down. Pre-empt the question ``can I do these on Windows?'' --- yes, but WSL2 + Docker Desktop, not native PowerShell. Transition: ``With that map in mind, here is where this can take your career.''
+  Tell them up front that this is the practical spine of the course --- the labs are the reason the homework feels real. The lab is one \texttt{./lab up} away: CybICS, an open-source training plant, where a real OpenPLC runtime controls a simulated gas-pressure process with an HMI, OPC UA and S7 --- the closest you can get to a real Siemens or Allen-Bradley PLC without spending €5k. Walk the labs as a story: Labs 1--4 build vocabulary on a working plant; Labs 5--6 turn the tools on the plant offensively; Labs 7 and 9 apply the risk and standards discipline, Lab 8 the defensive monitoring; Lab 10 brings it all together in a tabletop. The Lab 10 tabletop is the one students remember --- a Triconex-style safety-controller scenario where they decide, in real time, whether to keep producing or shut the unit down. Pre-empt the question ``can I do these on Windows?'' --- yes, but WSL2 + Docker Desktop, not native PowerShell. Transition: ``With that map in mind, here is where this can take your career.''
 }
 \end{frame}
 
