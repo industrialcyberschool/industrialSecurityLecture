@@ -94,13 +94,13 @@ FC 5/6/15/16. Students who claim the enumeration ``was detected'' have
 misread the rule.
 \end{solutionbox}
 
-\begin{solutionbox}{Step 4 -- Unauthorised write (T0855, T0831)}
+\begin{solutionbox}{Step 4 -- Unauthorised write (T1692.001, T0831)}
 \texttt{modbus\_inject.py} prints \texttt{Write result:
 WriteCoilResponse(0) => True} (no exception). Motor and Lamp go TRUE
 and \emph{stay} TRUE: with Stop/Guard1/Guard2 at their TRUE defaults the
 seal-in \texttt{(Start OR Motor)} latches the forged start on the next
 scan. The point to credit: one unauthenticated FC5 starts the conveyor,
-and an equally unauthenticated FC5 \texttt{False} stops it. \textbf{ATT\&CK:} T0855 Unauthorized Command Message +
+and an equally unauthenticated FC5 \texttt{False} stops it. \textbf{ATT\&CK:} T1692.001 Unauthorized Message: Command Message +
 T0831 Manipulation of Control. \textbf{Zeek:} \texttt{notice.log} gains
 one line:
 \begin{lstlisting}
@@ -132,7 +132,7 @@ distinguishes ``defeating the output'' (what the lab does) from
 the finding to ISA TR84.00.09.
 \end{solutionbox}
 
-\begin{solutionbox}{Step 6 -- Replay + view spoof (T0856, T0832, T0820)}
+\begin{solutionbox}{Step 6 -- Replay + view spoof (T1692.002, T0832, T0820)}
 \texttt{tshark} confirms FC3 frames in the PCAP. The spoof itself
 \emph{fails}, and the correct answer says so: the sampler reports
 \texttt{(True, True)} in all or nearly all samples, because the ladder
@@ -142,7 +142,7 @@ the student who reports the sampler counts, explains the mechanism, and
 states what real view manipulation would need (modified logic as in
 Lab~02, or a man-in-the-middle / rogue server answering the HMI's
 reads). A report claiming the Monitoring page showed Motor/Lamp
-disagreeing is not evidence-based. \textbf{ATT\&CK:} T0856 Spoof
+disagreeing is not evidence-based. \textbf{ATT\&CK:} T1692.002 Spoof
 Reporting Message + T0832 Manipulation of View (attempted), with the
 replay as T0820 Exploitation for Evasion. \textbf{Zeek:} the FC5 spoof writes raise
 \texttt{Unsolicited\_Write} notices; the replay/poll reads
@@ -172,9 +172,9 @@ new-master detection)}. That gap is the headline recommendation.
 1 & T0842, T0840           & none (passive) \\
 2 & T0846                  & conn.log flow burst \\
 3 & T0888, T0846           & modbus.log reads, no notice \\
-4 & T0855, T0831           & notice: Unsolicited\_Write (FC5) \\
+4 & T1692.001, T0831           & notice: Unsolicited\_Write (FC5) \\
 5 & T0858, T0880           & notice flood (FC5) \\
-6 & T0856, T0832 (attempted), T0820 & writes caught; replay missed \\
+6 & T1692.002, T0832 (attempted), T0820 & writes caught; replay missed \\
 \bottomrule
 \end{tabular}
 \normalsize

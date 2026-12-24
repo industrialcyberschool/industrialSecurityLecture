@@ -23,26 +23,28 @@ firewall'' without a named mechanism is never full credit.
 \textbf{Exercise 3.1 -- S7commPlus Anti-Replay/Integrity Field.}
 (1) Offset~0 is the S7commPlus \emph{protocol id} \texttt{0x72} (the magic
 that discriminates S7P from classic S7comm). Offset~1 is the \emph{protocol
-version}: here \texttt{0x03}, which is the integrity-protected variant
-shipped on S7-1500 / S7-1200 v4+. Values \texttt{0x01}/\texttt{0x02} are the
-earlier reproducible-KDF variants without the trailing digest; the presence
-of \texttt{0x03} plus the trailing integrity TLV proves v3.
+version}: here \texttt{0x03}, i.e.\ v3, the integrity-protected
+variant used by current S7-1500 / S7-1200 firmware. The early variant
+(S7-1200 FW~V3) relied on a guessable session-ID byte for anti-replay and
+carried no integrity part; the 32-byte integrity part arrived with
+S7-1200 FW~V4 / S7-1500 (Lei et al., 2017). The version byte \texttt{0x03},
+together with the 32-byte integrity block, identifies v3.
 (2) Bytes at offsets~8--9 (\texttt{ec a5}) are the per-session
 \emph{sequence number} (a.k.a.\ integrity-id / message counter) that
 increments by one per data PDU -- this is the \textbf{anti-replay} field. The
 block after \texttt{a1 00} is the integrity TLV: \texttt{a1} = integrity
-part tag, then a digest of length \texttt{0x1f}/\texttt{0x20} bytes -- a
-keyed HMAC (SHA-256 family) computed over the PDU body and the counter using
+part tag, then a digest of length \texttt{0x20} (32) bytes -- a
+keyed MAC computed over the PDU body and the counter using
 the session key -- this is the \textbf{integrity} primitive. They combine
 because the digest covers the counter, so a replayed body fails the check
 once the counter has moved on: integrity binds the frame, the counter binds
 it to a position in the session.
 (3) \emph{Weakness:} the session key derives from the handshake challenges
-through a fixed, publicly reverse-engineered KDF (Lei/He et al.\
-2017--2020). An on-path attacker who captured the handshake can re-derive
+through a fixed, publicly reverse-engineered KDF (Lei et al., Black Hat
+Europe 2017). An on-path attacker who captured the handshake can re-derive
 the key and therefore recompute a valid digest for any counter value -- so
-for the v1/v2 variants, and for v3 against an attacker who saw the
-challenge exchange, the integrity tag is forgeable: it is obfuscation, not
+against an attacker who saw the challenge exchange, the integrity tag is
+forgeable: it is obfuscation, not
 authenticated encryption against a passive-then-active adversary. What it
 \emph{still} stops: a blind off-path attacker who never saw the handshake
 cannot produce a valid digest, and a naive replay of a captured PDU fails
@@ -66,8 +68,8 @@ seen, immediately and with no nonce or signature. So the moment the attacker
 sends \texttt{stNum = 8}, it is accepted. The \emph{window} is the interval
 in which 8 is still the highest number the subscriber has seen -- i.e.\
 from now until the \emph{legitimate} publisher next increments its own
-\texttt{stNum} (on its next real event) to 8 or beyond, at which point the
-attacker's frame is no longer ``newer''. In steady state the publisher only
+\texttt{stNum} (on its next real events) past 8, at which point the
+attacker's frame is no longer the newest. In steady state the publisher only
 bumps \texttt{stNum} on an actual data change, so at the heartbeat cadence
 (\texttt{maxTime}~=~1000\,ms) the window is effectively open until the next
 genuine event. Concretely: the attacker's forged state survives until either
@@ -82,19 +84,21 @@ guaranteed-accepted floor is the instant of injection and the practical
 ceiling is 1000\,ms.)
 (2) Three field edits (TLV bytes):
 \texttt{85 01 07}~$\to$~\texttt{85 01 08} (\texttt{stNum}: 7\,$\to$\,8);
-\texttt{86 01 00} stays \texttt{86 01 00} (reset \texttt{sqNum}~=~0 for a
-new state -- if it was nonzero, force it to \texttt{00}); and flip the
-boolean data member in \texttt{allData} from \texttt{83 01 00} (FALSE) to
-\texttt{83 01 ff} (TRUE) to assert the trip. The attacker must also keep
+set the event timestamp \texttt{t} (tag \texttt{84}, 8-byte UtcTime) to
+the injection time, because \texttt{t} marks the last \texttt{stNum} change;
+and flip the boolean data member in \texttt{allData} from \texttt{83 01 00}
+(FALSE) to \texttt{83 01 ff} (TRUE) to assert the trip. \texttt{86 01 00}
+stays as it is (\texttt{sqNum}~=~0 is what a new state must carry; if it
+were nonzero, force it to \texttt{00}). The attacker must also keep
 \texttt{gocbRef}/\texttt{datSet}/\texttt{goID}/\texttt{appID} identical so
 the subscriber maps it to the same control block.
 (3) \emph{R-GOOSE} (routable GOOSE, IEC 61850-90-5) adds a session/SPDU
 wrapper with a signature/HMAC and a monotonic session counter so the frame
 can cross L3 and be authenticated; objection: the added header plus crypto
 processing and the UDP/IP path raise end-to-end latency, threatening the
-sub-4\,ms transfer-trip budget. \emph{IEC 62351-6} adds an authentication
+3\,ms type-1A transfer-time budget (IEC~61850-5). \emph{IEC 62351-6} adds an authentication
 tag (HMAC-SHA256, or signature) appended to the GOOSE PDU; objection: the
-same -- per-frame MAC computation on every IED at the 4\,ms cadence is what
+same -- per-frame MAC computation on every IED inside the 3\,ms budget is what
 protection engineers say busts the latency budget on legacy CPUs, which is
 why adoption in production substations is still rare.
 \textit{Rubric: the window argument must tie to ``higher \texttt{stNum}
@@ -106,22 +110,25 @@ needs the latency objection for each, not just naming the standards.}
 \textbf{Exercise 3.3 -- IEC 61850 MMS Report-Control Structure.}
 (1) \texttt{RptID} \texttt{"LD0/LLN0\$RP\$urcb01"} identifies the report and,
 by the ObjectReference path, the logical device LD0, logical node LLN0, the
-\texttt{RP} (report) functional constraint, and the control block instance
-\texttt{urcb01}. \texttt{SqNum = 42} (\texttt{85 04 00 00 00 2a}) is the
+\texttt{RP} functional constraint (unbuffered report; buffered would be
+\texttt{BR}), and the control block instance
+\texttt{urcb01}. \texttt{SqNum = 42} (\texttt{86 01 2a}) is the
 report's own sequence number, used by the client to detect lost/duplicated
-reports. \texttt{ConfRev = 1} (\texttt{86 04 00 00 00 01}) is the
+reports. \texttt{ConfRev = 1} (\texttt{86 01 01}) is the
 configuration revision of the data set -- if it does not match what the
 client expects, the data-set membership changed and the report layout is no
-longer trusted. The \texttt{a2 ...} \texttt{SEQUENCE OF AccessResult} is the
-actual payload: \texttt{83 01 ff} is \texttt{BOOLEAN = TRUE} -- e.g.\ a
-breaker/position/alarm point now asserted; the \texttt{BITSTRING} is the
-associated IEC 61850 \emph{quality} (validity/source bits) and the
-\texttt{UtcTime} is the timestamp of the change.
+longer trusted. The \texttt{OptFlds} bit-string says which optional
+members (here \texttt{SqNum}, \texttt{ConfRev}) are present. The
+\texttt{a2 ...} structure is the actual data-set member: \texttt{83 01 ff}
+is \texttt{stVal}~=~\texttt{TRUE} -- e.g.\ a breaker/position/alarm point now
+asserted; the bit-string is the associated IEC 61850 \emph{quality}
+\texttt{q} (validity/source bits) and the utc-time \texttt{t} is the
+timestamp of the change.
 (2) A \textbf{URCB} (unbuffered report-control block) sends reports only when
 a client is connected and does not retain events across a connection loss; a
 \textbf{BRCB} (buffered) queues events with an \texttt{EntryID} so they
 survive a disconnect and are replayed on reconnect. This is a \emph{URCB}:
-the name is \texttt{urcb01} and there is no \texttt{EntryID}/\texttt{TimeOfEntry}
+the name is \texttt{urcb01}, the FC is \texttt{RP}, and there is no \texttt{EntryID}/\texttt{TimeOfEntry}
 member in the structure (those appear only in buffered reports).
 (3) In the default MMS profile \emph{nothing} authenticates the report --
 MMS over ISO-on-TCP (RFC 1006) carries no message authentication. A host on
@@ -140,16 +147,17 @@ ObjectReference'' phrasing.}
 \textbf{Exercise 3.4 -- DLMS/COSEM Access-Control Reasoning.}
 (1) The \texttt{mechanism-name} is the COSEM security mechanism OID
 \texttt{2.16.756.5.8.2.\textit{n}} (encoded \texttt{60 85 74 05 08 02
-0x}); the tail \texttt{...02.03} selects mechanism~\texttt{3}, which is
-\textbf{HLS (High Level Security) with GMAC} -- DLMS authentication
-\emph{level 3 (high-GMAC)}. Mechanism~0 = none (level~0), 1 = LLS / shared
-password (level~1), 2 = HLS-MD5, 3 = HLS-GMAC; the \texttt{.03} suffix is
-the discriminator.
+0n}); the tail \texttt{...02.05} selects mechanism~\texttt{5}, which is
+\textbf{HLS (High Level Security) with GMAC}. Per IEC~62056-5-3: 0 = none,
+1 = LLS / shared password, 2 = HLS (manufacturer-specific), 3 = HLS-MD5,
+4 = HLS-SHA-1, 5 = HLS-GMAC, 6 = HLS-SHA-256, 7 = HLS-ECDSA; the last OID arc
+is the discriminator.
 (2) It is a mutual challenge-response. The client sends an 8-byte CtoS
 (client-to-server) challenge in \texttt{calling-authentication-value}; the
-meter must return a value derived from CtoS under the shared key (proving it
-holds the key and binding to \emph{this} fresh challenge), and the meter
-sends its own StoC, which the client answers in the next APDU. Because each
+meter answers with its own StoC in the AARE. In pass~3 the client proves key
+possession by returning f(StoC) (a GMAC under the shared key) via
+\texttt{reply\_to\_HLS\_authentication}; in pass~4 the meter returns
+f(CtoS), binding its proof to \emph{this} fresh client challenge. Because each
 side's response is keyed to the \emph{other side's} random challenge,
 recording one full AARQ/AARE pair lets the attacker replay only that exact
 exchange against a party that happens to reissue the identical challenge --
@@ -172,26 +180,29 @@ AES-GCM. Accept ``GCM/GMAC'' interchangeably for the primitive.}
 
 \begin{solutionbox}
 \textbf{Exercise 3.5 -- Identify the Protocol and Function.}
-\textbf{A:} \texttt{68 .. 68 .. 16} fixed-length framing with two
-\texttt{0x68} start bytes and a \texttt{0x16} stop byte is
-\textbf{IEC 60870-5-101/104} (here the FT1.2 / fixed style; the \texttt{68}
-sentinels and \texttt{16} terminator are the family signature). The type
-identifier \texttt{0x65} = \texttt{101} decimal is \emph{C\_RD\_NA\_1 / clock
-or interrogation}-class control depending on dataset; more generally the TI
-octet after the APCI is what selects the ASDU service -- a
-\texttt{0x46}/\texttt{0x2e}-class TI with a write/command gates a control
-action. The field that gates a state change is the \emph{cause-of-transmission}
-plus the command TI (e.g.\ C\_SC\_NA\_1 single command).
+\textbf{A:} \texttt{68 L L 68 \ldots{} CS 16} is the FT1.2 variable-length
+frame of \textbf{IEC 60870-5-101} (serial): start \texttt{68}, length
+\texttt{09} twice, start \texttt{68} again, control \texttt{53}, link address
+\texttt{01}, ASDU, checksum \texttt{c6}, stop \texttt{16}. (IEC~104 over TCP
+keeps a single \texttt{0x68} start byte and has no \texttt{0x16} stop.) The
+type identifier \texttt{0x65} = 101 is \emph{C\_CI\_NA\_1, counter
+interrogation command}, here with COT \texttt{06} (activation) and qualifier
+\texttt{05} (general counter request). The TI selects the ASDU service; the
+field that gates a state change is the command TI (e.g.\ \texttt{0x2d} = 45
+C\_SC\_NA\_1 single command, \texttt{0x2e} = 46 C\_DC\_NA\_1 double command)
+together with COT = activation.
 \textbf{B:} \texttt{05 64} is the \textbf{DNP3} data-link start. After it the
 length octet \texttt{0x0b} (11) and the control octet \texttt{0x44} encode
 the frame: bit~7 (DIR) and bit~6 (PRM) of \texttt{0x44} = \texttt{0100 0100}
-$\Rightarrow$ DIR=0, PRM=1 (primary, master-to-outstation direction in this
-encoding), function code in the low nibble \texttt{0x4} = \emph{unconfirmed
-user data}. Destination \texttt{0a 00}=10, source \texttt{01 00}=1. The
-application function (after the transport byte \texttt{c0} and app control
-\texttt{c1}) \texttt{81} would be unsolicited; \texttt{c0 c1 81}
-here is the app layer -- the function code byte is what gates a write/operate
-(e.g.\ \texttt{0x05} OPERATE).
+$\Rightarrow$ DIR=0 (sent \emph{by the outstation}; DIR=1 marks
+master-to-outstation), PRM=1 (primary), function code in the low nibble
+\texttt{0x4} = \emph{unconfirmed user data}. Destination \texttt{0a 00}=10
+(the master), source \texttt{01 00}=1 (the outstation). After the transport
+byte \texttt{c0} and app control \texttt{c1}, the application function
+\texttt{0x81} is a RESPONSE (\texttt{0x82} would be an unsolicited
+response), consistent with DIR=0. The application function code is what
+gates a write/operate in a master request (e.g.\ \texttt{0x02} WRITE,
+\texttt{0x05} DIRECT OPERATE).
 \textbf{C:} \texttt{03 00 00 16} is \textbf{TPKT} (version~3, length~0x16=22).
 The next layer \texttt{11 e0} is COTP: length \texttt{0x11}, PDU type
 \texttt{0xe0} = \emph{CR, Connection Request}. This is the COTP connection
@@ -202,7 +213,7 @@ read/write is gated yet -- this is association setup that precedes any S7 job.
 \textit{Rubric: protocol family + the gating field per payload. Accept
 ``IEC 60870-5'' for A without the exact TI if the \texttt{68/16} framing and
 TI-selects-service point is made; B must get DNP3 + DIR/PRM read from
-\texttt{0x44}; C must get TPKT+COTP CR.}
+\texttt{0x44} (outstation to master); C must get TPKT+COTP CR.}
 \end{solutionbox}
 
 \begin{solutionbox}
@@ -252,7 +263,7 @@ one FP and one evasion.}
 \midrule
 Auth mech.\ & session key from KDF over handshake & HMAC/sig tag on PDU & pre-shared update key, HMAC challenge & X.509 mutual + user token \\
 Anti-replay & per-session counter (integrity-id) & \texttt{stNum}/\texttt{sqNum} (+62351 ctr) & CSQ \& challenge nonce & sequence \# + session nonce \\
-Integrity & keyed digest (HMAC-SHA family) & HMAC-SHA256 & HMAC-SHA-256 (SAv5) & RSA-SHA256 signature \\
+Integrity & keyed digest (32-byte MAC) & HMAC-SHA256 & HMAC-SHA-256 (SAv5) & HMAC-SHA256 (RSA-SHA256 on channel open) \\
 Confident.\ & none (payload not encrypted) & none (signed, not encrypted) & none (auth only) & AES-256-CBC (SignAndEncrypt) \\
 Default-on? & yes (v3 firmware) & no (rarely enabled) & no (often disabled) & no (config can be None) \\
 \bottomrule
@@ -266,7 +277,7 @@ become secure once an engineer correctly configures them. That is why
 ``default-on'' matters more than peak capability in OT: brownfield devices
 are commissioned once, by integrators under time pressure, and the
 as-found configuration is what an attacker meets years later. OPC UA has the
-strongest \emph{ceiling} (mutual X.509 + AES-GCM), but its repeatedly
+strongest \emph{ceiling} (mutual X.509 + SignAndEncrypt), but its repeatedly
 observed real-world default of \texttt{None} means the ceiling is irrelevant
 to the median deployment. The lesson: evaluate the shipped default and the
 likelihood it is changed, not the spec's best mode.
@@ -287,7 +298,7 @@ the validated firmware untouched.
 safety-relevant loop (SIS, protection) can invalidate the functional-safety
 case (IEC 61508/61511) and force re-validation; an inline gateway that does
 not alter the control logic is far cheaper to qualify.
-\emph{Latency budget:} GOOSE/SV transfer-trip lives in a sub-4\,ms budget;
+\emph{Latency budget:} GOOSE/SV transfer-trip lives in a 3\,ms budget;
 a BITW MAC/encrypt step adds latency, so for those flows BITW often cannot
 sit in-line and L2 isolation or 62351-6 is used instead -- but for slower
 flows (MMS, S7, DNP3, historian links) a TLS/IPsec gateway fits comfortably.

@@ -35,8 +35,9 @@ bottle passing the sensor. The output card has a quoted hardware response of
 
 \begin{taskbox}{Exercise 2.2 -- Read This Ladder Rung}
 Consider the following ladder rung on an Allen-Bradley CompactLogix L24ER.
-\texttt{X1} is a NO contact from the Start pushbutton, \texttt{X2} is a NC
-contact from the Stop pushbutton, \texttt{X3} is a NO contact from a level
+\texttt{X1} is the Start pushbutton input on a NO contact, \texttt{X2} is the
+input of a normally-open Stop pushbutton examined with a NC contact
+(\texttt{]/[}), \texttt{X3} is a NO contact from a level
 switch (asserted when the tank is \emph{not} full), and \texttt{Y1} drives the
 fill-pump contactor. \texttt{Y1} also feeds back as a NO seal-in contact
 around \texttt{X1}.
@@ -65,8 +66,8 @@ on the same Schneider M580 that already runs the Basic Process Control
 System (BPCS), arguing that the M580 supports redundancy.
 \begin{enumerate}
   \item Give two \emph{technical} reasons why the safety logic must run on a
-    separate, SIL-rated controller (e.g.\ Schneider Triconex or Siemens
-    HIMA) rather than sharing the BPCS controller.
+    separate, SIL-rated controller (e.g.\ Schneider Electric Triconex or
+    HIMA HIMax) rather than sharing the BPCS controller.
   \item Give one \emph{regulatory or standards-based} reason. Name the
     standard.
   \item Sketch in two or three sentences how a TRITON-style attack would be
@@ -126,7 +127,7 @@ the legal basis for customer invoices.
 
 \begin{taskbox}{Exercise 2.7 -- Open-Book: S7-1500 Scan-Time Limits}
 Open-book exercise. Using the official Siemens S7-1500 system manual
-(document ID \texttt{6ES7~System Manual}, current edition on
+(SIMATIC S7-1500 / ET~200MP system manual, current edition on
 \texttt{support.industry.siemens.com}):
 \begin{enumerate}
   \item State the minimum cycle time the user can configure for a cyclic OB
@@ -188,7 +189,7 @@ the others would be wrong.
 \end{taskbox}
 
 \begin{taskbox}{Exercise 2.10 -- Lab: OpenPLC + Modbus TCP}
-Complete \texttt{labs/lab-01-openplc} on your own machine.
+Home lab on your own machine (independent of the course Docker stack in \texttt{labs/\_stack}).
 \begin{enumerate}
   \item Install OpenPLC Runtime and OpenPLC Editor.
   \item Implement the corrected start/stop latch from Exercise 2.8 in

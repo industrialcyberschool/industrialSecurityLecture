@@ -34,8 +34,9 @@ time pushes the worst-case cycle nearer to the watchdog.
 
 \begin{solutionbox}
 \textbf{Exercise 2.2 -- Read This Ladder Rung.}
-(1) On Start press, \texttt{X1}=1, \texttt{X2}=1 (Stop NC unpressed),
-\texttt{X3}=1 (tank not full): \texttt{Y1} energises. From the next scan
+(1) On Start press, \texttt{X1}=1, the Stop input \texttt{X2}=0 (button
+not pressed, so the \texttt{]/[} contact passes), \texttt{X3}=1 (tank not
+full): \texttt{Y1} energises. From the next scan
 on, the \texttt{Y1} seal-in keeps the rung true even after \texttt{X1}
 drops back to 0, so the pump runs continuously.
 (2) When the tank reaches the high-level switch, \texttt{X3} goes to 0,
@@ -47,7 +48,8 @@ the NC contact's input circuit). The NC inversion makes \texttt{]/[}
 evaluate to 1, so the rung still works -- which is the \emph{wrong}
 failure mode: a Stop button whose wire is cut can no longer stop the
 pump. Stop must be wired so a broken wire \emph{de-energises} the output
-(fail-safe). Most plants therefore wire Stop as a hard-wired series
+(fail-safe): use a physically NC Stop button examined with \texttt{] [}, so
+a cut wire reads 0 and opens the rung. Most plants therefore wire Stop as a hard-wired series
 contact in the output circuit \emph{outside} the PLC, not as a soft input.
 \end{solutionbox}
 
@@ -93,7 +95,7 @@ domain and onto a local workgroup with unique local credentials; back the
 HMI image up nightly to an offline target so a re-image is one hour, not
 one week.
 The cheapest per-euro is the firewall plus allow-list (one rule set
-removes 95\,\% of the internet-exposed attack surface). Reject:
+removes almost all of the network-reachable attack surface). Reject:
 ``install antivirus'' -- modern AV signatures no longer ship for XP,
 performance is poor, and most XP-era exploits live below the AV
 hook anyway.
@@ -112,7 +114,7 @@ than \texttt{None}, an X.509 client certificate trusted by the server
 folder); a valid user token (anonymous, username/password, or X.509
 user).
 (2) The attacker needs the same three things -- reachability, a client,
-and the endpoint. In a typical out-of-the-box deployment, sensor vendors
+and the endpoint. In a typical out-of-the-box deployment, many devices
 ship with \texttt{SecurityPolicy=None} and \texttt{Anonymous} access
 enabled by default, so the attacker needs nothing extra beyond a network
 sniff to learn the endpoint URL. There is effectively no authentication
@@ -128,14 +130,14 @@ client certificate \emph{and} valid credentials.
 \textbf{Exercise 2.6 -- Historian for Billing.}
 Three controls you would add for the billing historian, but not for a
 research-only one:
-(a) \emph{Append-only write path with cryptographic auditing}: enable PI
-Audit Trail (PI Server feature) plus tamper-evident logging via the
-PI~System Auditing module, with logs shipped off-box to a SIEM such as
+(a) \emph{Append-only write path with cryptographic auditing}: enable the PI
+Data Archive audit trail and restrict write access with PI identity
+mappings, with logs shipped off-box to a SIEM such as
 Splunk. (Lives in the PI Server and the SIEM.)
 (b) \emph{Time integrity}: harden the historian's NTP source (use an
 internal stratum-1 GPS clock from Meinberg or Microsemi rather than
-public pool servers); enable PI's secure-time feature so out-of-order
-timestamps are flagged. (Lives in the OS and the PI Server.)
+public pool servers) and alarm on clock offset, so a shifted
+timestamp cannot move consumption into another billing hour. (Lives in the OS and the PI Server.)
 (c) \emph{Read-only, signed export to the billing system}: replace the
 PI~OLEDB pull with a one-way PI-to-PI replication into a second
 ``billing-PI'' instance in a separate security zone, with PI~Web~API
@@ -178,19 +180,22 @@ student must cite the edition they read.]
 \needspace{26\baselineskip}
 \begin{solutionbox}
 \textbf{Exercise 2.8 -- Misplaced Seal-In Bug.}
-(1) The seal-in is around \emph{Start itself}, not around the whole
-start/stop chain. Critically, the second rung does not use the output
+(1) Two defects. First, the parallel branch does not use the output
 \texttt{Run} as the seal contact -- it uses \texttt{Start} again, which
 is the pushbutton input that returns to 0 as soon as the operator lets
-go. There is therefore no latch at all: the rung is just
-\texttt{(Start~OR~Start)~AND~NOT~Stop} = \texttt{Start~AND~NOT~Stop}.
+go, so there is no latch at all. Second, the branch rejoins \emph{after}
+\texttt{Stop}, so it bypasses the Stop contact: the rung is
+\texttt{(Start~AND~NOT~Stop)~OR~Start} = \texttt{Start}. Even with
+\texttt{Run} in the branch, Stop could never break the seal.
 (2) The operator presses Start: while the button is held, \texttt{Run}
 energises and the motor turns. The moment she releases the button,
 \texttt{Run} drops out and the motor stops -- behaving like a momentary
-pushbutton, not a latched start/stop. Pressing Stop does nothing
-additional, because the motor was never latched in the first place.
+pushbutton, not a latched start/stop. Pressing Stop does nothing:
+the motor was never latched, and while Start is held the branch bypasses
+Stop, so Stop cannot even interrupt it.
 (3) Corrected rung -- the seal contact must be the output \texttt{Run}
-itself, in parallel with \texttt{Start}:
+itself, in parallel with \texttt{Start} only, rejoining \emph{before}
+\texttt{Stop}:
 \begin{verbatim}
     |   Start    Stop(NC)               Run  |
     |--] [---+--]/[--------------------(   )-|

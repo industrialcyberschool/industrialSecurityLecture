@@ -76,14 +76,17 @@ an interlock \emph{inside} the OR, which would let the motor self-restart.
 \textbf{Exercise 2.3 -- IEC 61131-3 cross-representation.}\\[2pt]
 (1)~Ladder Diagram for \texttt{Motor := (Start OR Motor) AND Stop}:
 \begin{lstlisting}
-   Start      Stop        Motor
- +--| |--+----|/|--... ---( )--+    (Stop drawn NC: -|/|- if NC contact)
+   Start      Stop       Motor
+ +--| |--+----| |----------( )--+
  |       |
  | Motor |
  +--| |--+
 \end{lstlisting}
 Two parallel contacts (\texttt{Start}, \texttt{Motor}) form the OR; in series with \texttt{Stop}
-(an NC contact on the fail-safe wiring) they drive the \texttt{Motor} coil.\\
+they drive the \texttt{Motor} coil. \texttt{Stop} is drawn as a normally-open \emph{contact}
+\texttt{-| |-} even though the field push-button is wired NC: the rung tests \texttt{Stop}, which
+is \texttt{TRUE} while the healthy NC circuit is closed. A \texttt{-|/|-} contact would mean
+\texttt{NOT Stop} and invert the law.\\
 (2)~Instruction List:
 \begin{lstlisting}
 LD   Start
@@ -137,7 +140,8 @@ used (added load alone = 0.36\,\%).\\
 (2)~Overrun risk appears when total scan work (body + I/O update + task overhead) approaches
 the 20\,ms period. Even ignoring overhead, the body would need to grow to ≈\,20\,000\,µs
 -- roughly 500\,\texttimes its clean cost -- before the period is threatened. The attacker's
-71.2\,µs is nowhere near that; it is invisible at the period scale.\\
+71.2\,µs is nowhere near the ≈\,19\,960\,µs of added work that would be needed; it is
+invisible at the period scale.\\
 (3)~``Measure the scan time'' is weak because realistic malicious logic adds microseconds against a
 millisecond budget -- a <\,1\,\% change lost in normal jitter and easily masked. It only catches gross,
 clumsy additions (heavy loops, blocking calls). A stronger control is \emph{content} integrity:
@@ -163,8 +167,8 @@ boolean law (how the symbols combine) but uses symbolic names, so without the he
 \texttt{START} to a real terminal. You need both: the header for the I/O map, the C body for the
 control law.\\
 (3)~Editing only the linked ELF makes the \emph{binary} disagree with both the \texttt{.st} source
-and \texttt{POUS.c} (which were regenerated from the untouched source). The lab's Step-4 / Step-6
-\emph{integrity} path catches it: \texttt{sha256sum core/openplc} diverges from baseline while the
+and \texttt{POUS.c} (which were regenerated from the untouched source). The lab's Step-6
+\emph{integrity} check against the Step-1 baseline catches it: \texttt{sha256sum core/openplc} diverges from baseline while the
 source/C hashes (and the engineering project) are unchanged -- proving the divergence is on the
 controller, not in the project. \texttt{nm}/\texttt{strings} on the ELF can then localise the added
 symbol or constant.\\[2pt]

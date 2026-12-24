@@ -143,9 +143,9 @@ grp = IntrusionSet(name="ELECTRUM",
     description="OT-capable activity group; see Dragos.",
     object_marking_refs=[TLP_AMBER])
 
-ap = AttackPattern(name="Unauthorized Command Message",
+ap = AttackPattern(name="Unauthorized Message: Command Message",
     external_references=[ExternalReference(
-        source_name="mitre-ics-attack", external_id="T0855")],
+        source_name="mitre-ics-attack", external_id="T1692.001")],
     object_marking_refs=[TLP_AMBER])
 
 ind = Indicator(name="Suspicious Modbus write burst",
@@ -190,7 +190,7 @@ Produce a coverage table: \texttt{Technique (Txxxx)} $\to$
 Be honest about gaps -- naming a gap is worth more than overclaiming coverage.
 
 \textbf{Expected output:} a coverage table where every Step 1 ICS technique has
-a row, with at least the \texttt{T0855}/\texttt{T0836} Modbus-write techniques
+a row, with at least the \texttt{T1692.001}/\texttt{T0836} Modbus-write techniques
 mapped to a real detection and at least two honest gaps identified.
 \end{stepbox}
 
@@ -255,7 +255,7 @@ title: OT Unauthorized Command - Modbus Write Burst
 id: 5b0c9a3e-6f1d-4c2a-9e7b-3d8f2a1c4e60
 status: experimental
 description: Detects a burst of Modbus write-coil/write-register
-  requests from a non-EWS host (ATT&CK ICS T0855 / T0836).
+  requests from a non-EWS host (ATT&CK ICS T1692.001 / T0836).
 logsource: { product: zeek, service: modbus }
 detection:
   writes:

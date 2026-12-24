@@ -25,19 +25,19 @@ language is \emph{calibrated} (estimative words + a stated level), never bare as
 
 \begin{solutionbox}
 \textbf{Exercise 6.1 -- ATT\&CK-for-ICS profile (ELECTRUM / Sandworm).}\\[2pt]
-\par\begin{tabular}{>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{1.4cm} >{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}p{\dimexpr\linewidth-8.4cm-8\tabcolsep\relax}}
+\par\begin{tabular}{>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}p{\dimexpr\linewidth-8.4cm-8\tabcolsep\relax}}
 \toprule
 \textbf{Tactic} & \textbf{ID} & \textbf{Technique} & \textbf{Evidence} \\
 \midrule
-Initial Access & T0883 & Internet-Accessible Device & Exposed/edge access into the IT estate
-  preceding the OT push (ESET/Dragos Industroyer2, 2022). \\
-Initial Access & T0822 & External Remote Services & Reuse of legitimate remote access into the
-  OT environment (Industroyer family). \\
+Initial Access & T0822 & External Remote Services & VPN access into the ICS network with
+  harvested credentials, 2015 distribution attack (SANS/E-ISAC 2016). \\
 Execution & T0823 & Graphical User Interface & Operator-tool / HMI session abuse in the 2015
   distribution attack (SANS/E-ISAC 2016). \\
+Inhibit Resp.\ Fn. & T1693.001 & System Firmware & Malicious firmware written to serial-to-Ethernet
+  gateways in 2015, cutting substation comms (SANS/E-ISAC 2016). \\
 Inhibit Resp.\ Fn. & T0816 & Device Restart/Shutdown & SIPROTEC DoS (CVE-2015-5374) in 2016
   CrashOverride (Dragos 2017). \\
-Impair Process Ctrl. & T0855 & Unauthorized Command Message & IEC 60870-5-104 / IEC~61850 MMS
+Impair Process Ctrl. & T1692.001 & Unauthorized Message: Command Message & IEC 60870-5-104 / IEC~61850 MMS
   breaker-open commands, Industroyer/Industroyer2 (ESET 2017, 2022). \\
 Impact & T0826 & Loss of Availability & De-energised substations; loss of power delivery
   (ICS-CERT IR-ALERT-H-16-056-01). \\
@@ -46,9 +46,10 @@ Impact & T0826 & Loss of Availability & De-energised substations; loss of power 
 \textbf{(2)~IT$\to$OT pivot:} \texttt{T0822 External Remote Services}. The intrusion lived in
 enterprise techniques (spear-phish, valid accounts, lateral movement) until the actor reused a
 legitimate remote-access path into the OT segment; that hop is where enterprise tradecraft
-becomes ICS effect. \textbf{(3)~Hypothesis, not fact:} the group \emph{could} use
-\texttt{T0857 System Firmware} against grid relays, but no public report confirms firmware
-implants in the Ukraine cases -- flag as analyst hypothesis pending evidence.\\[2pt]
+becomes ICS effect. \textbf{(3)~Hypothesis, not fact:} the group \emph{could} extend
+\texttt{T1693.001 System Firmware} from the 2015 serial-to-Ethernet gateways to persistent implants
+in protection relays, but no public report shows relay firmware implants in the Ukraine cases --
+flag as analyst hypothesis pending evidence.\\[2pt]
 \emph{Sources:} ESET \emph{Industroyer} 2017 and \emph{Industroyer2} 2022; Dragos
 \emph{CRASHOVERRIDE} 2017; SANS/E-ISAC 2016; ICS-CERT IR-ALERT-H-16-056-01.
 \end{solutionbox}
@@ -60,7 +61,8 @@ implants in the Ukraine cases -- flag as analyst hypothesis pending evidence.\\[
         Industroyer lineage; same lineage as 2016 CrashOverride.
   \item \textbf{Capability:} Industroyer2 -- a single statically-configured IEC~60870-5-104
         payload (vs.\ the modular 2016 build) deployed alongside CaddyWiper for cleanup;
-        techniques \texttt{T0855}, \texttt{T0816}, \texttt{T0826} from Ex.~6.1.
+        techniques \texttt{T1692.001} and the intended \texttt{T0826} from Ex.~6.1, plus
+        \texttt{T0809} Data Destruction for the wiper.
   \item \textbf{Infrastructure:} adversary tooling staged on internal hosts inside the
         victim's own environment (largely \emph{Type~2}: living off victim infrastructure)
         rather than chatty external C2; minimal external footprint by design.
@@ -70,7 +72,7 @@ implants in the Ukraine cases -- flag as analyst hypothesis pending evidence.\\[
   \item \textbf{Meta:} April~2022; scheduled execution attempt thwarted before mass impact;
         ICS Cyber Kill Chain \textbf{Stage~2} (the actor already had OT access and was acting on
         the physical process). \textbf{Confidence: high} on capability and victim (vendor
-        forensic samples + named utility via CERT-UA/ESET); \textbf{moderate} on the precise
+        forensic samples + CERT-UA confirmation); \textbf{moderate} on the precise
         operator sub-cluster -- attribution rests on tooling lineage, which a different
         operator could in principle reuse.
 \end{itemize}
@@ -141,22 +143,25 @@ loses the mark.
 \end{solutionbox}
 
 \begin{solutionbox}
-\textbf{Exercise 6.5 -- TTP$\to$detection (T0855 Unauthorized Command Message).}\\
+\textbf{Exercise 6.5 -- TTP$\to$detection (T1692.001 Unauthorized Message: Command Message).}\\
 A Zeek-based notice for anomalous IEC~104 / Modbus write/command bursts from a non-EWS host:
 \begin{lstlisting}[language=python]
-# zeek: command-message bursts on OT control protocols (ATT&CK ICS T0855)
-# telemetry: zeek modbus.log / dnp3.log / iec104 analyzer output
-@load base/protocols/conn
+# zeek: command-message bursts on OT control protocols (ATT&CK ICS T1692.001)
+# telemetry: Zeek Modbus analyzer (extend to the ICSNPP IEC 104 events)
+@load base/frameworks/notice
+module OT;
+export { redef enum Notice::Type += { Unauthorized_Command_T0855 }; }
 const ews_hosts: set[addr] = { 10.20.0.10 } &redef;  # known engineering WS
 const write_fcodes: set[count] = { 5, 6, 15, 16 };   # Modbus writes
 global cmd_count: table[addr] of count &create_expire = 10sec &default = 0;
 
 event modbus_message(c: connection, hdr: ModbusHeaders, is_orig: bool) {
-  if (is_orig && hdr$function in write_fcodes && c$id$orig_h !in ews_hosts) {
+  if (is_orig && hdr$function_code in write_fcodes &&
+      c$id$orig_h !in ews_hosts) {
     cmd_count[c$id$orig_h] += 1;
     if (cmd_count[c$id$orig_h] > 20)            # >20 writes / 10s window
       NOTICE([$note=OT::Unauthorized_Command_T0855,
-              $conn=c, $msg="T0855: command burst from non-EWS host"]);
+              $conn=c, $msg="T1692.001: command burst from non-EWS host"]);
   }
 }
 \end{lstlisting}
@@ -183,7 +188,7 @@ Four distinct errors:
         named-actor attribution; the analyst is over-reading a TTP. \emph{Correction:} treat
         the TTP as a \emph{detection} signal, not an attribution signal.
   \item \textbf{Missing IT$\to$OT distinction.} \texttt{portproxy} on a jump box (IT,
-        \texttt{T1090}-class) and a Modbus burst (OT, \texttt{T0855}) are two separate facts;
+        \texttt{T1090}-class) and a Modbus burst (OT, \texttt{T1692.001}) are two separate facts;
         the claim fuses them into one story without showing the pivot. \emph{Correction:}
         separate the IT and OT observations and state whether a pivot was actually observed.
   \item \textbf{Uncalibrated confidence + wrong consumer.} ``This is Volt Typhoon... notify the
@@ -203,7 +208,7 @@ supportable} without further evidence.''
 that ELECTRUM-class capability against IEC~104 grid devices remains active in our sector,
 based on public ESET/CERT-UA reporting of Industroyer2 and Dragos ELECTRUM tracking. The two
 TTPs that matter most this week are unauthorized command messages on OT control protocols
-(\texttt{T0855}) and reuse of external remote-access into the OT segment (\texttt{T0822}); both
+(\texttt{T1692.001}) and reuse of external remote-access into the OT segment (\texttt{T0822}); both
 are detectable with telemetry we already hold. \textbf{Recommended action (priority~1):} deploy
 the non-EWS command-burst notice on our IEC~104/Modbus segments and review all OT-segment
 remote logons against the change calendar, because the consequence we are protecting against is

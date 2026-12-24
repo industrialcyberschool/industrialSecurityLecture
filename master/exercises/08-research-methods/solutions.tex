@@ -41,7 +41,7 @@ criteria addressed and tied to \emph{this} RQ, not generic.
 \textit{Internal:} train and test traffic came from the same one-afternoon
 capture, so the model may have memorised session artefacts (IP/port/timing) rather
 than attack behaviour -- no train/test split by time or run is described.
-\textit{External:} a single testbed (SWaT), one protocol window, one afternoon
+\textit{External:} a single lab testbed, one protocol window, one afternoon
 cannot support ``ready for deployment in real plants''; generalisation to other
 vendors/sites is asserted, not shown. \textit{Construct:} ``accuracy'' does not
 measure ``detects injection'' on a class-imbalanced stream -- if 99.7\,\% of
@@ -124,7 +124,7 @@ can endanger a physical process. \textit{Coordinated disclosure:} notify the ven
 PSIRT first with a reproducible report and a proposed timeline, and the
 coordinating CERT (CISA / BSI / JPCERT, per region) in parallel for a CVE and
 tracking. Use an ICS-realistic clock -- ~180~days with a 60-day grace -- rather
-than Project Zero's 90/30, justified by ICS maintenance windows and
+than Project Zero's fixed 90 days, justified by ICS maintenance windows and
 recertification; if the vendor goes silent or refuses, escalate through the CERT
 and disclose on the published deadline. \textit{Dual-use:} publish the trigger
 condition class, the detection signature, and the mitigation (input validation /
@@ -168,17 +168,40 @@ rejects ``proves''; states a concrete bar for belief.
 (\texttt{pip freeze}, exact versions); \texttt{docs/env.txt} (Docker + compose
 versions, pinned Bachelor-stack commit hash); \texttt{LICENSE} (permissive).
 \textit{Three ICS reproducibility killers + the pin that defeats each:}
-(1)~unpinned dependencies $\to$ \texttt{requirements.txt} from \texttt{pip freeze}
-and a fixed base image digest; (2)~``works only on the author's testbed'' $\to$
+(1)~closed-source or unpinned dependencies $\to$ open tools only (OpenPLC, Zeek,
+pymodbus), \texttt{requirements.txt} from \texttt{pip freeze} and a fixed base image
+digest; (2)~``works only on the author's testbed'' $\to$
 ship against the public Bachelor Docker stack pinned to a recorded commit hash;
-(3)~moving/closed data $\to$ commit the raw CSV (or a hashed fetch script) with a
-\texttt{CHECKSUMS} file so a re-runner confirms a byte match. \textit{One-command
+(3)~NDA-bound or vanishing data $\to$ capture only on your own testbed (no NDA), commit
+the raw CSV (or a hashed fetch script) with a \texttt{CHECKSUMS} file so a re-runner
+confirms a byte match. \textit{One-command
 path:} \texttt{git clone \dots\ \&\& docker compose up -d \&\& ./scripts/run\_all.sh}
 $\to$ \texttt{figures/result.png}, hash-checked against \texttt{CHECKSUMS}.
 \textbf{Rubric:} maps to ACM Available + Reusable (env pinning + runnable, not just
-posted); names the three killers from the lecture (closed deps, single-site
-equipment, moving data) each with a concrete pin; gives a genuine clone-to-figure
+posted); names three killers from the lecture (closed-source dependencies,
+equipment at only one site, proprietary stacks, NDAs on the data) each with a concrete pin; gives a genuine clone-to-figure
 command path with a checksum verification.
+\end{solutionbox}
+
+\begin{solutionbox}
+\textbf{Exercise 8.8 -- Disclosure-timeline essay (grading notes).}
+A strong essay takes a clear position and defends it with the named trade-off, not
+slogans. It must acknowledge that ICS patching genuinely differs from IT --
+scheduled maintenance windows, safety recertification, heterogeneous fleets, and
+legacy assets that may be \emph{unpatchable} -- which pushes toward a longer clock
+(e.g.\ 180/60) and a coordinating CERT (CISA / BSI / JPCERT) under ISO/IEC
+29147/30111. But it must also concede the cost of an over-long embargo: users sit
+exposed, an independent finder may already hold the bug, and a slow vendor loses all
+pressure to act. The best answers resolve the tension with a \emph{conditional}
+policy: a default ICS window longer than Project Zero's 90 days (60 from
+February~2027), mitigations published early even
+when the full patch is slow, a hard deadline regardless of vendor cooperation, and
+an explicit escalation when the vendor goes silent (CERT escalation, then disclose
+on the published date). \textbf{Rubric:} a defensible thesis stated; engages ICS
+patch-rollout reality \emph{and} the over-embargo cost (both sides); names a
+coordinating CERT and at least two standards/policies (ISO/IEC 29147, 30111,
+CERT/CC, Project Zero); states a concrete plan for vendor silence; 250--350 words.
+Deduct for a one-sided ``always wait longer'' with no deadline.
 \end{solutionbox}
 
 \begin{solutionbox}
@@ -206,24 +229,5 @@ design science); two-sentence justification ties method to the question form; th
 named threat is the one that method specifically invites.
 \end{solutionbox}
 
-\begin{solutionbox}
-\textbf{Exercise 8.8 -- Disclosure-timeline essay (grading notes).}
-A strong essay takes a clear position and defends it with the named trade-off, not
-slogans. It must acknowledge that ICS patching genuinely differs from IT --
-scheduled maintenance windows, safety recertification, heterogeneous fleets, and
-legacy assets that may be \emph{unpatchable} -- which pushes toward a longer clock
-(e.g.\ 180/60) and a coordinating CERT (CISA / BSI / JPCERT) under ISO/IEC
-29147/30111. But it must also concede the cost of an over-long embargo: users sit
-exposed, an independent finder may already hold the bug, and a slow vendor loses all
-pressure to act. The best answers resolve the tension with a \emph{conditional}
-policy: a default ICS window longer than 90/30, mitigations published early even
-when the full patch is slow, a hard deadline regardless of vendor cooperation, and
-an explicit escalation when the vendor goes silent (CERT escalation, then disclose
-on the published date). \textbf{Rubric:} a defensible thesis stated; engages ICS
-patch-rollout reality \emph{and} the over-embargo cost (both sides); names a
-coordinating CERT and at least two standards/policies (ISO/IEC 29147, 30111,
-CERT/CC, Project Zero); states a concrete plan for vendor silence; 250--350 words.
-Deduct for a one-sided ``always wait longer'' with no deadline.
-\end{solutionbox}
 
 \end{document}

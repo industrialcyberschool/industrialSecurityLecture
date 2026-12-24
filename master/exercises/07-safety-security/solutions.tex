@@ -34,7 +34,7 @@ More & High press. & PT drift / stuck high not seen & HMI/BPCS write raises setp
 No & No trip & Solenoid coil failure & Logic appended on EWS suppresses trip output & TMR vote; proof test & Unsigned download; key in PROGRAM \\
 Less & Slow trip & Valve stiction (slow stroke) & Cyber-induced PST-eating logic delay & Process safety time margin & No latency check after MOC \\
 As~well~as & Spoof OK & --- (no random analogue) & Replayed ``healthy'' status while logic disabled & Independent code-checksum & No live integrity monitor \\
-Part~of & Lost vote leg & Single flame scanner fault & Attacker degrades 2oo3 to 1oo2 silently & 2oo3 voting diagnostics & No vote-integrity alarm \\
+Part~of & Lost vote leg & One TMR processor leg faults & Attacker silently runs the TMR 2oo3 vote in degraded mode & TMR leg diagnostics & No vote-integrity alarm \\
 Other~than & Wrong app & Wrong revision loaded at TA & Malicious revision via flat LAN & MOC sign-off; checksum & Flat OT LAN, no zone FW \\
 \bottomrule
 \end{tabular}
@@ -70,9 +70,9 @@ RRF\,=\,1/(2.96\,\texttimes\,10\textsuperscript{\textminus3})\,≈\,338.
 10\textsuperscript{\textminus3}\,≤\,2.96\,\texttimes\,10\textsuperscript{\textminus3}\,<\,10\textsuperscript{\textminus2} $\Rightarrow$ \textbf{SIL\,2 verified}
 (RRF in band 100--1000). \textbf{Dominant term:} the 1oo1 final element
 (2.63\,\texttimes\,10\textsuperscript{\textminus3}, \textasciitilde89\,\% of the budget). To reach SIL\,3 (<\,10\textsuperscript{\textminus3})
-the cheapest move is to make the final element \textbf{1oo2} (or halve $T_I$ to
-\textasciitilde6 months); halving $T_I$ alone gives ≈\,1.3\,\texttimes\,10\textsuperscript{\textminus3} -- still
-SIL\,2, so the valve redundancy is the real lever.
+the cheapest move is to make the final element \textbf{1oo2}; halving $T_I$ to
+\textasciitilde6 months alone is not enough -- still
+SIL\,2 (FE term 1.3\,\texttimes\,10\textsuperscript{\textminus3}, SIF total ≈\,1.6\,\texttimes\,10\textsuperscript{\textminus3}), whereas a 1oo2 final element with the same $\beta$\,=\,10\,\% drops the FE term to ≈\,2.7\,\texttimes\,10\textsuperscript{\textminus4} and the SIF to ≈\,6.1\,\texttimes\,10\textsuperscript{\textminus4} (SIL\,3), so the valve redundancy is the real lever.
 \textbf{Rubric:} correct unit handling (FIT $\to$ h\textsuperscript{\textminus1}), correct
 $\beta$ term, the FE identified as dominant, SIL band stated. Common mistake:
 forgetting the $\beta$ term so the sensor pair looks falsely good.
@@ -108,8 +108,9 @@ f_{mit}'=0.1\times 1\times 1\times10^{-2}=1\times10^{-3}/\mathrm{yr}.
 (10\textsuperscript{\textminus6}\,$\to$\,10\textsuperscript{\textminus3}). The plant now leans entirely on a single mechanical
 device. \textbf{Why it matters:} the SIL\,2 certificate is still on the wall
 and the malware never had to ``work'' -- the finding is that LOPA's
-independence axiom is false under a common cyber cause, exactly the assumption
-IEC~61511 \S8 requires and that a shared EWS / flat LAN violates.
+independence axiom is false under a common cyber cause -- the independence
+IEC~61511-1 assumes when layers are allocated (clause~9) and that its security
+risk assessment (8.2.4) must test; a shared EWS / flat LAN violates it.
 \textbf{Rubric:} correct clean and post-compromise arithmetic, identification
 of SIS+BPCS-alarm as the now-dependent pair, recognition that the PSV survives,
 and the framing that the collapse (not the payload) is the deliverable.
@@ -192,9 +193,9 @@ the rejected control names the \emph{specific} interference mechanism, not just
 HAZID / HAZOP & Zone \& conduit partitioning + risk assessment (62443-3-2,
   ZCR steps); joint Cyber-HAZOP \\
 SIF allocation (SIL targets) & SL-T allocation per zone/conduit \\
-Safety requirements spec (SRS) & Security requirements spec (CRs/SRs of
-  62443-3-3) \\
-Design \& realisation & Secure-by-design; component SRs (62443-4-2); secure
+Safety requirements spec (SRS) & Security requirements spec (SRs of
+  62443-3-3, CRs of 62443-4-2) \\
+Design \& realisation & Secure-by-design; component CRs (62443-4-2); secure
   development (62443-4-1) \\
 Verification \& validation & Security V\&V / FAT-SAT security testing; pen-test
   of the zone \\

@@ -38,14 +38,17 @@ Justified environmental modifiers:
 Modified impact metrics remain \texttt{MC:H/MI:H/MA:H}. Full
 environmental vector:\par
 {\raggedright\texttt{CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/\allowbreak MAV:A/MAC:H/MPR:L/MC:H/MI:H/MA:H/\allowbreak CR:L/IR:H/AR:M}.\par}
-The FIRST calculator returns an environmental score in the
-\textbf{6.5--7.2} range (High, not Critical).
+The FIRST calculator returns an environmental score of
+\textbf{7.1} (High, not Critical): modified impact
+= 6.42~×~min(1~\textminus~0.72~×~0.16~×~0.44,~0.915) = 6.42~×~0.915 = 5.87;
+modified exploitability = 8.22~×~0.62~×~0.44~×~0.62~×~0.85 = 1.18;
+round-up of 5.87~+~1.18 = 7.06 gives 7.1.
 
 \textbf{Patch priority:} downgrade from emergency-out-of-band to the
 next maintenance window, \emph{provided} the firewall rule and
 workstation EDR controls are verified -- the integrity-loss path
-remains the deciding factor. Accept any reasoned answer in this
-range; penalise environmental vectors that flip Confidentiality
+remains the deciding factor. Accept other defensible modifiers
+(e.g.\ \texttt{MAV:N} because the firewall routes, giving a higher score) if the score matches the vector; penalise environmental vectors that flip Confidentiality
 requirements to \texttt{H} without justification.
 \end{solutionbox}
 
@@ -120,7 +123,7 @@ nmap -sT -Pn -n --max-rate 5 --scan-delay 200ms \
   \item \texttt{--scan-delay 200ms} -- explicit per-probe delay so a
         slow CPU has time to respond.
   \item \texttt{-p 102,502,20000,44818,20256} -- Siemens S7, Modbus
-        TCP, DNP3, EtherNet/IP, PCWorx; the usual ICS suspects
+        TCP, DNP3, EtherNet/IP, Unitronics PCOM; the usual ICS suspects
         without sweeping unrelated ports.
   \item \texttt{--script s7-info} -- one targeted NSE script for the
         vendor under test; do not run the full default script set.
@@ -250,8 +253,9 @@ technical content for the vendor without revealing the reporter's
 identity.
 
 \textbf{Step 4 (24--48~h):} agree a coordinated-disclosure timeline
-with researcher and vendor (typically 90~days under ISO/IEC 29147
-or the FIRST PSIRT Services Framework). Document the timeline,
+with researcher and vendor, following ISO/IEC 29147 or the FIRST PSIRT
+Services Framework. Neither fixes a number of days; CERT/CC's default
+is 45~days and many PSIRTs work to 90. Document the timeline,
 notify affected internal stakeholders, and align on the public
 statement -- do not publish unilaterally.
 \end{solutionbox}
@@ -261,17 +265,17 @@ statement -- do not publish unilaterally.
 \textbf{Three examples (any three accepted from comparable
 advisories):}
 \begin{itemize}
-  \item \emph{Siemens SIMATIC S7-1200 / S7-1500} -- multiple
-        advisories over the years citing CWE-798 on debug or web
-        interfaces (e.g.\ Siemens SSA series advisories). Impact:
-        device-level access for anyone with network reach.
-  \item \emph{Rockwell Automation MicroLogix / CompactLogix} --
-        advisories citing hard-coded keys or default service
-        credentials (ICSA series). Impact: code download or denial
-        of service.
-  \item \emph{Moxa industrial switches / serial gateways} --
-        recurring CWE-798 findings (e.g.\ ICSA-21-294-02 family).
-        Impact: management plane takeover.
+  \item \emph{Moxa MXsecurity} -- ICSA-23-145-01,
+        CVE-2023-33236 (CWE-798 per Moxa's advisory). Impact:
+        authentication bypass on the web API of the
+        security-management server.
+  \item \emph{Moxa MXview} network management software --
+        ICSA-21-278-03, hard-coded passwords. Impact: an attacker
+        logs in through accounts with built-in passwords and takes
+        over the tool that manages the plant switches.
+  \item \emph{Hospira Plum~A+ / Symbiq infusion systems} --
+        ICSA-15-161-01, CVE-2015-3953 (hard-coded accounts).
+        Impact: privileged access to a networked medical actuator.
 \end{itemize}
 Accept any three real advisories. Penalise invented CVE numbers.
 

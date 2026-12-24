@@ -42,7 +42,7 @@ In 4--6 sentences, explain to the auditor why this finding is technically wrong 
 Open the joint CISA / NSA / FBI / DOE advisory \textbf{AA22-103A} (``APT Cyber Tools Targeting ICS/SCADA Devices'', 13 April 2022).
 \begin{enumerate}
   \item List the three ICS device families that the advisory names as targeted by the custom toolset.
-  \item Name the safety-system vendor and the family whose workstation is specifically called out (hint: a separate but companion vulnerability).
+  \item Name the Windows-side component the advisory says the actors exploit to compromise engineering workstations (hint: a known-vulnerable third-party driver), with its CVE.
   \item In two sentences, explain why this advisory was unusual at the time of publication (think about what was disclosed versus what is normally disclosed).
 \end{enumerate}
 \end{taskbox}
@@ -86,7 +86,7 @@ List the \textbf{first five questions} you will ask --- in priority order --- an
 \end{taskbox}
 
 \begin{taskbox}{Exercise 1.10 -- Cost Reasoning: NotPetya at Maersk}
-The June 2017 NotPetya outbreak cost A.P.\ M{\o}ller--Maersk a publicly disclosed US\$\,250--300\,M (Q2 2017 interim report). The initial malicious payload was a backdoored update to M.E.Doc, a Ukrainian tax-accounting package used by one Maersk subsidiary.
+The June 2017 NotPetya outbreak cost A.P.\ M{\o}ller--Maersk a publicly disclosed US\$\,200--300\,M (Q2 2017 interim report). The initial malicious payload was a backdoored update to M.E.Doc, a Ukrainian tax-accounting package used by one Maersk subsidiary.
 \begin{enumerate}
   \item In 3--4 sentences, explain how a single compromised tax-software update in Kyiv ended up shutting down container terminals in Rotterdam, Los Angeles, and Mumbai. Identify the two architectural properties that made the blast radius so large.
   \item Estimate (with one sentence of reasoning) the ratio of \emph{direct ransom cost} to \emph{total disclosed loss} in this case, and contrast it with Colonial Pipeline 2021. What does that ratio tell a board about where to spend the next security euro?

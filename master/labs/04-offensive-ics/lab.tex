@@ -248,7 +248,7 @@ scan the ladder computes \texttt{(Start OR Motor) AND Stop AND Guard1
 AND Guard2} with Motor already TRUE and the interlock inputs at their
 TRUE defaults, so the seal-in latches your forged start for good.
 One unauthenticated packet started the conveyor. This is
-\textbf{T0855 Unauthorized Command Message} +
+\textbf{T1692.001 Unauthorized Message: Command Message} +
 \textbf{T0831 Manipulation of Control}. It is also the first action
 that trips detection: check it now.
 \begin{lstlisting}[language=bash]
@@ -385,7 +385,7 @@ owns coil~1 (\texttt{Lamp := Motor} every scan), so your forged
 the sampler sees \texttt{(True, True)} in all or nearly all samples, and
 so does the Monitoring page. Record this negative result and explain it:
 a write-based view spoof cannot beat logic that rewrites the output.
-Real \textbf{T0832 Manipulation of View} / \textbf{T0856 Spoof
+Real \textbf{T0832 Manipulation of View} / \textbf{T1692.002 Spoof
 Reporting Message} needs either changed logic (Lab~02) or an attacker
 who answers the HMI's reads (man-in-the-middle or rogue server). The
 cover half did work: the replayed FC3 reads are indistinguishable from
@@ -435,9 +435,9 @@ spine of the report.
 1 & Passive sniff / baseline      & T0842, T0840 & none (passive) \\
 2 & Low-rate port scan            & T0846        & conn.log flow burst \\
 3 & Fingerprint + FC enumeration  & T0888, T0846 & modbus.log reads only \\
-4 & Unauthorised coil write       & T0855, T0831 & notice: Unsolicited\_Write \\
+4 & Unauthorised coil write       & T1692.001, T0831 & notice: Unsolicited\_Write \\
 5 & Safety-logic defeat (sim.)    & T0858, T0880 & notice flood (FC5) \\
-6 & Replay + view spoof (failed)  & T0856, T0832, T0820 & writes seen; replay missed \\
+6 & Replay + view spoof (failed)  & T1692.002, T0832, T0820 & writes seen; replay missed \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -491,7 +491,7 @@ docker compose exec student python3 /labs/scripts/mqtt_publish.py  # shell 2
 \end{lstlisting}
 Add both to the report as \emph{additional attack surface} with their
 own ATT\&CK mapping (T0846 discovery; for an unauthenticated MQTT
-broker, T0855 if it carried control topics). State why segmenting these
+broker, T1692.001 if it carried control topics). State why segmenting these
 off the PLC VLAN would reduce blast radius.
 \end{stepbox}
 

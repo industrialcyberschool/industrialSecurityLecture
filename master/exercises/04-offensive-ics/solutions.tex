@@ -67,18 +67,18 @@ Example (Stuxnet); other campaigns acceptable.
 Recon of contractor / supply chain to a target with no Internet path. &
 Develop centrifuge-specific logic to drive Vacon/Fararo Paya VFDs out of envelope. \\
 Weaponise USB + LNK / print-spooler 0-days; sign driver with stolen cert. &
-Test against a mirror cascade (the attacker had a model of the plant). \\
+Test against a replica of the plant (reportedly a centrifuge test cascade). \\
 Deliver across the air gap on removable media; install; limited C2. &
 Deliver/modify the S7-315 OB via the Step7 DLL hook. \\
 Act: spread on the engineering LAN, locate Step7 project. &
-Execute: vary rotor speed while replaying 21\,s of recorded telemetry to the HMI. \\
+Execute: vary rotor speed (S7-315 code); the S7-417 code replays 21\,s of recorded sensor values to the operators. \\
 \bottomrule
 \end{tabular}\\[3pt]
 \emph{Why the split matters:} Stage~1 is generic IT tradecraft and is the cheapest place to break
 the chain (patching, segmentation, removable-media control, MFA) before the adversary ever
 acquires the ICS-specific capability that Stage~2 requires. \emph{Source:} M.\ Assante \&
 R.\ Lee, \emph{The Industrial Control System Cyber Kill Chain}, SANS, 2015; Symantec
-\emph{W32.Stuxnet Dossier}, 2011.\\[2pt]
+\emph{W32.Stuxnet Dossier}, 2011; R.\ Langner, \emph{To Kill a Centrifuge}, 2013.\\[2pt]
 \emph{Rubric hint:} full marks require both stages populated and one sentence on the
 defender-leverage point (break Stage~1 cheaply).
 \end{solutionbox}
@@ -111,15 +111,15 @@ active testing on fragile targets).
 \textbf{Action} & \textbf{Technique ID} & \textbf{Tactic} \\
 \midrule
 Enumerate hosts / open ICS ports & T0846 Remote System Discovery & Discovery \\
-Unauthenticated Modbus write coil & T0855 Unauthorized Command Message & Impair Process Control \\
-Replay telemetry / false HMI view & T0856 Spoof Reporting Message & Inhibit Response Function \\
-Stop the S7 CPU & T0858 \emph{(Change Operating Mode)} \textbar{} T0816 Device Restart/Shutdown & Inhibit Resp.\ / Impair \\
-\texttt{RUN}\,$\to$\,\texttt{PROGRAM} to load logic & T0858 Change Operating Mode (then T0843 Program Download) & Inhibit Resp.\ / Lateral / Exec. \\
+Unauthenticated Modbus write coil & T1692.001 Unauthorized Message: Command Message & Impair Process Control \\
+Replay telemetry / false HMI view & T1692.002 Unauthorized Message: Reporting Message & Impair Process Control / Evasion \\
+Stop the S7 CPU & T0816 Device Restart/Shutdown \textbar{} T0858 \emph{(Change Operating Mode)} & Inhibit Response Function \textbar{} Execution / Evasion \\
+\texttt{RUN}\,$\to$\,\texttt{PROGRAM} to load logic & T0858 Change Operating Mode (then T0843 Program Download) & Execution / Evasion (then Lateral Movement) \\
 \bottomrule
 \end{tabular}\\[3pt]
 \emph{Notes on the ambiguous rows:} a CPU stop can be argued as T0858 (mode change to halt scan) or
 T0816 (device shutdown) -- accept either with justification; T0814 Denial of Service is acceptable
-if the candidate frames it as availability loss. The replay action is T0856 (spoofed reporting); if
+if the candidate frames it as availability loss. The replay action is T1692.002 (spoofed reporting); if
 the candidate stresses the operator's blinded view, T0832 Manipulation of View is also defensible.
 Loading logic pairs T0858 (enter PROGRAM) with T0843 Program Download.\\[2pt]
 \emph{Rubric hint:} mark on correct tactic column + defensible ID; penalise putting protocol-write

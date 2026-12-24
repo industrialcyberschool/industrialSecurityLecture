@@ -26,11 +26,12 @@ A protected S7commPlus v3 data PDU (S7-1500) is captured. The bytes below
 start at the first S7P byte (i.e.\ after the 4-byte TPKT and 3-byte COTP DT
 header). The frame is a write-request body followed by its trailer:
 \begin{lstlisting}[language={}]
-72 03 00 1f  31 00 00 00 ec a5  ...  00 00 a1 00 21 1f a3 c2
+72 03 00 1f  31 00 00 00 ec a5  ...  00 00 a1 00 21 20 a3 c2
 ^P ^V ^^Len ^opcode ^seqno(2B)         ^null ^integrity TLV
 \end{lstlisting}
 The closing object is \texttt{00 00}; immediately after it sits the trailer
-\texttt{a1 00 21} followed by a \texttt{0x1f}-byte digest (here truncated).
+\texttt{a1 00 21} followed by a \texttt{0x20}-byte (32-byte) digest (here
+truncated).
 \begin{enumerate}
   \item Name the byte at offset 0 and the byte at offset 1; state which
         S7commPlus variant (v1/v2/v3) this is and how the offset-1 value
@@ -52,7 +53,7 @@ retransmission schedule \texttt{minTime}~=~4\,ms doubling up to
 \begin{lstlisting}[language={}]
 85 01 07   stNum = 7
 86 01 00   sqNum = 0
-84 04 00 00 03 e8   timeAllowedtoLive = 1000 ms
+81 02 03 e8   timeAllowedtoLive = 1000 ms
 \end{lstlisting}
 \begin{enumerate}
   \item The subscriber's acceptance rule is: accept a frame whose
@@ -75,14 +76,14 @@ ASN.1 BER TLV bytes:
 \begin{lstlisting}[language={}]
 a3 81 86
   a0 81 83
-    a1 14  VisibleString "LD0/LLN0$RP$urcb01"   (RptID)
-    84 01 03                                     (bitstring: SqNum present)
-    85 04 00 00 00 2a                            (SqNum = 42)
-    86 04 00 00 00 01                            (ConfRev = 1)
-    a2 5e  <SEQUENCE OF AccessResult>
-      83 01 ff      AccessResult[3] BOOLEAN = TRUE
-      84 03 03 00 00  AccessResult[4] BITSTRING (quality)
-      91 08 ...       AccessResult[17] UtcTime
+    8a 12  visible-string "LD0/LLN0$RP$urcb01"  (RptID)
+    84 03 06 40 80        bit-string (OptFlds: SqNum, ConfRev)
+    86 01 2a              unsigned (SqNum = 42)
+    86 01 01              unsigned (ConfRev = 1)
+    a2 5e  structure      (data-set member: stVal, q, t)
+      83 01 ff            boolean   stVal = TRUE
+      84 03 03 00 00      bit-string q (quality)
+      91 08 ...           utc-time  t
 \end{lstlisting}
 \begin{enumerate}
   \item Map each member to its IEC 61850 report semantics: \texttt{RptID},
@@ -102,18 +103,19 @@ A smart meter answers an association request (AARQ) with the AARE below; the
 \begin{lstlisting}[language={}]
 60 ...                          AARQ from client
   8a 02 07 80                   sender-acse-requirements (authentication)
-  8b 07 60 85 74 05 08 02 03    mechanism-name OID  ...02.03  (HLS, GMAC)
+  8b 07 60 85 74 05 08 02 05    mechanism-name OID  ...02.05
   ac 0a 80 08 <8-byte CtoS>     calling-authentication-value (challenge)
 61 ...                          AARE from meter (response)
   88 02 07 80                   responder-acse-requirements
-  89 07 60 85 74 05 08 02 03    mechanism-name (echoes ...02.03)
+  89 07 60 85 74 05 08 02 05    mechanism-name (echoes ...02.05)
   aa 12 80 10 <16-byte StoC>    responding-authentication-value
 \end{lstlisting}
 \begin{enumerate}
   \item Read the \texttt{mechanism-name} OID tail and state which DLMS
-        authentication level (0 none / 1 low / 2 high-MD5 / 3 high-GMAC /
-        higher HLS variants) the meter demanded. Justify from the
-        \texttt{...02.03} suffix.
+        mechanism the meter demanded (IEC~62056-5-3 mechanism IDs:
+        0 none, 1 LLS, 2 HLS manufacturer-specific, 3 HLS-MD5,
+        4 HLS-SHA-1, 5 HLS-GMAC, 6 HLS-SHA-256, 7 HLS-ECDSA). Justify from
+        the \texttt{...02.05} suffix.
   \item This is a mutual challenge: explain how CtoS and StoC defeat replay,
         and what an attacker who records one full AARQ/AARE pair can and
         cannot do afterwards.
@@ -128,7 +130,7 @@ Three captured payloads (transport headers stripped) are shown. For each:
 name the protocol, the function/service, and the one field that gates a
 write or state change.
 \begin{lstlisting}[language={}]
-A:  68 0e 68  53 01 00 00 06 00 65 01 06 00 00 00 ... 16
+A:  68 09 09 68  53 01 65 01 06 01 00 00 05 c6 16
 B:  05 64 0b 44 0a 00 01 00 e2 1d  c0 c1 81 00 00 ...
 C:  03 00 00 16 11 e0 00 00 00 04 00 c1 02 01 00 c2 02 01 02 c0 01 0a
 \end{lstlisting}

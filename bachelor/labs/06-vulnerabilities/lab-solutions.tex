@@ -165,22 +165,22 @@ A good answer also notes that 502 produces nothing from the \texttt{vuln} catego
 
 \begin{solutionbox}{Step 6 -- ATT\&CK for ICS mapping (model table)}
 \begin{center}\footnotesize
-\begin{tabular}{@{}L{3.6cm}L{1.2cm}L{3.5cm}L{6.7cm}@{}}
+\begin{tabular}{@{}L{3.6cm}L{1.5cm}L{3.2cm}L{6.7cm}@{}}
 \toprule
 \textbf{Finding} & \textbf{T-ID} & \textbf{Technique} & \textbf{Mitigation} \\
 \midrule
-Modbus write without auth (502) & T0855 & Unauthorized Command Message & Deny TCP/502 into the PLC zone except from the SCADA/HMI host; alert on Modbus FC 5/6/15/16 from any other source \\
+Modbus write without auth (502) & T1692.001 & Unauthorized Message: Command Message & Deny TCP/502 into the PLC zone except from the SCADA/HMI host; alert on Modbus FC 5/6/15/16 from any other source \\
  & T0836 & Modify Parameter & Same filter; periodic read-back of setpoints against a golden copy \\
-Default web credentials & T0812 & Default Credentials & Change the \texttt{openplc} password; restrict 8080 to the engineering host \\
+Default web credentials & T1694.001 & Default Credentials & Change the \texttt{openplc} password; restrict 8080 to the engineering host \\
  & T0859 & Valid Accounts & Named accounts, no shared logins; log web-UI logins \\
 S7 family key extractable (worked advisory) & T0859 & Valid Accounts (key material as a credential) & Firmware update plus ``Only allow PG/PC and HMI communication''; protect project files and memory cards \\
 Web UI discloses device details & T0888 & Remote System Information Discovery & Place the UI behind the engineering jump host only \\
 nmap reconnaissance & T0846 / T0840 & Remote System Discovery / Network Connection Enumeration & IDS alert on port sweeps into the PLC zone \\
-Firmware upload without auth (Modipwn class) & T0857 & System Firmware & Run-mode key / write-protect; allow-list engineering workstations \\
+Firmware upload without auth (Modipwn class) & T1693.001 & System Firmware & Run-mode key / write-protect; allow-list engineering workstations \\
 \bottomrule
 \end{tabular}
 \end{center}
-Expected answer to ``which two techniques cover most findings'': \textbf{T0855} and \textbf{T0859} in most briefs (unauthenticated command channel and credentials). Accept another pair if the student's findings support it.
+Expected answer to ``which two techniques cover most findings'': \textbf{T1692.001} and \textbf{T0859} in most briefs (unauthenticated command channel and credentials). Accept another pair if the student's findings support it.
 \end{solutionbox}
 
 \needspace{8\baselineskip}

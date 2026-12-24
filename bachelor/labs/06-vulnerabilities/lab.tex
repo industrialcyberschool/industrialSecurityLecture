@@ -201,13 +201,13 @@ The flags \texttt{--max-rate 20} and \texttt{--scan-delay 100ms} are deliberatel
 \section*{Part E --- Make the findings actionable}
 
 \begin{stepbox}{6 -- Map findings to MITRE ATT\&CK for ICS}
-Open \url{https://attack.mitre.org/matrices/ics/} and pick the techniques that best describe how an attacker would exploit each finding from Steps 2--5. Use the official short IDs (e.g. \texttt{T0855} Unauthorized Command Message). Common mappings for this lab:
+Open \url{https://attack.mitre.org/matrices/ics/} and pick the techniques that best describe how an attacker would exploit each finding from Steps 2--5. Use the official short IDs (e.g. \texttt{T1692.001} Unauthorized Message: Command Message). Common mappings for this lab:
 
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{Modbus write without auth} on 502 (Lab 04 already proved this works) $\rightarrow$ \textbf{T0855} \emph{Unauthorized Command Message}, with \textbf{T0836} \emph{Modify Parameter} as the impact-level technique.
-  \item \textbf{Extractable credentials or key material} (CWE-522 advisory) $\rightarrow$ \textbf{T0859} \emph{Valid Accounts}, supported by \textbf{T0812} \emph{Default Credentials}.
+  \item \textbf{Modbus write without auth} on 502 (Lab 04 already proved this works) $\rightarrow$ \textbf{T1692.001} \emph{Unauthorized Message: Command Message}, with \textbf{T0836} \emph{Modify Parameter} as the impact-level technique.
+  \item \textbf{Extractable credentials or key material} (CWE-522 advisory) $\rightarrow$ \textbf{T0859} \emph{Valid Accounts}, supported by \textbf{T1694.001} \emph{Insecure Credentials: Default Credentials}.
   \item \textbf{Information disclosure via web UI} $\rightarrow$ \textbf{T0846} \emph{Remote System Discovery}, \textbf{T0888} \emph{Remote System Information Discovery}.
-  \item \textbf{Unauthenticated firmware upload} (Modipwn-class) $\rightarrow$ \textbf{T0857} \emph{System Firmware} as the technique, \textbf{T0809} \emph{Data Destruction} or \textbf{T0816} \emph{Device Restart/Shutdown} as the impact.
+  \item \textbf{Unauthenticated firmware upload} (Modipwn-class) $\rightarrow$ \textbf{T1693.001} \emph{Modify Firmware: System Firmware} as the technique, \textbf{T0809} \emph{Data Destruction} or \textbf{T0816} \emph{Device Restart/Shutdown} as the impact.
   \item \textbf{Network reconnaissance} you just did with nmap $\rightarrow$ \textbf{T0840} \emph{Network Connection Enumeration}, \textbf{T0846} \emph{Remote System Discovery}.
 \end{itemize}
 

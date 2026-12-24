@@ -20,9 +20,11 @@ student justifies.
 
 \begin{solutionbox}
 \textbf{Exercise 7.1 -- 5×5 Risk Matrix.}
-A defensible policy: green = (likelihood + consequence) ≤\,3;
-yellow = 4--5; orange = 6; red = ≥\,7. Sample placement:
-(a) historian ransomware -- Likely / Moderate (yellow): annoying but no
+Score both axes 1--5 (Very Unlikely~=~1 \ldots{} Very Likely~=~5;
+Negligible~=~1, Minor~=~2, Moderate~=~3, Major~=~4, Catastrophic~=~5).
+A defensible policy: green = (likelihood + consequence) ≤\,4;
+yellow = 5--6; orange = 7; red = ≥\,8. Sample placement:
+(a) historian ransomware -- Likely / Minor (yellow): annoying but no
 process impact if backups work; (b) spoofed Modbus write to dosing
 setpoint -- Possible / Major (orange): public-health consequence;
 (c) stolen laptop with cached HMI password -- Possible / Major (orange):
@@ -62,13 +64,16 @@ physical).
 \textbf{Exercise 7.3 -- Cyber-HAZOP on P-101.}
 \emph{No flow:} attacker writes pump-speed setpoint to 0 via Modbus
 $\to$ loss of cooling, exotherm in R-201.
-\emph{More flow:} attacker raises setpoint above design $\to$ pump
-cavitation, mechanical damage, possible loss of suction.
-\emph{Less flow:} attacker degrades setpoint slowly (ramp below alarm
-rate-of-change) $\to$ creeping temperature rise undetected by the
-±20\% deviation alarm.
-\emph{Reverse flow:} attacker disables check-valve actuator and stops
-pump $\to$ reactor contents back-flow into supply, contamination.
+\emph{More flow:} attacker raises setpoint above design $\to$
+over-cooling of R-201 (reaction quenched, off-spec batch, thermal stress),
+plus pump run-out and cavitation damage on P-101.
+\emph{Less flow:} attacker lowers the setpoint in small steps $\to$
+creeping temperature rise in R-201; the ±20\% deviation alarm compares
+flow with the (now falsified) setpoint, so it never fires.
+\emph{Reverse flow:} attacker stops P-101 and opens a drain or bypass
+valve on the supply side $\to$ R-201 pressure pushes reactor contents
+back into the cooling-water supply (contamination); a passive check valve
+is the barrier the attacker cannot reach.
 \emph{As well as:} attacker injects a spoofed ``flow OK'' value in
 parallel with the real one $\to$ operator sees normal reading while
 real flow is zero (loss of view).
@@ -218,9 +223,9 @@ fingers; no chemical or process risk in this lab.
 \textbf{Owner:} Lab supervisor (Prof.\ X).
 \textbf{Treatment:} \emph{Mitigate} -- change default password,
 restrict HMI to lab-host /24, enable session timeout (10~min).
-\textbf{Residual rating:} \emph{Unlikely / Minor} (yellow) after
-treatment.
-\textbf{Review date:} 30~September~2026 (start of winter semester).
+\textbf{Residual rating:} \emph{Unlikely / Minor} after treatment
+(green under the colour rule of 7.1, down from orange).
+\textbf{Review date:} 30~September~2027 (start of winter semester).
 \textbf{Rubric:} reject rows with vague ownership (``IT'') or no
 review date. The residual rating must be \emph{lower} than the
 inherent rating, and the student must say so explicitly.

@@ -24,14 +24,15 @@ reasoning and source-citation, not on exact ID matches.
 \midrule
 USB across air gap & Initial Access      & T0847 Replication Through Removable Media \\
 Print-spooler 0-day spread & Lateral Movement & T0866 Exploitation of Remote Services \\
-Signed-driver load & Evasion        & T0859 Valid Accounts \emph{(or} T0857 System Firmware \emph{equivalent on Windows kernel)} \\
-Step7 ladder injection & Execution      & T0843 Program Download \\
+Signed-driver load & Evasion        & T0851 Rootkit \emph{(or} T0849 Masquerading\emph{)} \\
+Step7 ladder injection & Execution      & T0874 Hooking (the fake \texttt{s7otbxdx.dll}) \emph{(or Lateral Movement,} T0843 Program Download\emph{)} \\
 VFD over-/under-speed  & Impair Process Control & T0836 Modify Parameter \\
-21-second HMI replay   & Inhibit Response Function & T0856 Spoof Reporting Message \\
+21-second HMI replay   & Evasion \emph{(or Impair Process Control)} & T1692.002 Unauthorized Message: Reporting Message \\
 \bottomrule
 \end{tabular}\\[3pt]
 \emph{Rubric hint:} accept any technique ID that is in the right tactic column and supported
-by Symantec's \emph{W32.Stuxnet Dossier} or Langner's \emph{To Kill a Centrifuge}. Penalise
+by Symantec's \emph{W32.Stuxnet Dossier} or Langner's \emph{To Kill a Centrifuge}. ATT\&CK v19 (2026) began moving ICS techniques to T1xxx IDs (e.g.\ T0856 is now
+T1692.002 \emph{Unauthorized Message: Reporting Message}); accept legacy and current IDs. Penalise
 answers that confuse tactics (e.g.\ calling VFD sabotage ``Impact'' rather than ``Impair
 Process Control'').
 \end{solutionbox}
@@ -126,10 +127,9 @@ protocol-aware monitoring on the OT segments hosting those devices.\\[2pt]
 
 \begin{solutionbox}
 \textbf{Exercise 5.6 -- Colonial Pipeline.}\\
-Dependency chain: DarkSide encrypted the corporate IT environment, including the
-\emph{billing and dispatch} systems. Colonial cannot move product it cannot bill or
-schedule against -- volumetric metering, custody-transfer accounting, and the dispatch /
-nomination function are run in IT, not OT -- so the operator halted the pipeline as a
+Dependency chain: DarkSide compromised the corporate IT environment, including the
+\emph{billing} systems. Colonial cannot move product it cannot bill or account for --
+custody-transfer accounting and the scheduling around it run in IT, not OT -- so the operator halted the pipeline as a
 business decision, not because the OT controls were down. The five-day outage was driven
 by the time to restore those IT systems with confidence, not by any OT recovery work.\\[2pt]
 Two architectural / organisational changes (each with a trade-off):
@@ -152,17 +152,20 @@ dispatch / metering). Generic ``better backups'' is insufficient.\\
 \textbf{Exercise 5.7 -- AA23-335A.}\\
 (1)~\textbf{Unitronics Vision} series PLCs (and integrated HMIs), engineering / PCOM
 protocol on TCP/20256.\\
-(2)~Default password \texttt{1111}; the highest-profile victim cited is the \textbf{Municipal
-Water Authority of Aliquippa, Pennsylvania} (booster station PLC defaced 25~Nov~2023, manual
-fallback used, no contamination). The advisory makes clear that multiple US water and
-wastewater utilities were affected by the same access pattern.\\
-(3)~CISA's first mitigation is to \emph{disconnect the PLC from the public Internet} (the
-advisory then lists changing the default password, enforcing MFA on remote access, and
-isolating OT). Accept either ``disconnect / remove Internet exposure'' or ``change the
-default password'' as the headline answer.\\
+(2)~The compromised devices had either a default password or no password at all; CISA's
+28~Nov~2023 alert names the Unitronics factory default \texttt{1111}. The highest-profile
+case, listed in the advisory's references, is the \textbf{Municipal Water Authority of
+Aliquippa, Pennsylvania} (booster station PLC defaced 25~Nov~2023, manual fallback used, no
+contamination). The advisory body names no victim; it says the victims spanned multiple US
+states and foreign countries.\\
+(3)~In the current revision (18~Dec~2024) the immediate steps are: \emph{upgrade}
+VisiLogic to 9.9.00 and the Vision PLC/HMI firmware, \emph{replace} all default passwords
+with strong ones, and \emph{disconnect} the PLC from the public Internet. The original
+1~Dec~2023 text led with the password change; accept either order if the student names the
+revision.\\
 (4)~The decisive initial-access vector was \emph{Internet-exposed PLC} with default
 credentials -- both the door and the key were trivial.\\[2pt]
-\emph{Source:} CISA AA23-335A, 1~Dec~2023.
+\emph{Sources:} CISA AA23-335A, 1~Dec~2023, rev.\ 18~Dec~2024; CISA alert \emph{Exploitation of Unitronics PLCs used in Water and Wastewater Systems}, 28~Nov~2023.
 \end{solutionbox}
 
 \begin{solutionbox}
@@ -177,7 +180,7 @@ From easiest to hardest for the attacker to change:
   \item \textbf{Registry-key autorun} (host artefact) -- changing the persistence path
         means changing tooling and operator playbooks; days of work and risk of breaking
         existing implants.
-  \item \textbf{ATT\&CK technique} (e.g.\ T0855) -- forces a different tradecraft; can
+  \item \textbf{ATT\&CK technique} (e.g.\ T1692.001) -- forces a different tradecraft; can
         mean rebuilding payloads, retraining operators, and giving up reliable access.
 \end{enumerate}
 \emph{Implication for SOCs:} a SOC that detects only on hashes is detecting only the cheapest

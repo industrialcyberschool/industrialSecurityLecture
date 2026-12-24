@@ -36,7 +36,7 @@ Sandworm's grid attacks are below.
 T0883 & Internet-Accessible Device   & Exposed remote-access pathways into the OT DMZ (2015 Ukraine). \\
 T0822 & External Remote Services     & Stolen VPN/RDP credentials to reach the SCADA network (2015). \\
 T0859 & Valid Accounts               & Operator credentials harvested in the IT intrusion, reused in OT. \\
-T0855 & Unauthorized Command Message & Industroyer issues breaker-open commands over IEC-101/104, OPC. \\
+T1692.001 & Unauthorized Message: Command Message & Industroyer issues breaker-open commands over IEC-101/104, OPC. \\
 T0836 & Modify Parameter             & Manipulation of protection / setpoints. \\
 T0814 & Denial of Service            & Industroyer's OPC/SIPROTEC DoS module against protective relays. \\
 T0816 & Device Restart/Shutdown      & Forced relay/RTU restart to deepen the outage. \\
@@ -63,7 +63,7 @@ The most common error is citing enterprise IDs in an ICS layer. Mark the layer
 down if \texttt{techniqueID}s start with \texttt{T1} in an \texttt{ics-attack}
 domain. The correct answer recognises that Sandworm/ELECTRUM ran an
 \emph{enterprise} intrusion (T1566, T1078, T1021, T1003) and only the OT-impact
-phase uses ICS IDs (T0855, T0836, T0814, T0816). Full marks require both lists
+phase uses ICS IDs (T1692.001, T0836, T0814, T0816). Full marks require both lists
 plus a named pivot technique (T0822 or T0866).
 \end{solutionbox}
 
@@ -92,9 +92,9 @@ and relationships reference objects by \texttt{id}, not by name.
     {
       "type": "attack-pattern", "spec_version": "2.1",
       "id": "attack-pattern--a8551c0d-...-7e2f90b4d1c6",
-      "name": "Unauthorized Command Message",
+      "name": "Unauthorized Message: Command Message",
       "external_references": [
-        {"source_name": "mitre-ics-attack", "external_id": "T0855"}
+        {"source_name": "mitre-ics-attack", "external_id": "T1692.001"}
       ]
     },
     {
@@ -133,7 +133,7 @@ least two gaps.
 \toprule
 \textbf{Txxxx} & \textbf{Detection} & \textbf{Telemetry} & \textbf{Coverage} \\
 \midrule
-T0855 & Zeek notice on unsolicited Modbus write & \texttt{modbus.log},\newline\texttt{notice.log} & Full (lab proves it) \\
+T1692.001 & Zeek notice on unsolicited Modbus write & \texttt{modbus.log},\newline\texttt{notice.log} & Full (lab proves it) \\
 T0836 & Same notice, write-register func codes  & \texttt{modbus.log} & Partial (value-context missing) \\
 T0846 & Conn-count heuristic (host fan-out)     & \texttt{conn.log} & Partial (noisy) \\
 T0859 & --                                     & no IAM/auth log in lab & \textbf{Gap} \\
@@ -154,7 +154,7 @@ kind of gap a real OT SOC must acknowledge.
         continuity with the 2016 Industroyer and CaddyWiper operators.
   \item \textbf{Capability:} Industroyer2 -- a single-protocol (IEC-104)
         variant with hard-coded target parameters; deployed with CaddyWiper,
-        ORCSHRED, SOLOSHRED. Maps to T0855, T0836, T0816, T0809.
+        ORCSHRED, SOLOSHRED. Maps to T1692.001, T0836, T0816, T0809.
   \item \textbf{Infrastructure:} prior IT foothold in the energy provider;
         staging on internal hosts (Type 2 -- victim-resident, not external C2),
         scheduled execution timed to a maintenance window.
@@ -190,7 +190,7 @@ trigger. Sample, ranked:
         sector peers? \emph{(Recovery denial after impact. Source:} E-ISAC +
         peer sharing. \emph{Trigger:} confirmed wiper at a peer utility.)
   \item \textbf{PIR-4:} Is there new public PoC for IEC-101/104 command
-        injection? \emph{(T0855 lowers attacker cost. Source:} CVE feeds, conf
+        injection? \emph{(T1692.001 lowers attacker cost. Source:} CVE feeds, conf
         talks. \emph{Trigger:} working PoC published.)
   \item \textbf{PIR-5:} Are protective-relay DoS techniques (T0814) being
         observed regionally? \emph{(Safety-trip / equipment damage. Source:}
@@ -206,16 +206,17 @@ Accept a syntactically valid Sigma or Zeek rule that (a) carries the
 \texttt{Txxxx} tag, (b) names a realistic false positive (commissioning /
 batch HMI writes), and (c) has a tuning note (allowlist the EWS/HMI source IP,
 or scope to off-hours). The lab body's Modbus-write-burst Sigma rule
-(\texttt{T0855}/\texttt{T0836}) is the reference; a Zeek
+(\texttt{T1692.001}/\texttt{T0836}) is the reference; a Zeek
 \texttt{event modbus\_message} handler raising a notice when a non-allowlisted
 \texttt{id.orig\_h} issues write func codes 5/6/15/16 is equally acceptable.
 \end{solutionbox}
 
 \begin{solutionbox}{Common student mistakes}
 \begin{itemize}[leftmargin=*, nosep]
-  \item \textbf{Enterprise IDs in an ICS layer} -- \texttt{T1059} where
-        \texttt{T0807} (Command-Line Interface) belongs; the giveaway is
-        \texttt{T1} prefixes in an \texttt{ics-attack} layer.
+  \item \textbf{Enterprise IDs in an ICS layer} -- \texttt{T1059} where an ICS Execution
+        technique (e.g.\ \texttt{T0871} Execution through API) belongs. The
+        prefix alone is no giveaway since ICS v19 also issues \texttt{T169x}
+        IDs: look every ID up in the ICS matrix.
   \item \textbf{Invalid STIX} -- relationships pointing at names not IDs;
         hand-typed timestamps; wrong \texttt{source\_name}; bundle never run
         through the validator.

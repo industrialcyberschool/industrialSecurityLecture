@@ -18,9 +18,10 @@ correct CWE \emph{class}, and source hygiene -- not on exact identifier matches.
 
 \begin{solutionbox}
 \textbf{Exercise 1.1 -- Lawful sourcing and chain of custody.}\\[2pt]
-(a)~Contract download: lawful -- security testing and interoperability RE is broadly permitted
-(EU Directive 2009/24/EC; CRA research provisions), and a maintenance contract gives explicit
-entitlement. (b)~Own-device SPI dump: lawful -- you own the hardware; note DMCA \S1201
+(a)~Contract download: lawful -- the lawful user may observe, study and test the program
+(Directive 2009/24/EC, Art.~5(3)) and decompile for interoperability (Art.~6); CRA recital~75
+encourages, but does not guarantee, non-prosecution of good-faith research. The maintenance
+contract gives explicit entitlement. (b)~Own-device SPI dump: lawful -- you own the hardware; note DMCA \S1201
 security-research exemption (US) and that in Germany StGB \S202a/202c concern \emph{unauthorised}
 access, which does not apply to your own device. (c)~Forwarded ``from a customer site'': do
 \emph{not} analyse -- no provenance, no entitlement; a finding from it is contaminated and no
@@ -46,13 +47,14 @@ real ISA shows a dense, contiguous run over the code section, not a thin scatter
 (i)~read the \texttt{uImage}/\texttt{vmlinux} header CPU field if present; (ii)~inspect the
 physical chip marking on the board; (iii)~look at the ELF \texttt{e\_machine} of carved
 user-space binaries; any two agreeing is decisive.\\[2pt]
-(2)~Wrong \emph{endianness} swaps every multi-byte field: instructions decode but operands,
-immediates, and branch targets are nonsense, and ASCII strings appear byte-reversed in groups of
-four -- a tell-tale ``\texttt{toor}'' for ``\texttt{root}''. Wrong \emph{load/base address} lets
+(2)~Wrong \emph{endianness} reverses the byte order of every 32-bit instruction word, so the
+opcode bits land in the wrong field: almost nothing decodes as a valid instruction, no function
+prologues are found, and the listing is invalid-opcode noise. (ASCII strings are byte arrays and
+stay readable -- endianness does not touch them.) Wrong \emph{load/base address} lets
 instructions decode correctly but every absolute reference (string xrefs, jump tables, function
 pointers) lands in unmapped space, so the listing looks locally sane but all cross-references are
-broken. Symptom split: garbled strings $\Rightarrow$ endianness; clean strings but dead xrefs
-$\Rightarrow$ base address.\\[2pt]
+broken. Symptom split: invalid instructions everywhere $\Rightarrow$ endianness; clean
+instructions but dead xrefs $\Rightarrow$ base address.\\[2pt]
 (3)~The load/base address. With it wrong, Ghidra's absolute references and the entire
 cross-reference graph point nowhere, so no auth/parser analysis is trustworthy. (Endianness is
 also fatal but is usually fixed by selecting the right language ID at import.)\\[2pt]
@@ -249,7 +251,7 @@ code, or unsupported claims.
 A strong essay explicitly states that an SBOM shifts the asset owner from reactive
 vendor-by-vendor enquiry to proactive inventory-driven response, while conceding that RE is the
 verification backstop because SBOMs are self-declared and incomplete.\\[2pt]
-\emph{Sources:} Microsoft Boa report, 2022; CISA/CODESYS \emph{Code16} advisories, 2023; US
+\emph{Sources:} Microsoft Boa report, 2022; CISA/CODESYS \emph{CoDe16} advisories, 2023; US
 EO~14028 (2021) + NTIA SBOM minimum elements; Regulation (EU) 2024/2847 (Cyber Resilience Act).
 \end{solutionbox}
 

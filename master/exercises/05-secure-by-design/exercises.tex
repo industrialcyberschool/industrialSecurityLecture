@@ -37,7 +37,7 @@ SL-T scales with unmitigated risk (likelihood $\times$ consequence) measured aga
 \begin{taskbox}{Exercise 5.2 -- Select FRs and SRs for One Zone at Its SL-T}
 Take your highest-SL non-safety zone from Exercise~5.1 (typically the BPCS control zone at SL-T\,3). The seven Foundational Requirements (FR1~IAC, FR2~UC, FR3~SI, FR4~DC, FR5~RDF, FR6~TRE, FR7~RA) apply to every zone; the SL ladder scales the rigor and is cumulative (SL3~$\supseteq$~SL2~$\supseteq$~SL1).
 \begin{enumerate}
-  \item For this zone, name the specific System Requirements (SRs) from IEC~62443-3-3 that the SL-T pulls in -- at least one SR per FR -- and write in one sentence what each means \emph{at this plant}. Worked example to extend: FR1 / SR~1.1--1.2 (per-user accounts, no shared logins), FR3 / SR~3.1, 3.4 (communication and firmware integrity), FR7 / SR~7.3--7.4 (backup and verified restore of control logic).
+  \item For this zone, name the specific System Requirements (SRs) from IEC~62443-3-3 that the SL-T pulls in -- at least one SR per FR -- and write in one sentence what each means \emph{at this plant}. Worked example to extend: FR1 / SR~1.1 (per-user accounts, no shared logins) and SR~1.2 (device authentication), FR3 / SR~3.1, 3.4 (communication and firmware integrity), FR7 / SR~7.3--7.4 (backup and verified restore of control logic).
   \item Identify one FR you would deliberately set \emph{below} the zone SL-T (e.g.\ FR4 confidentiality on a cyclic field bus where encryption adds intolerable jitter). Justify the documented downgrade, and name the FR you compensate at instead. State why an \emph{undocumented} downgrade is an audit finding while a documented one is good engineering.
 \end{enumerate}
 \end{taskbox}

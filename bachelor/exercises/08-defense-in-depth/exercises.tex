@@ -28,7 +28,7 @@ A Siemens field engineer needs to download a logic change to a S7-1500 PLC on Pu
 A turbine vendor demands a flat IPsec VPN into Level 2 ``because that is how we have it everywhere else.'' Write a one-page counter-proposal addressed to the vendor's account manager.
 \begin{enumerate}\setlength{\itemsep}{1pt}
   \item Acknowledge the operational need (firmware updates, vibration tuning, warranty visits).
-  \item Propose a brokered alternative aligned with IEC 62443-3-3 SR\,1.13 and SR\,2.4 and explain how it preserves vendor productivity.
+  \item Propose a brokered alternative aligned with IEC 62443-3-3 SR\,1.13 and SR\,2.6 and explain how it preserves vendor productivity.
   \item List the three risks of flat VPN you are unwilling to accept (lateral movement, persistence after the session, no per-action audit).
   \item Offer a 30-day pilot scope so the vendor cannot reject the change as ``too disruptive''.
 \end{enumerate}
@@ -56,7 +56,7 @@ You have three remote substations (each with a managed switch and two IEDs), one
 \begin{taskbox}{Exercise 8.5 -- ``Just 5 Minutes With My Own Laptop''}
 A third-party contractor wants to plug his own laptop into the OT network for ``just 5 minutes'' to read a diagnostic file. Your plant uses an OPSWAT MetaDefender Kiosk for USB and a Forescout/Cisco ISE NAC for the wall jacks. Write the procedure your security operations would follow.
 \begin{enumerate}\setlength{\itemsep}{1pt}
-  \item State the default answer and which standard or internal policy backs it (IEC 62443-3-3 SR\,1.1/SR\,1.2, INL DiD 2016 \S 5).
+  \item State the default answer and which standard or internal policy backs it (IEC 62443-3-3 SR\,1.1/SR\,1.2, INL DiD 2016).
   \item If the read genuinely cannot wait, describe the workaround that does \emph{not} put the laptop on the OT VLAN (kiosk export to sanitised USB, jump-host file pull, vendor-owned thin client).
   \item List the controls that must be in place \emph{before} you say ``yes'' (NAC quarantine VLAN, full-disk EDR, recorded session).
   \item Specify the audit-trail entries the SOC must capture.
@@ -108,7 +108,7 @@ A junior engineer has configured NAC so that any device presenting a MAC OUI fro
 \begin{enumerate}\setlength{\itemsep}{1pt}
   \item Identify three weaknesses in this configuration (MAC spoofing trivial, OUI shared with thousands of devices, no posture check, no time-bound access, wrong Purdue level for a transient device).
   \item Propose three fixes in increasing order of operational cost (move device profile from OUI-only to certificate-based, add Forescout/ISE posture check, terminate the laptop in a vendor DMZ VLAN with a brokered jump rather than Level 3 directly).
-  \item State the standard or guidance that supports each fix (IEEE 802.1X-2020, NIST SP 800-82 R3 \S 6, IEC 62443-3-3 SR\,1.1).
+  \item State the standard or guidance that supports each fix (IEEE 802.1X-2020, NIST SP 800-82 R3, IEC 62443-3-3 SR\,1.1).
 \end{enumerate}
 \end{taskbox}
 

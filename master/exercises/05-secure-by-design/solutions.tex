@@ -43,21 +43,21 @@ Z-ENT & --- & Out of the OT trust boundary; gets corporate IT controls, not an O
 SIS telemetry & OPC UA & Z-SIS $\to$ Z-SUP & 4840 & one-way & 3 \\
 Control$\to$supervise & OPC UA & Z-CTRL $\leftrightarrow$ Z-SUP & 4840 & bi & 3 \\
 Historian mirror & OPC UA & Z-SUP $\to$ Z-iDMZ & 4840 & one-way & 3 \\
-Batch records & HTTPS & Z-SUP $\to$ Z-MES & 443 & one-way & 2 \\
-MES$\to$ERP & HTTPS & Z-iDMZ $\to$ Z-ENT & 443 & one-way & 2 \\
+Batch records & HTTPS & Z-SUP $\to$ Z-MES & 443 & one-way & 3 \\
+MES$\to$ERP & HTTPS & Z-iDMZ $\to$ Z-ENT & 443 & one-way & 3 \\
 Remote access & TLS & Z-ENT $\to$ Z-iDMZ & 443 & brokered & 3 \\
 Patch repo & HTTPS & Z-iDMZ $\to$ Z-CTRL & 443 & pull & 3 \\
 \bottomrule
 \end{tabular}
 
 \par\vspace{2mm}
-\noindent Diode candidates: SIS telemetry and historian mirror (genuinely one-way). \textbf{Rubric.} Full marks require each SL-T tied to consequence + actor + feasibility, the conduit inheriting the higher zone SL-T, and at least one defensible diode placement. Deduct for SL-T set by exposure (e.g.\ SL4 on the iDMZ while leaving Z-CTRL at SL2) and for missing the Z-ENT ``out of OT scope'' point.
+\noindent Every conduit carries the higher SL-T of its two zones, so even the batch-record and ERP feeds are sized to SL-T\,3 (Z-SUP and Z-iDMZ), not to the SL-T\,2 of Z-MES or the unrated Z-ENT. No zone is pushed to SL-T\,4 (no nation-state-only consequence in a batch plant); Z-MES is the deliberate SL-T\,2 cap. Diode candidates: SIS telemetry and historian mirror (genuinely one-way). \textbf{Rubric.} Full marks require each SL-T tied to consequence + actor + feasibility, the conduit inheriting the higher zone SL-T, and at least one defensible diode placement. Deduct for SL-T set by exposure (e.g.\ SL4 on the iDMZ while leaving Z-CTRL at SL2) and for missing the Z-ENT ``out of OT scope'' point.
 \end{solutionbox}
 
 \begin{solutionbox}
 \textbf{Exercise 5.2 -- FR/SR selection for Z-CTRL at SL-T\,3.}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{FR1 IAC / SR~1.1, 1.2, 1.5.} Per-user accounts, no shared logins; MFA or hardware token for any engineering change to a control device.
+  \item \textbf{FR1 IAC / SR~1.1, 1.2, 1.5.} Per-user accounts, no shared logins, MFA or hardware token for any engineering change to a control device (1.1 and its enhancements); engineering stations and PLCs authenticate each other as devices (1.2); no default passwords, managed and rotated authenticators (1.5).
   \item \textbf{FR2 UC / SR~2.1.} Role-based authorisation: only the \emph{program} role downloads logic; operators only acknowledge.
   \item \textbf{FR3 SI / SR~3.1, 3.4.} Communication integrity (signed/MAC'd control messages where the protocol allows) and firmware/software integrity verified on load.
   \item \textbf{FR4 DC / SR~4.1.} Field protocols rarely need confidentiality -- see the documented downgrade below.
@@ -98,7 +98,7 @@ For 5.4, a clause is testable when an inspector can produce a pass/fail on the b
 
 \begin{solutionbox}
 \textbf{Exercise 5.6 -- SIS/BPCS coupling anti-pattern.}
-\emph{Why it is wrong.} One workstation that can download both BPCS and SIS logic, plus an HMI that can \emph{write} safety bypasses on a shared L2 network, makes the SIS only as trustworthy as the most-exposed BPCS node. A single compromise of that workstation (phished engineer, malware) defeats both the control \emph{and} the protection layer -- which is precisely the point of an independent protection layer. It violates the IEC~61511 separation principle that the SIS must be independent of the BPCS in logic solver, I/O, and power, so that the initiating event source cannot also disable the safeguard (the same independence rule LOPA relies on when it refuses to credit the BPCS loop as an IPL).
+\emph{Why it is wrong.} One workstation that can download both BPCS and SIS logic, plus an HMI that can \emph{write} safety bypasses on a shared L2 network, makes the SIS only as trustworthy as the most-exposed BPCS node. A single compromise of that workstation (phished engineer, malware) defeats both the control \emph{and} the protection layer -- which is precisely the point of an independent protection layer. It violates the IEC~61511 separation principle that the SIS must be independent of the BPCS in logic solver, I/O, and power, so that the initiating event source cannot also disable the safeguard (the same independence rule LOPA applies: a layer that shares components with the initiating cause -- here the BPCS engineering workstation -- cannot be credited as an independent protection layer).
 \par\vspace{2mm}
 \emph{Redesign.} Z-SIS is its own zone at SL-T\,3 with separate logic solvers, separate I/O, and separate power. A shared HMI may \emph{view} SIS state over a read-only path but can never write a safety parameter or bypass. The only conduit out of Z-SIS is a one-way, diode-protected telemetry feed to the historian; there is \emph{no} inbound conduit from the BPCS, the iDMZ, or the remote-access broker. Maintenance overrides (forces/bypasses) require local, key-switched, dual authorisation and raise an alarm -- never settable remotely.
 \par\vspace{2mm}
@@ -116,7 +116,7 @@ For 5.4, a clause is testable when an inspector can produce a pass/fail on the b
 
 \begin{solutionbox}
 \textbf{Exercise 5.8 -- brownfield vs.\ greenfield (essay).}
-A model answer argues: (1) The cost asymmetry is decisive -- a security decision in the FEED phase costs engineering hours; the same decision after commissioning costs a planned outage and 5--10\,\texttimes the money (INL CCE case studies). So on greenfield you build it in: zones, conduits, SL-T, signed protocols, and procurement clauses while they are still cheap and contractually bindable. (2) On brownfield you usually \emph{cannot} rebuild now: a 25-year-old PLC whose vendor is gone cannot be made to enforce SL3 cryptographic primitives. Wrapper appliances and network-layer compensations (segmentation, protocol-aware filtering, a brokered jump host, passive monitoring) buy real risk reduction \emph{around} the legacy device, but they cannot give it integrity verification it never had -- so the honest answer is compensating controls plus a roadmap, with most secure-by-design wins arriving in the next capital project. (3) Sequencing constrains the roadmap: you cannot segment what you have not inventoried, nor retire what you have not replaced -- so Y1 visibility, Y2 segment + MFA, then vendor exit, greenfield core, legacy retired. (4) Residual-risk acceptance must be written down, framed as ``if we do X, residual risk is Y, cost is Z'', countersigned by safety + operations + executive, paired with a review date, and re-opened when the threat picture changes. \emph{Decision rule:} rebuild greenfield when a new capital project or an unachievable SL-T on safety-adjacent equipment forces it; otherwise apply compensating controls behind a sequenced, signed-off roadmap. \textbf{Rubric.} Award for the cost asymmetry, the honest limits of wrapper appliances, the inventory-before-segmentation sequencing, and a documented residual-risk acceptance with owner + review date. Reject ``just rip and replace everything'' with no cost or sequencing reasoning.
+A model answer argues: (1) The cost asymmetry is decisive -- a security decision in the FEED phase costs engineering hours; the same decision after commissioning costs a planned outage and 5--10\,\texttimes the money. So on greenfield you build it in: zones, conduits, SL-T, signed protocols, and procurement clauses while they are still cheap and contractually bindable. (2) On brownfield you usually \emph{cannot} rebuild now: a 25-year-old PLC whose vendor is gone cannot be made to enforce SL3 cryptographic primitives. Wrapper appliances and network-layer compensations (segmentation, protocol-aware filtering, a brokered jump host, passive monitoring) buy real risk reduction \emph{around} the legacy device, but they cannot give it integrity verification it never had -- so the honest answer is compensating controls plus a roadmap, with most secure-by-design wins arriving in the next capital project. (3) Sequencing constrains the roadmap: you cannot segment what you have not inventoried, nor retire what you have not replaced -- so Y1 visibility, Y2 segment + MFA, then vendor exit, greenfield core, legacy retired. (4) Residual-risk acceptance must be written down, framed as ``if we do X, residual risk is Y, cost is Z'', countersigned by safety + operations + executive, paired with a review date, and re-opened when the threat picture changes. \emph{Decision rule:} rebuild greenfield when a new capital project or an unachievable SL-T on safety-adjacent equipment forces it; otherwise apply compensating controls behind a sequenced, signed-off roadmap. \textbf{Rubric.} Award for the cost asymmetry, the honest limits of wrapper appliances, the inventory-before-segmentation sequencing, and a documented residual-risk acceptance with owner + review date. Reject ``just rip and replace everything'' with no cost or sequencing reasoning.
 \end{solutionbox}
 
 \begin{solutionbox}
@@ -134,7 +134,7 @@ SIS telemetry (diode) & T/D: tamper or DoS the egress $\to$ hardware one-way dio
 \bottomrule
 \end{tabular}
 \par\vspace{2mm}
-\noindent \emph{Gaps to list:} any threat with no mapped control -- e.g.\ if the historian mirror has no integrity check, Tampering on that conduit is an open gap. \emph{CCE consequence to engineer out:} the dry-room/reactor explosion -- add a hardwired, non-programmable safety trip so that even a fully compromised BPCS cannot cause it. \textbf{Rubric.} Award for an explicit threat$\to$control$\to$FR mapping per conduit, an honest gap list, and one consequence engineered out (not just ``add more controls'').
+\noindent \emph{Gaps to list:} any threat with no mapped control -- e.g.\ if the historian mirror has no integrity check, Tampering on that conduit is an open gap. \emph{CCE consequence to engineer out:} the reactor runaway / toxic release -- add a hardwired, non-programmable safety trip so that even a fully compromised BPCS cannot cause it. \textbf{Rubric.} Award for an explicit threat$\to$control$\to$FR mapping per conduit, an honest gap list, and one consequence engineered out (not just ``add more controls'').
 \end{solutionbox}
 
 \end{document}
