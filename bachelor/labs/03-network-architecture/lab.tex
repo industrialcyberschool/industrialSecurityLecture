@@ -59,6 +59,18 @@ default route via \texttt{172.28.0.1} (the Docker bridge gateway). If you
 do not see \texttt{172.28.0.20}, stop and fix the stack before continuing.
 \end{stepbox}
 
+\begin{warnbox}
+Everything in this lab runs inside the lab containers. Do \emph{not}
+point \texttt{nmap}, \texttt{tcpdump}, or any of these scripts at hosts,
+PLCs, or networks that you do not own. On a production OT network, even
+a version scan (\texttt{nmap -sV}) can make legacy controllers hang or
+reboot: their network stacks were never tested against unexpected
+probes.
+The Docker stack here is intentionally flat (no firewall between
+containers) so you can \emph{see} the problem that real plants use the
+techniques in this lab to fix.
+\end{warnbox}
+
 \section*{Part A -- Host discovery and Purdue mapping}
 
 \begin{stepbox}{1 -- Sweep the lab subnet with nmap}
@@ -424,7 +436,7 @@ bridge is a real-world finding -- record it.
 
 \begin{deliverbox}
 Hand in a single PDF with:
-\begin{enumerate}\setlength{\itemsep}{2pt}
+\begin{enumerate}\setlength{\itemsep}{0pt}
   \item The host table from step 3 (Purdue level + one-sentence
         justification per host).
   \item The zones-and-conduits diagram from step 4 (drawing or
@@ -441,7 +453,7 @@ Optional: stretch-goal audit table from step S.
 
 \section*{References}
 
-\begin{itemize}\setlength{\itemsep}{2pt}
+\begin{itemize}\setlength{\itemsep}{0pt}
   \item T.J. Williams, \emph{The Purdue Enterprise Reference
         Architecture}, Computers in Industry, 1994.
   \item IEC 62443-3-2:2020, \emph{Security risk assessment for system
@@ -455,14 +467,4 @@ Optional: stretch-goal audit table from step S.
         \url{https://wiki.nftables.org/}.
 \end{itemize}
 
-\begin{warnbox}
-Everything in this lab runs inside the lab containers. Do \emph{not}
-point \texttt{nmap}, \texttt{tcpdump}, or any of these scripts at hosts,
-PLCs, or networks that you do not own. On a production OT network, even
-a passive \texttt{nmap -sV} can crash legacy equipment -- vendors have
-documented PLCs that fault on a single TCP SYN to an unexpected port.
-The Docker stack here is intentionally flat (no firewall between
-containers) so you can \emph{see} the problem that real plants use the
-techniques in this lab to fix.
-\end{warnbox}
 \end{document}

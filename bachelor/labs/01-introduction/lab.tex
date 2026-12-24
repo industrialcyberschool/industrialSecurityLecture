@@ -31,6 +31,17 @@ analogue of a Grafana dashboard: a screen that polls the PLC and shows
 live values to a human operator. Keep these three mappings in mind --
 the lab will refer to all of them.
 
+\begin{warnbox}
+Everything in this lab happens on the lab stack on your own machine.
+Do \textbf{not} run \texttt{nmap}, \texttt{modbus\_read.py}, or any
+other probe against a device you walked past in Step 4, against
+campus infrastructure, or against any IP outside
+\texttt{172.28.0.0/16}. Touching a real PLC without written
+authorisation is a criminal offence in most jurisdictions (in Germany:
+\S 202a, 202c, 303b StGB) and can trigger a safety event in the
+physical world. Observe with your eyes, attack only the containers.
+\end{warnbox}
+
 \subsection*{Pre-flight}
 Open a terminal in the lab stack directory and bring everything up.
 The first \texttt{up} pulls images, so allow a couple of minutes on a
@@ -341,14 +352,4 @@ The stretch goal is optional and earns bonus credit.
         need for a Modbus packet.
 \end{itemize}
 
-\begin{warnbox}
-Everything in this lab happens on the lab stack on your own machine.
-Do \textbf{not} run \texttt{nmap}, \texttt{modbus\_read.py}, or any
-other probe against a device you walked past in Step 4, against
-campus infrastructure, or against any IP outside
-\texttt{172.28.0.0/16}. Touching a real PLC without written
-authorisation is a criminal offence in most jurisdictions (in Germany:
-\S 202a, 202c, 303b StGB) and can trigger a safety event in the
-physical world. Observe with your eyes, attack only the containers.
-\end{warnbox}
 \end{document}
