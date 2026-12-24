@@ -2,96 +2,305 @@
 
 \def\courseTitle{Industrial Security (Bachelor)}
 \def\labNumber{03}
-\def\labTitle{Network Segmentation Design -- Solutions}
+\def\labTitle{Network Architecture -- Purdue, Zones, and Conduits -- Solutions}
 \def\labSection{03}
-\def\labTime{45 min}
+\def\labTime{75\textendash{}90 min}
 
 \input{../../../template/lab-preamble.tex}
+\usepackage{needspace}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+% Keep a part heading together with the first lines of its first box.
+\newcommand{\solsection}[1]{\needspace{9\baselineskip}\section*{#1}}
 
 \begin{document}
 \labheader
 
 \begin{goalbox}
-Lecturer / TA reference for Lab 03: a worked Purdue layout for a small water utility, a per-conduit rule sketch, the justifications students should arrive at, the common mistakes to mark down, and a grading rubric.
+Lecturer / TA reference for Lab 03: the host and port inventory of the
+lab stack (from \texttt{\_stack/docker-compose.yml}), the model Purdue
+mapping, zones-and-conduits diagram and conduit verdicts, what the
+capture steps should show, a review of the proposed
+\texttt{nftables} ruleset, recurring mistakes, and a grading rubric
+that follows the five deliverable items. Packet counts depend on TCP
+timing and are given as ranges.
 \end{goalbox}
 
-\begin{solutionbox}{Sample Purdue layout -- small water utility}
-\small
-\begin{tabular}{@{}p{1.0cm}p{3.4cm}p{10.5cm}@{}}
-\toprule
-\textbf{Level} & \textbf{Zone} & \textbf{Sample assets}\\
-\midrule
-L0  & Field I/O                & Chlorine dosing pump, raw-water flow meter (4--20\,mA), reservoir level transmitter, motorised valve actuator.\\
-L1  & Basic control            & Schneider Modicon M580 PLC (intake), Siemens S7-1500 PLC (dosing), redundant RTU at remote tank.\\
-L2  & Area supervision         & AVEVA / Wonderware InTouch HMI, redundant SCADA pair, engineering workstation (UNITY Pro / TIA).\\
-L3  & Site operations          & OSIsoft PI historian, MES, AD/RADIUS for OT, NTP/PTP grandmaster (GPS-disciplined), patch-staging server.\\
-L3.5& Industrial DMZ           & Reverse proxy for vendor portal, Microsoft RDS jump host (MFA), PI-to-PI replication node, antivirus relay.\\
-L4  & Corporate IT             & Office AD, file shares, ERP/SAP front-end, business analytics that consume the replicated historian.\\
-L5  & Enterprise / cloud       & Group reporting, regulator submissions, cloud BI (Azure / AWS), tenant identity provider.\\
-\bottomrule
-\end{tabular}
+\solsection{Pre-flight}
+
+\begin{solutionbox}{Step 0 -- Student address and route}
+\texttt{ip -4 addr show eth0 | grep inet} prints
+\texttt{inet 172.28.0.20/16}. \texttt{ip route} prints a default route
+\texttt{via 172.28.0.1 dev eth0} and the connected route
+\texttt{172.28.0.0/16 dev eth0}. Docker assigns the first address of
+the configured subnet to the bridge gateway, which is why it is
+\texttt{.1}.
+\end{solutionbox}
+
+\solsection{Part A -- Host discovery and Purdue mapping}
+
+\begin{solutionbox}{Step 1 -- \texttt{nmap -sn} sweep}
+Addresses fixed in the compose file:
 
 \smallskip
-\textbf{Boundary devices.} Industrial firewall (Hirschmann RSP / Fortinet Rugged 60F / Tofino) between L3 and L3.5 with deep packet inspection for Modbus, OPC\,UA, S7. Hardware data diode (Owl / Waterfall) for L3$\to$L4 historian replication. All cross-level flows terminate in L3.5 -- never end-to-end through it.
-\end{solutionbox}
-
-\begin{solutionbox}{Conduit rule table -- expected rows}
-\small
-\begin{tabular}{@{}lllll@{}}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{2.4cm}L{2.8cm}L{9.4cm}@{}}
 \toprule
-\textbf{Source} & \textbf{Destination} & \textbf{Protocol/Port} & \textbf{Direction} & \textbf{Notes}\\
+\textbf{Address} & \textbf{Service} & \textbf{Note} \\
 \midrule
-L2 HMI         & L1 PLC                 & Modbus/TCP 502, S7 102 & req/resp & allowlist by IP\\
-L3 PI          & L2 SCADA               & OPC\,UA 4840           & poll     & client cert\\
-L3 NTP         & L0/L1/L2               & NTP 123                & one-way  & stratum-1\\
-L3.5 jump      & L2 EWS                 & RDP 3389               & inbound  & MFA + session record\\
-L3.5 reverse-px& L3.5 jump              & HTTPS 443              & inbound  & vendor SSO\\
-L3 PI          & L4 PI-collective       & PI-to-PI 5450          & \emph{diode} & one-way, L3$\to$L4 only\\
-L4 AD          & L3 AD                  & --                     & \emph{denied} & separate forest\\
-L1 PLC         & L4 anything            & --                     & \emph{denied} & no direct path\\
+172.28.0.1  & bridge gateway & Always up. \\
+172.28.0.5  & \texttt{landing} & nginx. \\
+172.28.0.6  & \texttt{openplc-init} & Normally gone: the one-shot bootstrap has exited. \\
+172.28.0.10 & \texttt{openplc} & Zeek shares this address (same network namespace). \\
+172.28.0.11 & \texttt{opcua} & open62541. \\
+172.28.0.12 & \texttt{mqtt} & Mosquitto. \\
+172.28.0.20 & \texttt{student} & The scanner itself. \\
+172.28.0.30 & \texttt{master-extras} & Only with \texttt{--profile master}; not expected here. \\
 \bottomrule
 \end{tabular}
+\end{center}
+
+Typical result: six hosts up (\texttt{.1, .5, .10, .11, .12, .20}).
+There are only five service containers, but the gateway also answers.
 \end{solutionbox}
 
-\begin{solutionbox}{Justification points students must articulate}
-\textbf{Diode at L3$\to$L4.} The historian is the only legitimate egress from OT. A hardware diode enforces \emph{by physics} that no packet can flow back into L3, so a compromised corporate analytics box cannot pivot to PI and from there to SCADA. Stateful firewall rules degrade with misconfiguration; a diode does not.
-
-\textbf{Jump host in L3.5.} Concentrates vendor / engineer remote access at one auditable choke point: MFA, session recording, brokered credentials. Without it every vendor laptop is a VPN endpoint into OT, and revoking access becomes a per-vendor scramble.
-
-\textbf{No direct L1\,$\leftrightarrow$\,L4.} In IT the CIA priority is C\,>\,I\,>\,A; in OT it is A\,>\,I\,>\,C (availability and safety first). A direct conduit lets an IT-side incident (ransomware, AD outage, mis-applied patch) propagate to assets whose failure mode is physical. Each Purdue boundary is a deliberate latency/blast-radius break.
-
-\textbf{NTP/PTP grandmaster in L3.} Forensics, IEC\,62443 logging, and certificate validity all need a common, trusted clock. Pulling time from L4/L5 couples OT availability to corporate DNS and routing.
+\needspace{10\baselineskip}
+\begin{solutionbox}{Step 2 -- Service fingerprints}
+Open ports in the range 1--10000, from the compose file and service
+configs:
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \texttt{.10}: \texttt{502} (OpenPLC Modbus server) and
+        \texttt{8080} (OpenPLC web UI, a Python/Flask application).
+  \item \texttt{.11}: \texttt{4840} (open62541).
+  \item \texttt{.12}: \texttt{1883} (Mosquitto, \texttt{listener 1883}).
+  \item \texttt{.5}: \texttt{80} (nginx 1.27).
+\end{itemize}
+With \texttt{-sV}, nmap~7.93 (student image) reports 502 as
+\texttt{modbus Modbus TCP}, 8080 as \texttt{http Werkzeug httpd 1.0.1
+(Python 2.7.18rc1)}, 4840 only as the port-table guess
+\texttt{opcua-tcp?} and 1883 as \texttt{mosquitto} with its version.
+Exact version strings change with the images; grade the port and the
+role, not the exact string.
+OpenPLC can also run DNP3 and EtherNet/IP servers on ports above 10000,
+depending on its settings; they fall outside \texttt{-p 1-10000}.
 \end{solutionbox}
 
-\begin{solutionbox}{Common student mistakes -- mark down}
-\begin{itemize}[leftmargin=1.2em, itemsep=1pt]
-  \item Arrow drawn directly from an L1 PLC (or L2 HMI) to an L4 or L5 service ``for reporting'' -- the conduit must terminate in L3.5.
-  \item HMI placed in L3.5 (it belongs in L2; the iDMZ holds \emph{brokers}, not operator consoles).
-  \item L3.5 drawn as a single firewall rule rather than a real zone with its own hosts, switching, and patch lifecycle.
-  \item Bidirectional arrow on the historian replication conduit -- defeats the point of the diode.
-  \item NTP sourced from \texttt{pool.ntp.org} on every PLC.
-  \item AD trust extended from corporate into OT (single forest); kerberoasting on the IT side then yields domain admin in the plant.
-  \item Vendor remote access shown as ``VPN to PLC'' with no jump host, no MFA, no recording.
+\needspace{12\baselineskip}
+\begin{solutionbox}{Step 3 -- Model Purdue table}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{2.6cm}L{3.6cm}L{1.6cm}L{6.6cm}@{}}
+\toprule
+\textbf{Host} & \textbf{Role} & \textbf{Level} & \textbf{IT analogue and reason} \\
+\midrule
+\texttt{.10} openplc & Controller running \texttt{conveyor.st} & L1 (I/O = L0) & Back-end service that acts on the physical world; executes the control law. \\
+\texttt{.11} opcua   & Plant-data server for SCADA/HMI & L2 & Internal API tier; supervisory data model. \\
+\texttt{.12} mqtt    & IIoT telemetry broker & L3 / L3.5 & Message bus that feeds upper tiers; should sit at the boundary. \\
+\texttt{.5} landing  & Enterprise-facing overview & L4 & Intranet web server. \\
+\texttt{.20} student & Engineering workstation & L2 (or iDMZ jump host) & Admin laptop; needs L1 access for programming, so it is high-value. \\
+\bottomrule
+\end{tabular}
+\end{center}
+Accept MQTT at L3 or L3.5, and the student at L2 or in the iDMZ, if the
+sentence explains the choice. Marking Zeek as a host is a misreading;
+it is a passive sensor on the PLC's interface.
+\end{solutionbox}
+
+\needspace{10\baselineskip}
+\begin{solutionbox}{Step 4 -- Zones-and-conduits diagram, expected content}
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \textbf{Control zone} (L1/L0): OpenPLC. SL-T 2--3 is typical;
+        3 is defensible for a safety-relevant line.
+  \item \textbf{Supervisory zone} (L2): OPC~UA server and the
+        engineering workstation (or the workstation in its own
+        engineering zone). SL-T 2.
+  \item \textbf{IIoT / iDMZ zone} (L3.5): MQTT broker. SL-T 2.
+  \item \textbf{Enterprise zone} (L4): landing page. SL-T 1.
+  \item Conduits labelled with protocol and port:
+        Modbus/TCP 502 and HTTP 8080 (workstation to PLC), OPC~UA 4840
+        (workstation to OPC~UA server), MQTT 1883 (PLC to broker,
+        outbound only).
+  \item \textbf{Data-diode candidate:} the one-way telemetry conduit
+        leaving OT (PLC or OPC~UA server towards the broker or
+        enterprise). It only ever needs to send, so a diode costs
+        nothing functionally.
+\end{itemize}
+SL-T numbers are a judgement call; full marks need a number per zone
+and a reason that grows with consequence.
+\end{solutionbox}
+
+\solsection{Part B -- What is actually reachable?}
+
+\begin{solutionbox}{Step 5 -- Probe results}
+Exactly the five open ports from Step~2 show up (\texttt{.5:80},
+\texttt{.10:502}, \texttt{.10:8080}, \texttt{.11:4840},
+\texttt{.12:1883}); every other port in the list is closed on each
+host. Reason: all containers sit on one user-defined bridge with no
+filtering between them, so the network is flat.
+\end{solutionbox}
+
+\needspace{12\baselineskip}
+\begin{solutionbox}{Step 6 -- Conduit verdicts}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{3.2cm}L{1.3cm}L{2.2cm}L{7.6cm}@{}}
+\toprule
+\textbf{Conduit} & \textbf{Port} & \textbf{Verdict} & \textbf{Reason} \\
+\midrule
+WS to PLC, Modbus       & 502  & in policy & Engineering read/write is the workstation's job. \\
+WS to PLC, web UI       & 8080 & in policy & Programming interface; restrict to this host. \\
+WS to OPC~UA            & 4840 & red flag  & Supervisory traffic belongs to the HMI host; allowed in Step~11 only because the lab puts both roles on one container. \\
+WS to MQTT broker       & 1883 & red flag  & Telemetry flows \emph{out} of OT from the PLC; the workstation has no reason to talk to the broker. \\
+WS to landing (L4)      & 80   & red flag  & Plant network reaching the enterprise tier bypasses the iDMZ. \\
+\bottomrule
+\end{tabular}
+\end{center}
+This is the reading the sheet's hint implies (two legitimate, three red
+flags). A student who counts OPC~UA as legitimate because Step~11 allows
+it, and argues that, gets full marks.
+\end{solutionbox}
+
+\solsection{Part C -- Capture a real conduit}
+
+\begin{solutionbox}{Steps 7--8 -- Capture and one read}
+\texttt{tcpdump} runs as root with \texttt{NET\_RAW} and
+\texttt{NET\_ADMIN} (granted in the compose file), so no permission
+error is expected. \texttt{modbus\_read.py} prints ten zeros. On
+\texttt{Ctrl-C}, tcpdump reports the captured count. One connection
+needs roughly 9--12 frames: 3 for the handshake, request and response
+with their ACKs (an ACK can ride on the response), and 3--4 for the
+FIN/ACK teardown. The filter \texttt{host 172.28.0.10} also matches ARP
+for that address, so one or two ARP frames may be included. Accept any
+count in this range; a single read on a warm ARP cache gives 10.
+\end{solutionbox}
+
+\needspace{10\baselineskip}
+\begin{solutionbox}{Step 9 -- Per-direction counts}
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item Total equals the tcpdump count.
+  \item Student to PLC and PLC to student are roughly equal and add up
+        to the total minus any ARP frames, which have no
+        \texttt{ip.src}.
+  \item The \texttt{mbtcp} query prints exactly two lines:
+        \texttt{172.28.0.20 172.28.0.10 <tid> 3} and
+        \texttt{172.28.0.10 172.28.0.20 <tid> 3}. The two transaction
+        IDs are the same; that is how request and response are paired.
+\end{itemize}
+Teaching point: about 10 packets carry 2 application messages, so
+counting packets overstates the activity roughly five-fold for
+short-lived connections. A baseline must count transactions.
+\end{solutionbox}
+
+\needspace{8\baselineskip}
+\begin{solutionbox}{Step 10 -- Unique pairs}
+Two IP pairs (\texttt{172.28.0.20} and \texttt{172.28.0.10}, both
+directions). If ARP was captured, \texttt{sort -u} also prints one
+empty line (no IP fields); that is not a third host. Important
+limitation for the discussion: the student's \texttt{eth0} only sees
+its own traffic on a switched bridge. Flows between \emph{other}
+containers (for example a browser on the host reaching
+\texttt{:8080} through the port forward) never reach this capture;
+that is why Zeek sits in OpenPLC's namespace instead.
+\end{solutionbox}
+
+\solsection{Part D -- Firewall ruleset}
+
+\begin{solutionbox}{Step 11 -- Review of the proposed ruleset}
+The sketch in the sheet implements the policy. The three one-line
+notes, model version:
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \textbf{\texttt{ct state established,related accept} first:}
+        replies match the connection that an accept rule already
+        allowed; without it, every reply would need its own rule, and
+        a reverse rule would let the PLC open new connections.
+  \item \textbf{No broker-to-PLC rule:} only the PLC can open the MQTT
+        connection; the broker's replies return through the
+        established rule. That is ``push from OT, pull from IT''.
+  \item \textbf{Logged default deny:} every drop is evidence for the
+        IDS and incident response; a silent drop hides probing.
+\end{itemize}
+Bonus observations worth credit: \texttt{ct state new,established} in
+the MQTT rule is redundant after the first rule; a \texttt{forward}
+hook only applies on a routing (or bridge-filtering) firewall between
+zones, which is why the ruleset cannot simply be ``applied'' to the
+flat Docker bridge; a rate limit on the log rule prevents log flooding.
+\end{solutionbox}
+
+\needspace{8\baselineskip}
+\begin{solutionbox}{Step 12 -- iptables equivalent}
+The listing matches the nftables policy rule for rule. Note for strong
+students: \texttt{-m state} is the legacy match; current practice is
+\texttt{-m conntrack --ctstate ESTABLISHED,RELATED}. The sheet calls
+these the ``first three rules'' but shows the full set of seven
+commands; harmless.
+\end{solutionbox}
+
+\solsection{Stretch goal and common mistakes}
+
+\begin{solutionbox}{Stretch -- Expected audit triples and verdicts}
+Destination ports seen from the student container, and the verdict
+under the Step~11 rules:
+
+\smallskip
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{4.6cm}L{2.2cm}L{7.6cm}@{}}
+\toprule
+\textbf{Flow (src, dst, dport)} & \textbf{Verdict} & \textbf{Why} \\
+\midrule
+.20 to .10, 502   & accept & Engineering Modbus rule. \\
+.20 to .11, 4840  & accept & Supervisory rule (same host in this lab). \\
+.20 to .12, 1883  & \textbf{drop} & Only the PLC may reach the broker. \\
+replies (dport = ephemeral) & accept & Established connections. \\
+\bottomrule
+\end{tabular}
+\end{center}
+The MQTT flow is the real finding: it passes on the flat bridge today
+and would be dropped by the proposed ruleset. \texttt{mqtt\_publish.py}
+publishes normally; the \texttt{|| true} is not needed. If the
+\texttt{opcua\_browse.py} or MQTT lines are missing, the script failed
+before connecting. Ask for its error output.
+\end{solutionbox}
+
+\needspace{10\baselineskip}
+\begin{solutionbox}{Common student mistakes}
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item Running nmap on the host instead of inside the student
+        container; the sweep then shows the host's own LAN or nothing.
+  \item Listing \texttt{.6} as missing or ``down'' in a way that
+        counts as a finding; it is the exited bootstrap.
+  \item Placing OpenPLC at L2 because ``it has a web UI''; level
+        follows function, not interface.
+  \item Drawing the MQTT conduit in both directions, or with the broker
+        opening the connection.
+  \item Starting tcpdump after the client ran (empty pcap).
+  \item Treating raw packet counts as the number of Modbus requests.
+  \item Writing an allow-list without the
+        \texttt{established,related} rule, which breaks every session.
+  \item Actually loading the ruleset on the host. The sheet says write
+        it, do not apply it.
 \end{itemize}
 \end{solutionbox}
 
+\needspace{14\baselineskip}
 \begin{rubricbox}
-\small
-\begin{tabular}{@{}p{10.2cm}r@{}}
-All seven Purdue levels labelled, iDMZ explicitly named L3.5            & 3\,pts\\
-At least two concrete assets per level (real product names)             & 2\,pts\\
-Industrial firewall between L3 and L3.5, no rule-free crossings         & 2\,pts\\
-Hardware diode on historian replication, direction L3$\to$L4 only       & 2\,pts\\
-Jump host in L3.5 for vendor / engineer access (MFA noted)              & 2\,pts\\
-Conduit table with source, destination, protocol, port, direction       & 3\,pts\\
-Written justification covers CIA inversion + diode rationale            & 3\,pts\\
-No direct L1$\leftrightarrow$L4 path; no HMI in DMZ                     & 2\,pts\\
-NTP/PTP source inside OT, not pulled from L4/L5                         & 1\,pt\\
-\midrule
-\textbf{Total}                                                          & \textbf{20\,pts}\\
-\end{tabular}
-\smallskip\\
-Optional GNS3 build: $+2$\,pts if \texttt{nmap -Pn} from Enterprise to an L2 host returns 0 open ports and the pfSense rule set is screenshotted.
+Total 20 pts; pass mark 10. Mapped to the five deliverable items.
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \textbf{1. Host table (4 pts):} all five hosts placed at a
+        defensible level (2); one sound sentence per host (2).
+  \item \textbf{2. Diagram (4 pts):} four zones with level and SL-T
+        (1); conduits labelled with protocol and port (1); MQTT
+        conduit one-way from the PLC (1); data-diode candidate marked
+        and justified (1).
+  \item \textbf{3. Conduit table (3 pts):} all five rows (1); two
+        legitimate, three red flags, or a reasoned alternative (2).
+  \item \textbf{4. Capture evidence (4 pts):} total and per-direction
+        counts consistent with each other (2); two Modbus FC3 messages
+        with matching transaction IDs (1); unique pair list (1).
+  \item \textbf{5. Ruleset (5 pts):} default drop (1); established
+        rule first (1); the four allow rules match the policy (2);
+        three notes present (1).
+  \item \textbf{Stretch (bonus, up to 2 pts):} audit table with the
+        MQTT flow identified as the finding.
+\end{itemize}
+Auto-fail: scans or captures aimed at anything outside
+\texttt{172.28.0.0/16}.
 \end{rubricbox}
 
 \end{document}

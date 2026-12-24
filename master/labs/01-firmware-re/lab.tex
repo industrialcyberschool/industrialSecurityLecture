@@ -4,9 +4,10 @@
 \def\labNumber{01}
 \def\labTitle{Firmware Reverse Engineering -- First Cut}
 \def\labSection{01}
-\def\labTime{3--4 hours}
+\def\labTime{3\textendash{}4 hours}
 
 \input{../../../template/lab-preamble.tex}
+\usepackage{needspace}
 
 \begin{document}
 \labheader
@@ -44,17 +45,31 @@ Ghidra. Install the triage and extraction stack first:
 
 \begin{lstlisting}[language=bash]
 sudo apt update
-sudo apt install -y binwalk squashfs-tools cpio jefferson \
+sudo apt install -y binwalk squashfs-tools cpio \
   mtd-utils device-tree-compiler u-boot-tools \
-  qemu-user-static binfmt-support \
-  file bsdmainutils xxd unzip git python3-pip openjdk-17-jdk
-# jefferson = JFFS2 extraction; bsdmainutils provides hexdump.
-# qemu-user-static + binfmt-support give transparent foreign-binary exec.
-pip3 install --user binwalk uefi_firmware ubi_reader
+  qemu-user-static binfmt-support strace \
+  file bsdextrautils xxd unzip git python3-venv
+# bsdextrautils provides hexdump; qemu-user-static + binfmt-support
+# give transparent foreign-binary exec.
+# JFFS2 / UBI / UEFI extractors are on PyPI, not in apt -- use a venv
+# (Debian 12 / Ubuntu 24.04 refuse a bare `pip install --user`):
+python3 -m venv ~/fwlab/venv && . ~/fwlab/venv/bin/activate
+pip install jefferson ubi_reader uefi_firmware
 \end{lstlisting}
 
-Ghidra is a separate download (it is not in apt). Fetch the official
-release, verify it, and launch once to confirm the JDK is found:
+The \texttt{is-master-extras} container
+(\texttt{docker compose --profile master up -d} in
+\texttt{bachelor/labs/\_stack}) already carries \texttt{binwalk},
+\texttt{squashfs-tools}, \texttt{qemu-user-static}, \texttt{binutils},
+\texttt{file} and \texttt{strace}; drop images into
+\texttt{/labs/firmware} there. It does not carry the PyPI extractors,
+\texttt{radare2} or Ghidra.
+
+Ghidra is a separate download (it is not in apt) and current releases
+(11.2 and later) need a \textbf{JDK~21}: \texttt{openjdk-21-jdk} on
+Ubuntu 24.04, Debian 13 or Kali; Debian 12 has only JDK~17, so install
+a JDK~21 build (e.g.\ Eclipse Temurin) there. Fetch the official release,
+verify it, and launch once to confirm the JDK is found:
 
 \begin{lstlisting}[language=bash]
 cd ~/tools
@@ -66,14 +81,18 @@ cd ghidra_*_PUBLIC && ./ghidraRun &
 \end{lstlisting}
 
 \begin{notebox}
-Newer Debian/Ubuntu ship \texttt{binwalk} v3 (the Rust rewrite). Its
-flags differ slightly from the classic Python v2 used in the slides:
-v3 extracts with \texttt{binwalk -e} but the entropy and architecture
-analysis options moved. The \texttt{pip3 install binwalk} line above
-pins the Python v2 CLI as \texttt{\textasciitilde/.local/bin/binwalk}
-so the commands in this sheet behave as written. Put
-\texttt{\textasciitilde/.local/bin} ahead of \texttt{/usr/bin} on your
-\texttt{PATH} if you hit a flag mismatch.
+This sheet uses the classic Python \texttt{binwalk} v2 CLI, which is
+what Debian~12 and Ubuntu 24.04 ship (2.3.x; so does
+\texttt{is-master-extras}). Some rolling distributions have moved to
+\texttt{binwalk} v3 (the Rust rewrite), whose flags differ: check
+\texttt{binwalk -h | head -1}. Do not \texttt{pip install binwalk} to
+get v2 back -- the PyPI package is a stale 2.1.0; build v2 from the
+ReFirmLabs source tag, or use the container. Binwalk~2 refuses to run
+extraction utilities as root: inside the container, or under
+\texttt{sudo}, add \texttt{--run-as=root} to every \texttt{-e}. The
+container's binwalk is installed without recommended packages, so
+\texttt{-E -J} writes no PNG there until you
+\texttt{apt-get install python3-matplotlib}.
 \end{notebox}
 
 \subsection*{Working tree}
@@ -128,7 +147,7 @@ compressed vs.\ encrypted vs.\ plaintext regions.
 file firmware.bin
 binwalk firmware.bin            # signature scan: headers, FS, offsets
 binwalk -A firmware.bin         # architecture / opcode fingerprint
-binwalk -E firmware.bin         # entropy plot -> firmware.bin.png
+binwalk -E -J firmware.bin      # entropy; -J saves firmware.bin.png
 \end{lstlisting}
 
 \textbf{Expected output} -- a signature scan resembling:
@@ -212,7 +231,6 @@ find rootfs -name '*.pem' -o -name '*.key' -o -name 'authorized_keys'
 
 # Binary-side secrets in the web/admin daemon:
 strings -n 8 rootfs/usr/sbin/httpd | grep -iE 'pass|key|auth|admin|backdoor'
-
 # Crack any embedded hash offline (your own image only):
 # john --wordlist=rockyou.txt rootfs/etc/passwd
 \end{lstlisting}
@@ -250,7 +268,7 @@ the auth library. Import it into Ghidra with the correct language ID
 # Headless triage (optional) -- batch import + auto-analyse:
 ~/tools/ghidra_*/support/analyzeHeadless \
   ~/fwlab/proj fwproj -import rootfs/usr/sbin/httpd \
-  -processor ARM:LE:32:v8 -postScript GetFunctionXrefs.java
+  -processor ARM:LE:32:v8          # language ID from Step 2
 \end{lstlisting}
 
 In the GUI, drive the decompiler at the weakness:
@@ -268,6 +286,7 @@ In the GUI, drive the decompiler at the weakness:
         equally reportable.
 \end{itemize}
 
+\needspace{9\baselineskip}
 \textbf{Expected decompiler shape} -- a constant-time-less compare
 against an embedded secret:
 
@@ -294,6 +313,7 @@ Confirm the behaviour dynamically without the physical device. With
 a foreign-ISA binary runs transparently inside a chroot of the root
 filesystem.
 
+\needspace{9\baselineskip}
 \begin{lstlisting}[language=bash]
 sudo cp $(which qemu-arm-static) rootfs/usr/bin/   # match your ISA
 sudo chroot rootfs /usr/bin/qemu-arm-static /bin/busybox | head
@@ -330,7 +350,8 @@ itself a reportable n-day for everyone still on the old version.
 # Extract both versions side by side (rootfs.old, rootfs.new), then:
 diff -rq rootfs.old rootfs.new            # which files changed?
 diff -u rootfs.old/etc/passwd rootfs.new/etc/passwd
-# Binary diff the changed daemon (BinDiff / Diaphora over Ghidra, or:)
+# Binary diff the changed daemon (BinDiff / Diaphora over Ghidra, or
+# radare2's radiff2 -- not in Debian 12 apt; install from upstream):
 radiff2 -A -C rootfs.old/usr/sbin/httpd rootfs.new/usr/sbin/httpd | head
 \end{lstlisting}
 
@@ -410,7 +431,7 @@ A single PDF (max 2 pages) containing:
 
 \subsection*{Further reading}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item OWASP, \emph{Firmware Security Testing Methodology (FSTM)} ---
+  \item OWASP, \emph{Firmware Security Testing Methodology (FSTM)} --
         \url{https://github.com/scriptingxss/owasp-fstm}\,;
         the nine stages map almost one-to-one onto this lab's steps.
   \item A.\ Costin, J.\ Zaddach, A.\ Francillon, D.\ Balzarotti,

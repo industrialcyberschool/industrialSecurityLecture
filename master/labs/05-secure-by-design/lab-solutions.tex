@@ -4,7 +4,7 @@
 \def\labNumber{05}
 \def\labTitle{Secure-by-Design Architecture Workshop -- Solutions}
 \def\labSection{05}
-\def\labTime{4 hours, group of 3--4}
+\def\labTime{4 hours, group of 3\textendash{}4}
 
 \input{../../../template/lab-preamble.tex}
 
@@ -27,7 +27,7 @@ groups one threat profile / consequence class, and SL-T is justified by
 
 \vspace{2pt}
 \small
-\begin{tabular}{@{}p{1.8cm}p{1.2cm}p{10.3cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{10.3cm}@{}}
 \toprule
 \textbf{Zone} & \textbf{SL-T} & \textbf{Justification (one sentence expected)} \\
 \midrule
@@ -66,7 +66,7 @@ cumulative. A model matrix for the high-SL zones:
 
 \vspace{2pt}
 \small
-\begin{tabular}{@{}p{2.4cm}ccccccc@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.4cm}ccccccc@{}}
 \toprule
 \textbf{Zone (SL-T)} & \textbf{FR1} & \textbf{FR2} & \textbf{FR3} & \textbf{FR4} & \textbf{FR5} & \textbf{FR6} & \textbf{FR7} \\
 \midrule
@@ -120,6 +120,7 @@ reference topology, not a single flat switch.
 \end{solutionbox}
 
 \begin{solutionbox}{Step 4 -- Sample procurement clauses (PLC, SL-C 3)}
+\raggedright
 Each clause must map to a -4-2 CR and state the SL-C. Model set:
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item CR~1.1/1.2/1.5 -- individual accounts, identity-store or

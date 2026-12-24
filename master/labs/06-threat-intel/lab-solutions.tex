@@ -4,9 +4,10 @@
 \def\labNumber{06}
 \def\labTitle{Threat Intelligence for OT -- Solutions}
 \def\labSection{06}
-\def\labTime{3--4 hours}
+\def\labTime{3\textendash{}4 hours}
 
 \input{../../../template/lab-preamble.tex}
+\usepackage{needspace}
 
 \begin{document}
 \labheader
@@ -17,7 +18,7 @@ Lecturer / TA reference for Master Lab 06: a worked technique profile for
 valid STIX 2.1 snippet, a worked Diamond Model of Industroyer2, a coverage
 table, model PIRs, common student mistakes, and a grading rubric. Accept the
 same depth for a student who chose \textbf{CHERNOVITE} or \textbf{VOLTZITE}
-instead --- the IDs differ, the tradecraft does not.
+instead -- the IDs differ, the tradecraft does not.
 \end{goalbox}
 
 \begin{solutionbox}{Step 1--2 -- model ICS technique profile (ELECTRUM / Sandworm)}
@@ -28,7 +29,7 @@ DMZ. Accept a profile of 10--20 ICS techniques; the load-bearing ones for
 Sandworm's grid attacks are below.
 
 \begin{center}\footnotesize
-\begin{tabular}{@{}p{2.0cm}p{4.0cm}p{8.2cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{8.2cm}@{}}
 \toprule
 \textbf{Txxxx} & \textbf{Technique} & \textbf{Evidence (incident / report)} \\
 \midrule
@@ -67,7 +68,9 @@ plus a named pivot technique (T0822 or T0866).
 \end{solutionbox}
 
 \begin{solutionbox}{Step 3 -- valid STIX 2.1 snippet}
-A minimal accepted bundle. Note the ATT\&CK ID lives in an
+An abridged accepted bundle (UUIDs shortened with \texttt{...}; the
+library also writes the \texttt{created}/\texttt{modified} timestamps the
+validator requires, omitted here). Note the ATT\&CK ID lives in an
 \texttt{external\_reference} with \texttt{source\_name = mitre-ics-attack}, the
 TLP marking is the canonical OASIS UUID (auto-supplied by \texttt{TLP\_AMBER}),
 and relationships reference objects by \texttt{id}, not by name.
@@ -75,18 +78,20 @@ and relationships reference objects by \texttt{id}, not by name.
 \begin{lstlisting}[]
 {
   "type": "bundle",
-  "id": "bundle--a1b2c3d4-0006-4f00-9aaa-electrum0001",
+  "id": "bundle--5d1c27e4-...-9aa0c3e1b2f4",
   "objects": [
     {
       "type": "intrusion-set", "spec_version": "2.1",
-      "id": "intrusion-set--0006e1ec-...-electrum",
+      "id": "intrusion-set--0e1ec7a2-...-4b6d81f0c3a9",
       "name": "ELECTRUM",
       "description": "OT-capable activity group (Dragos).",
-      "object_marking_refs": ["marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"]
+      "object_marking_refs": [
+        "marking-definition--f88d31f6-486f-44da-b317-01333bde0b82"
+      ]
     },
     {
       "type": "attack-pattern", "spec_version": "2.1",
-      "id": "attack-pattern--0006a855-...-cmdmsg",
+      "id": "attack-pattern--a8551c0d-...-7e2f90b4d1c6",
       "name": "Unauthorized Command Message",
       "external_references": [
         {"source_name": "mitre-ics-attack", "external_id": "T0855"}
@@ -94,7 +99,7 @@ and relationships reference objects by \texttt{id}, not by name.
     },
     {
       "type": "indicator", "spec_version": "2.1",
-      "id": "indicator--0006idc1-...-mbwrite",
+      "id": "indicator--d5479f2a-...-ce70021b5be1",
       "name": "Modbus write burst from non-EWS host",
       "pattern": "[network-traffic:dst_port = 502]",
       "pattern_type": "stix",
@@ -102,10 +107,10 @@ and relationships reference objects by \texttt{id}, not by name.
     },
     {
       "type": "relationship", "spec_version": "2.1",
-      "id": "relationship--0006rel1-...-uses",
+      "id": "relationship--3f0be5a1-...-28c4e6d9a7b0",
       "relationship_type": "uses",
-      "source_ref": "intrusion-set--0006e1ec-...-electrum",
-      "target_ref": "attack-pattern--0006a855-...-cmdmsg"
+      "source_ref": "intrusion-set--0e1ec7a2-...-4b6d81f0c3a9",
+      "target_ref": "attack-pattern--a8551c0d-...-7e2f90b4d1c6"
     }
   ]
 }
@@ -118,27 +123,28 @@ names instead of IDs, or enterprise \texttt{source\_name = mitre-attack} on an
 ICS technique (should be \texttt{mitre-ics-attack}).
 \end{solutionbox}
 
+\needspace{12\baselineskip}
 \begin{solutionbox}{Step 4 -- model detection-coverage table}
 Honest gaps are worth more than overclaimed coverage. A good submission flags at
 least two gaps.
 
 \begin{center}\footnotesize
-\begin{tabular}{@{}p{1.6cm}p{4.4cm}p{3.6cm}p{4.0cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.0cm}@{}}
 \toprule
 \textbf{Txxxx} & \textbf{Detection} & \textbf{Telemetry} & \textbf{Coverage} \\
 \midrule
-T0855 & Zeek notice on unsolicited Modbus write & \texttt{modbus.log} / \texttt{notice.log} & Full (lab proves it) \\
+T0855 & Zeek notice on unsolicited Modbus write & \texttt{modbus.log},\newline\texttt{notice.log} & Full (lab proves it) \\
 T0836 & Same notice, write-register func codes  & \texttt{modbus.log} & Partial (value-context missing) \\
 T0846 & Conn-count heuristic (host fan-out)     & \texttt{conn.log} & Partial (noisy) \\
-T0859 & ---                                     & no IAM/auth log in lab & \textbf{Gap} \\
-T0814 & ---                                     & no relay/OPC telemetry & \textbf{Gap} \\
+T0859 & --                                     & no IAM/auth log in lab & \textbf{Gap} \\
+T0814 & --                                     & no relay/OPC telemetry & \textbf{Gap} \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 Teaching point: the Bachelor lab can demonstrate the Modbus-impact techniques
 convincingly but has no identity or protective-relay telemetry, so
-account-abuse and DoS-on-relay techniques are honest blind spots --- exactly the
+account-abuse and DoS-on-relay techniques are honest blind spots -- exactly the
 kind of gap a real OT SOC must acknowledge.
 \end{solutionbox}
 
@@ -146,11 +152,11 @@ kind of gap a real OT SOC must acknowledge.
 \begin{itemize}[leftmargin=*, nosep]
   \item \textbf{Adversary:} Sandworm / ELECTRUM (GRU Unit 74455); tradecraft
         continuity with the 2016 Industroyer and CaddyWiper operators.
-  \item \textbf{Capability:} Industroyer2 --- a single-protocol (IEC-104)
+  \item \textbf{Capability:} Industroyer2 -- a single-protocol (IEC-104)
         variant with hard-coded target parameters; deployed with CaddyWiper,
         ORCSHRED, SOLOSHRED. Maps to T0855, T0836, T0816, T0809.
   \item \textbf{Infrastructure:} prior IT foothold in the energy provider;
-        staging on internal hosts (Type 2 --- victim-resident, not external C2),
+        staging on internal hosts (Type 2 -- victim-resident, not external C2),
         scheduled execution timed to a maintenance window.
   \item \textbf{Victim:} a Ukrainian high-voltage electrical substation
         operator; targeted consequence = loss of availability (de-energise
@@ -191,7 +197,7 @@ trigger. Sample, ranked:
         vendor PSIRT + national CERT. \emph{Trigger:} advisory or peer report.)
 \end{enumerate}
 \textbf{Grading trap:} a PIR that says ``monitor for malware'' or ``track the
-threat landscape'' is not consequence-driven --- it is a generic IT outcome with
+threat landscape'' is not consequence-driven -- it is a generic IT outcome with
 no process consequence and no trigger. Mark those down.
 \end{solutionbox}
 
@@ -207,22 +213,22 @@ or scope to off-hours). The lab body's Modbus-write-burst Sigma rule
 
 \begin{solutionbox}{Common student mistakes}
 \begin{itemize}[leftmargin=*, nosep]
-  \item \textbf{Enterprise IDs in an ICS layer} --- \texttt{T1059} where
+  \item \textbf{Enterprise IDs in an ICS layer} -- \texttt{T1059} where
         \texttt{T0807} (Command-Line Interface) belongs; the giveaway is
         \texttt{T1} prefixes in an \texttt{ics-attack} layer.
-  \item \textbf{Invalid STIX} --- relationships pointing at names not IDs;
+  \item \textbf{Invalid STIX} -- relationships pointing at names not IDs;
         hand-typed timestamps; wrong \texttt{source\_name}; bundle never run
         through the validator.
-  \item \textbf{Indicators with no provenance} --- pasting unverified ``C2 IPs''
+  \item \textbf{Indicators with no provenance} -- pasting unverified ``C2 IPs''
         from a blog; require defanged, source-cited, or plausibly-synthetic
         indicators.
-  \item \textbf{Diamond with empty vertices} --- ``Adversary: a hacker'' instead
+  \item \textbf{Diamond with empty vertices} -- ``Adversary: a hacker'' instead
         of the named group + sub-cluster; missing confidence rating.
-  \item \textbf{PIRs that are statements, not questions} --- or questions with no
+  \item \textbf{PIRs that are statements, not questions} -- or questions with no
         consequence and no trigger.
-  \item \textbf{Switching groups mid-lab} --- profile for ELECTRUM, Diamond for
+  \item \textbf{Switching groups mid-lab} -- profile for ELECTRUM, Diamond for
         CHERNOVITE; the artefacts must be internally consistent.
-  \item \textbf{Overclaimed coverage} --- mapping every technique to ``Zeek''
+  \item \textbf{Overclaimed coverage} -- mapping every technique to ``Zeek''
         with no honest gaps; the lab telemetry cannot detect identity or relay
         techniques.
 \end{itemize}
@@ -236,12 +242,12 @@ Total \textbf{10 pts}; pass mark 5.
         split + named IT$\to$OT pivot (1). Auto-deduct 1 pt for any \texttt{T1}
         ID inside the ICS layer.
   \item \textbf{STIX validity (2 pts):} \texttt{campaign.json} passes the
-        validator with zero errors (1); contains intrusion-set + $\geq$2
+        validator with zero errors (1); contains intrusion-set + ≥\,2
         attack-patterns with ATT\&CK \texttt{external\_id}s + indicators +
         relationships + TLP marking (1).
   \item \textbf{Detection mapping (2 pts):} coverage table with a row per
         technique (1); at least the Modbus-write techniques mapped to a real
-        detection and $\geq$2 honest gaps named (1).
+        detection and ≥\,2 honest gaps named (1).
   \item \textbf{Analytic rigour (2 pts):} Diamond Model with all four vertices
         populated from cited sources + confidence rating (1); 5--7
         consequence-driven, source- and trigger-bearing PIRs (1).

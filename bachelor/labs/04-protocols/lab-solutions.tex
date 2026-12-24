@@ -2,178 +2,282 @@
 
 \def\courseTitle{Industrial Security (Bachelor)}
 \def\labNumber{04}
-\def\labTitle{Modbus and OPC UA -- Solutions}
+\def\labTitle{Three Protocols on the Wire -- Modbus, OPC UA, MQTT -- Solutions}
 \def\labSection{04}
-\def\labTime{45--60 min}
+\def\labTime{90\textendash{}120 min}
 
 \input{../../../template/lab-preamble.tex}
+\usepackage{needspace}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+% Keep a part heading together with the first lines of its first box.
+\newcommand{\solsection}[1]{\needspace{9\baselineskip}\section*{#1}}
 
 \begin{document}
 \labheader
 
 \begin{goalbox}
-Lecturer / TA reference: expected PCAP decodes, register / coil values,
-the comparison-table model answer, and grading rubric.
+Lecturer / TA reference for Lab 04: expected output and decodes for
+every step, derived from the lab stack (\texttt{\_stack/scripts/},
+\texttt{mqtt/mosquitto.conf}, the student image with pymodbus 3.6.9),
+model answers, recurring mistakes, and a rubric mapped to the eight
+deliverable items.
 \end{goalbox}
 
-\section*{Part A -- Modbus}
+\solsection{1 -- Pre-flight}
 
-\begin{solutionbox}{A1 -- Honest read (expected output)}
-With a freshly started OpenPLC the holding registers are zero-initialised:
-\begin{lstlisting}
-Registers 0..9: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-\end{lstlisting}
-Any non-zero value indicates either a previous lab run that left state
-behind or a PLC program that writes to \texttt{\%MW0..\%MW9}. A quick
-\texttt{docker compose restart plc} resets the registers.
-\end{solutionbox}
-
-\begin{solutionbox}{A2 -- tshark decode of the captured PCAP}
-\texttt{tshark -r lab04-mb.pcap -V -Y modbus} produces one request /
-response pair per polled block. The Modbus PDU for the read should look
-like this (abridged):
-\begin{lstlisting}
-Modbus/TCP
-    Transaction Identifier: 1
-    Protocol Identifier: 0
-    Length: 6
-    Unit Identifier: 1
-Modbus
-    .000 0011 = Function Code: Read Holding Registers (3)
-    Reference Number: 0
-    Word Count: 10
-\end{lstlisting}
-The matching response carries the byte count and the ten 16-bit register
-values:
-\begin{lstlisting}
-Modbus/TCP
-    Transaction Identifier: 1
-    Length: 23
-    Unit Identifier: 1
-Modbus
-    .000 0011 = Function Code: Read Holding Registers (3)
-    Byte Count: 20
-    Register 0 (UINT16): 0
-    Register 1 (UINT16): 0
-    ... (Register 2..9 also 0)
-\end{lstlisting}
-Key teaching point: the entire exchange is cleartext, there is no
-session, no authentication token, no MAC.
-\end{solutionbox}
-
-\begin{solutionbox}{A3 -- Inject without authentication}
-\texttt{modbus\_inject.py} issues a \texttt{Write Single Coil} (FC
-\texttt{0x05}) at address 0 with value \texttt{0xFF00}. The server
-acknowledges with an echo of the request -- no challenge, no error.
-Observable side effects:
-\begin{itemize}[leftmargin=*, nosep]
-  \item In the OpenPLC \emph{Monitoring} page, \texttt{QX0.0} flips to
-        \texttt{TRUE} (green dot) immediately and stays on.
-  \item A follow-up \texttt{modbus\_read.py} using \texttt{Read Coils}
-        (FC \texttt{0x01}) returns \texttt{1} at address 0.
-  \item Nothing is logged on the PLC -- there is no audit trail of the
-        unauthorised write.
+\begin{solutionbox}{1.1--1.3 -- Stack up, ports answer, student shell}
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \texttt{docker compose ps}: \texttt{is-openplc} healthy,
+        \texttt{is-opcua}, \texttt{is-mqtt}, \texttt{is-student}
+        running; \texttt{is-openplc-init} exited~0 (visible with
+        \texttt{ps -a}).
+  \item Step 1.2: \texttt{nc} (netcat-openbsd) prints three lines of
+        the form \texttt{Connection to 172.28.0.10 502 port [tcp/*]
+        succeeded!}. On an older image without \texttt{nc} the
+        \texttt{|| true} hides ``command not found''; then
+        \texttt{nmap -Pn -p 502,4840,1883 172.28.0.10-12} is an
+        equivalent check.
+  \item The tool list in 1.3 matches the Dockerfile (python3,
+        pymodbus, asyncua, paho-mqtt, mosquitto-clients, tcpdump,
+        tshark).
 \end{itemize}
-This is the core ``aha'' moment: an unauthenticated, cleartext byte
-flipped a physical output bit.
 \end{solutionbox}
 
-\section*{Part B -- OPC UA}
+\solsection{2 -- Modbus}
 
-\begin{solutionbox}{B1 -- Sample output of \texttt{opcua\_browse.py}}
-The open62541 example server exposes the standard root and a couple of
-demo nodes:
+\begin{solutionbox}{2.1--2.2 -- Read and capture}
+\texttt{modbus\_read.py} prints ten zeros: \texttt{conveyor.st} has no
+word variables. Non-zero values come from an earlier write (Lab~05
+writes registers 0 and~1). The capture holds one TCP connection:
+handshake, one request and one response, ACKs, teardown, so about
+10 frames and well under 2\,KB.
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\begin{solutionbox}{2.3 -- MBAP decode, request and response}
+The request decode in the sheet is correct. pymodbus starts each new
+client at transaction ID~1, so a single run shows \texttt{1}. Request
+on the wire (12 bytes):
 \begin{lstlisting}
-Connected to: opc.tcp://172.28.0.11:4840
-Browsing Objects:
- - 0:Server
- - 1:the.answer
- - 1:current-time
- - 1:Demo
+00 01  00 00  00 06  01 | 03  00 00  00 0A
 \end{lstlisting}
-Exact node names vary slightly between open62541 versions; \texttt{0:Server}
-and at least one user-namespace node ($\texttt{ns=1}$) must be present.
+The response (29 bytes) is what students should annotate next to it:
+\begin{lstlisting}
+00 01  00 00  00 17  01 | 03  14  00 00 ... (20 bytes of zeros)
+\end{lstlisting}
+Length \texttt{0x17} = 23 = unit ID (1) + function code (1) + byte
+count (1) + 10 registers \texttt{\texttimes} 2 bytes (20). Byte count
+\texttt{0x14} = 20. The transaction ID is the only thing that ties
+response to request.
 \end{solutionbox}
 
-\begin{solutionbox}{B2 -- tshark decode of the OPC UA handshake}
-\texttt{tshark -r lab04-ua.pcap -V -d tcp.port==4840,opcua -Y opcua}
-shows the textbook OPC UA bring-up:
-\begin{enumerate}[leftmargin=*, nosep]
-  \item \texttt{HEL} (Hello) from client -- advertises buffer sizes and
-        the endpoint URL.
-  \item \texttt{ACK} (Acknowledge) from server -- agrees on buffer sizes.
-  \item \texttt{OPN} OpenSecureChannel request / response -- crucially,
-        \texttt{SecurityPolicyURI} is\\
-        \texttt{http://opcfoundation.org/UA/SecurityPolicy\#None}.
-  \item \texttt{MSG} CreateSession + ActivateSession with
-        \texttt{UserIdentityToken = Anonymous}.
-  \item \texttt{MSG} Browse request / response, then \texttt{CLO}.
+\needspace{10\baselineskip}
+\begin{solutionbox}{2.4--2.5 -- Unauthenticated write and read-back}
+With pymodbus 3.6.9 the script prints
+\begin{lstlisting}
+Write result: WriteCoilResponse(0) => True
+\end{lstlisting}
+Other pymodbus versions format the response differently; accept any
+non-error response. On the wire: FC~\texttt{05}, address
+\texttt{00 00}, value \texttt{FF 00}; the PLC echoes the same PDU.
+
+On the Monitoring page the variable is listed as \texttt{Motor}
+(location \texttt{\%QX0.0}). It goes \texttt{TRUE} \emph{and stays}
+\texttt{TRUE}, and \texttt{Lamp} follows: the next scan evaluates
+\texttt{(Start OR Motor) AND Stop AND Guard1 AND Guard2} with
+\texttt{Motor} already \texttt{TRUE}, so the seal-in keeps the forged
+value. Step~2.5 prints \texttt{Coil 0: True}. To undo, write coil~0
+\texttt{False}; with \texttt{Start} released the latch stays open.
+(The HMI's Force option has no effect in this OpenPLC build.)
+\end{solutionbox}
+
+\solsection{3 -- OPC UA}
+
+\begin{solutionbox}{3.1 -- Browse output}
+\texttt{opcua\_browse.py} prints the \texttt{QualifiedName} object
+itself, an asyncua dataclass, so the lines read
+\texttt{- QualifiedName(NamespaceIndex=0, Name='Server')}; the short
+form \texttt{0:Server} would need \texttt{name.to\_string()}. \texttt{Server} in namespace~0 is
+guaranteed. The other nodes depend on the example program the
+\texttt{open62541/open62541:master} image runs, so the exact list
+cannot be fixed in advance. Grade on ``standard node plus at least one
+vendor/user node''.
+\end{solutionbox}
+
+\needspace{12\baselineskip}
+\begin{solutionbox}{3.2--3.3 -- Handshake on the wire}
+asyncua's \texttt{Client} with no security settings and no user name
+connects like this, and the capture should show it in order:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+  \item \texttt{HEL} / \texttt{ACK}: buffer sizes and endpoint URL.
+  \item \texttt{OPN} request/response: security mode None and
+        \texttt{SecurityPolicyUri}
+        \nolinkurl{http://opcfoundation.org/UA/SecurityPolicy#None}.
+  \item \texttt{MSG} CreateSession, then ActivateSession, which
+        carries an \emph{anonymous} identity token.
+  \item \texttt{MSG} Browse (\texttt{get\_children}) and one Read per
+        child (\texttt{read\_browse\_name}).
+  \item CloseSession, then \texttt{CLO}.
 \end{enumerate}
-Because the policy is \emph{None}, every field after the OPN is visible
-in plaintext in Wireshark -- node IDs, browse names, values. There is
-no signature, no encryption, and no certificate exchange.
+The anonymous identity token (\texttt{AnonymousIdentityToken},
+policy ID \texttt{open62541-anonymous-policy}) is in the
+ActivateSession request. The CreateSession response lists the
+server's endpoints: besides None it offers Sign and SignAndEncrypt
+endpoints, which supports the 3.4 discussion. The pcap is about
+15\,KB; the exact size depends on the open62541 build.
 \end{solutionbox}
 
-\section*{1-page comparison -- model answer}
+\needspace{8\baselineskip}
+\begin{solutionbox}{3.4 -- Why the default is None}
+No fixed answer; check that the student can restate the three reasons
+(no PKI out of the box, CPU cost on small controllers, interoperability
+downgrades) and names at least one secure configuration
+(\texttt{Basic256Sha256} or \texttt{Aes256\_Sha256\_RsaPss} with Sign
+or SignAndEncrypt, certificate-based or user-name tokens, no anonymous
+endpoint).
+\end{solutionbox}
 
-\renewcommand{\arraystretch}{1.25}
-\begin{center}
-\small
-\begin{tabular}{@{}p{2.6cm}p{4.4cm}p{7.2cm}@{}}
-\toprule
-\textbf{Dimension} & \textbf{Modbus TCP} & \textbf{OPC UA (this server, defaults)} \\
-\midrule
-Authentication   & None                              & Anonymous endpoint enabled \\
-Integrity        & None (no MAC)                     & Sign mode disabled by default \\
-Confidentiality  & Cleartext                         & Cleartext (SecurityPolicy\,=\,None) \\
-Operational      & Trivial, ubiquitous               & Heavier, but capable of TLS + cert auth when configured \\
-\bottomrule
-\end{tabular}
-\end{center}
+\solsection{4 -- MQTT}
 
-\medskip
-\noindent\textbf{Conclusion.} OPC UA is \emph{capable} of being secure
-when configured (e.g.\ \texttt{Aes256\_Sha256\_RsaPss},
-\texttt{SignAndEncrypt}, certificate-based user authentication, no
-anonymous endpoint). The lab server, however, demonstrates the
-\emph{default} posture, which is no better than Modbus -- the wire is
-still readable and writable to anyone with network reach.
+\begin{solutionbox}{4.1--4.2 -- Anonymous publish and subscribe}
+\texttt{mosquitto.conf} contains \texttt{listener 1883},
+\texttt{allow\_anonymous true} and no ACL file, so both commands
+succeed without credentials and the subscriber prints the message as
+shown. \texttt{mqtt\_publish.py} sends five messages with
+\texttt{v} = 0.0, 0.5, 1.0, 1.5, 2.0 and the current Unix time,
+200\,ms apart:
+\begin{lstlisting}
+sensors/vibration {"v": 0.0, "ts": <now>}
+sensors/vibration {"v": 0.5, "ts": <now>}
+...
+sensors/vibration {"v": 2.0, "ts": <now>}
+\end{lstlisting}
+The script then prints
+\texttt{published 5 messages to topic sensors/vibration}.
+\end{solutionbox}
 
+\needspace{10\baselineskip}
+\begin{solutionbox}{4.3 -- MQTT decode}
+Expected frames: \texttt{CONNECT} (MQTT 3.1.1, clean session, keep-alive
+60, empty client ID, \emph{no} user name or password flags),
+\texttt{CONNACK} with return code 0 (accepted), five \texttt{PUBLISH}
+frames at QoS~0 with topic and JSON payload in clear text, then
+\texttt{DISCONNECT}. QoS~0 means there are no PUBACKs. The broker
+assigns an ID to the empty client ID, which Mosquitto permits for
+clean sessions.
+\end{solutionbox}
+
+\needspace{8\baselineskip}
+\begin{solutionbox}{4.4--4.5 -- Wildcard firehose and forged reading}
+The \texttt{\#} subscriber prints each message once, as
+\texttt{topic payload} with a single space. It also catches the
+\texttt{sensors/vibration} messages if the script runs again, but not
+the broker's \texttt{\$SYS} topics (\texttt{\#} does not match topics
+that start with \texttt{\$}). The forged
+\texttt{plant/lineA/pump1/rpm 99999} looks exactly like the genuine
+1480: nothing in an MQTT 3.1.1 message identifies the publisher to the
+subscriber.
+\end{solutionbox}
+
+\solsection{5 -- Comparison}
+
+\begin{solutionbox}{5.1--5.2 -- Model answers}
+The table in the sheet is pre-filled and correct for the lab defaults.
+A complete student answer adds evidence from their own captures:
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item Modbus: read \emph{and} write requests are 12 bytes each
+        (MBAP 7 + PDU 5), cleartext, nothing identifies the sender.
+  \item OPC~UA: \texttt{SecurityPolicy\#None} in OPN and an anonymous
+        token in ActivateSession; everything after is readable.
+  \item MQTT: CONNECT without credentials, payload in clear text,
+        publisher not visible to subscribers.
+\end{itemize}
+Table 5.2 is a recall check; accept any equivalent IT analogue.
+\end{solutionbox}
+
+\needspace{10\baselineskip}
+\begin{solutionbox}{Deliverable paragraph -- model answer}
+\textbf{OPC~UA} is the only one of the three that can run on a hostile
+network on its own: with \texttt{SignAndEncrypt} under
+\texttt{Basic256Sha256} or \texttt{Aes256\_Sha256\_RsaPss}, mutual
+certificate trust, user tokens and the anonymous endpoint disabled.
+\textbf{MQTT} comes second: TLS on 8883, per-client credentials or
+certificates, per-topic ACLs, \texttt{allow\_anonymous false}; it still
+trusts the broker completely. \textbf{Modbus TCP} has no security
+fields at all; it only belongs on a hostile network inside a tunnel
+(VPN, TLS wrapper) or in its separate TLS-based secure variant, and
+otherwise behind a firewall that allows named clients only. Credit any
+answer that ties the order to the evidence in the captures.
+\end{solutionbox}
+
+\solsection{6 -- Stretch: fake PLC}
+
+\begin{solutionbox}{6.2--6.3 -- Fake PLC}
+\texttt{fake\_plc.py} is valid for pymodbus 3.6.9 and binds
+\texttt{0.0.0.0:502} \emph{inside the student container}
+(\texttt{172.28.0.20}); the real PLC keeps running in its own network
+namespace. \texttt{/tmp/read\_fake.py} is \texttt{modbus\_read.py}
+retargeted at \texttt{127.0.0.1} and prints ten times \texttt{4242} on
+one line.
+
+\textbf{If a student stopped OpenPLC anyway:} Zeek runs in OpenPLC's network namespace and loses its
+interface, so run \texttt{docker compose restart zeek} after
+\texttt{docker compose start openplc}. OpenPLC does not restart its
+program on container start, so port 502 stays closed until
+\texttt{docker compose up -d openplc-init} re-runs the bootstrap.
+\end{solutionbox}
+
+\needspace{8\baselineskip}
+\begin{solutionbox}{7.1 -- Cleanup}
+\texttt{ls captures/} runs in \texttt{bachelor/labs/\_stack}. The
+three pcaps (\texttt{lab04-mb}, \texttt{lab04-ua}, \texttt{lab04-mq})
+belong to the container's \texttt{tcpdump} user, which shows up as a
+bare numeric UID on a Linux host: Debian's tcpdump drops root
+privileges before it writes the file.
+\end{solutionbox}
+
+\needspace{12\baselineskip}
 \begin{solutionbox}{Common student mistakes}
-\begin{itemize}[leftmargin=*, nosep]
-  \item Forgetting the \texttt{-d tcp.port==4840,opcua} hint to tshark
-        / Wireshark. Without it the OPC UA frames show up as generic
-        TCP and the dissector never runs.
-  \item Believing TLS is ``on by default'' in OPC UA. It is not -- the
-        spec defines security policies, but the chosen
-        \texttt{SecurityPolicy} is whatever the endpoint advertises,
-        and most example servers ship with \texttt{None}.
-  \item Confusing FC \texttt{0x05} (Write Single Coil) with FC
-        \texttt{0x06} (Write Single Register) when reading the
-        injection capture.
-  \item Reading the response byte count (20) as the register count
-        instead of the byte count (each register is 2 bytes).
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item Forgetting \texttt{-d tcp.port==4840,opcua}; the frames then
+        show as plain TCP.
+  \item Reading byte count 20 as ``20 registers''.
+  \item Confusing FC5 (write single coil) with FC6 (write single
+        register).
+  \item Expecting \texttt{Motor} to drop back after the write; the
+        seal-in keeps it.
+  \item Believing OPC~UA is encrypted by default because it has a
+        secure-channel handshake.
+  \item Subscribing \emph{after} publishing; QoS~0 messages without the
+        retain flag are not stored.
+  \item Running the fake PLC and reading \texttt{172.28.0.10} (see 6.3).
 \end{itemize}
 \end{solutionbox}
 
+\needspace{14\baselineskip}
 \begin{rubricbox}
-Full marks (100\,\%) require:
-\begin{itemize}[leftmargin=*, nosep]
-  \item Both PCAPs handed in (\texttt{lab04-mb.pcap} and
-        \texttt{lab04-ua.pcap}), each containing the relevant
-        request / response pair.
-  \item Annotated hex dump (or tshark \texttt{-V} excerpt) of one
-        Modbus read showing the function code and reference number.
-  \item Comparison table with all four rows
-        (authentication / integrity / confidentiality / operational)
-        filled correctly for both protocols.
-  \item Explicit statement that OPC UA's security is
-        \emph{configuration-dependent} and that the lab server runs
-        with \texttt{SecurityPolicy = None} and the anonymous endpoint.
+Total 20 pts; pass mark 10. Mapped to the deliverable list.
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \textbf{Three pcaps (3 pts):} one each, non-empty, matching
+        the protocol.
+  \item \textbf{MBAP table (4 pts):} all seven request fields with
+        meaning (2); IT analogues (1); response length 23 or byte
+        count 20 explained (1).
+  \item \textbf{Monitoring screenshot (2 pts):} \texttt{Motor}
+        (\texttt{\%QX0.0}) \texttt{TRUE} after the write.
+  \item \textbf{OPC~UA excerpt (3 pts):} \texttt{SecurityPolicy\#None}
+        shown (2); anonymous token shown (1).
+  \item \textbf{Wildcard transcript (2 pts):} all three topics, plus
+        the forged value from 4.5.
+  \item \textbf{Comparison table (2 pts):} complete, with one piece
+        of own evidence per column.
+  \item \textbf{Paragraph (4 pts):} sensible ranking (1); concrete
+        controls per protocol (2); reasoning tied to observations (1).
+  \item \textbf{Stretch (bonus, up to 2 pts):} working fake PLC (1);
+        explains why the client cannot tell fake from real (1).
 \end{itemize}
-Partial credit: $-20\,\%$ per missing PCAP, $-10\,\%$ per missing or
-wrong table row, $-10\,\%$ for omitting the configuration-dependent
-caveat.
+Auto-fail: any of the write, injection or spoofing steps aimed outside
+\texttt{172.28.0.0/16}.
 \end{rubricbox}
 
 \end{document}

@@ -1,17 +1,18 @@
 /* ============================================================
-   Industrial Security Labs -- landing page
-   Brand: navy #00205B + light blue #00A0DC  (matches slide deck)
-   Typography: IBM Plex Sans (text), IBM Plex Mono (code) -- bundled
+   Industrial Cyber School -- Industrial Security Labs landing page
+   Brand: Industrial Cyber School HMI palette ("grey is normal, colour
+   means something"), same tokens as the slide decks. Amber is the one
+   attention colour and never text on a light background.
+   Typography: Barlow (text), IBM Plex Mono (code, labels) -- bundled
    locally in fonts/ so the page works fully offline.
    ============================================================ */
 
 /* ---------- Bundled fonts (no CDN) ---------- */
-@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/IBMPlexSans-400.woff2") format("woff2"); }
-@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/IBMPlexSans-500.woff2") format("woff2"); }
-@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("fonts/IBMPlexSans-600.woff2") format("woff2"); }
-@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/IBMPlexSans-700.woff2") format("woff2"); }
-@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/IBMPlexMono-400.woff2") format("woff2"); }
-@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("fonts/IBMPlexMono-600.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/Barlow-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/Barlow-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 600 700; font-display: swap; src: url("fonts/Barlow-SemiBold.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/IBMPlexMono-Regular.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 600 700; font-display: swap; src: url("fonts/IBMPlexMono-SemiBold.woff2") format("woff2"); }
 
 /* ============================ THEME TOKENS ============================
    All visual surfaces are derived from CSS custom properties. Switching
@@ -26,76 +27,80 @@
 
 :root {
   /* Brand (theme-invariant) */
-  --c-brand:        #00205B;
-  --c-brand-deep:   #001138;
-  --c-accent:       #00A0DC;
-  --c-accent-soft:  #4FBFE6;
+  --c-brand:        #15191E;
+  --c-brand-deep:   #15191E;
+  /* Interactive accent = HMI blue; amber (--c-alarm) is the one
+     attention element per view: the primary call to action. */
+  --c-accent:       #2F64B5;
+  --c-accent-soft:  #5B9BF0;
+  --c-alarm:        #FFB000;
 
   /* Service tag accents (theme-invariant; we tint via mix in dark mode) */
-  --c-tag-plc:      #00205B;
-  --c-tag-init:     #4A6582;
-  --c-tag-ua:       #2E7D32;
-  --c-tag-mqtt:     #6A4FBE;
-  --c-tag-student:  #B0712B;
-  --c-tag-zeek:     #B23A48;
-  --c-success:      #2E7D32;
-  --c-warn:         #B23A48;
+  --c-tag-plc:      #262D35;
+  --c-tag-init:     #5A6672;
+  --c-tag-ua:       #0E7568;
+  --c-tag-mqtt:     #2F64B5;
+  --c-tag-student:  #A86F00;
+  --c-tag-zeek:     #B3262B;
+  --c-success:      #0E7568;
+  --c-warn:         #B3262B;
 
   /* Geometry */
   --radius:         12px;
   --radius-sm:      6px;
   --radius-pill:    999px;
-  --shadow-sm:      0 1px 2px rgba(15, 42, 68, 0.06), 0 1px 1px rgba(15, 42, 68, 0.04);
-  --shadow-md:      0 4px 12px rgba(15, 42, 68, 0.08), 0 2px 4px rgba(15, 42, 68, 0.04);
-  --shadow-lg:      0 12px 32px rgba(15, 42, 68, 0.12), 0 4px 8px rgba(15, 42, 68, 0.06);
+  --shadow-sm:      0 1px 2px rgba(21, 25, 30, 0.06), 0 1px 1px rgba(21, 25, 30, 0.04);
+  --shadow-md:      0 4px 12px rgba(21, 25, 30, 0.08), 0 2px 4px rgba(21, 25, 30, 0.04);
+  --shadow-lg:      0 12px 32px rgba(21, 25, 30, 0.12), 0 4px 8px rgba(21, 25, 30, 0.06);
   --shadow-modal:   0 24px 60px rgba(0, 0, 0, 0.35);
 
   /* Default = light tokens (so a no-JS fallback still looks right) */
   --c-bg:           #FFFFFF;
-  --c-bg-soft:      #F4F7FB;
-  --c-bg-band:      #EDF1F7;
+  --c-bg-soft:      #F3F4F6;
+  --c-bg-band:      #F3F4F6;
   --c-bg-elev:      #FFFFFF;
-  --c-rule:         #D6DEE8;
-  --c-rule-soft:    #E7ECF3;
-  --c-text:         #1B2533;
-  --c-text-strong:  #001138;
-  --c-text-mute:    #5A6573;
-  --c-text-soft:    #8A93A0;
-  --c-link:         #00205B;
-  --c-link-hover:   #00A0DC;
-  --c-code-bg:      #0F2A44;
-  --c-code-text:    #E6ECF4;
-  --c-code-comment: #7FA1C9;
-  --c-code-inline:  #EDF1F7;
+  --c-rule:         #CDD3DA;
+  --c-rule-soft:    #E4E7EB;
+  --c-text:         #15191E;
+  --c-text-strong:  #15191E;
+  --c-text-mute:    #5A6672;
+  --c-text-soft:    #5A6672;
+  --c-link:         #2F64B5;
+  --c-link-hover:   #15191E;
+  --c-code-bg:      #15191E;
+  --c-code-text:    #F3F4F6;
+  --c-code-comment: #8A96A3;
+  --c-code-inline:  #F3F4F6;
   --c-card-bg:      #FFFFFF;
-  --c-hero-from:    #00205B;
-  --c-hero-to:      #001138;
-  --c-hero-text:    #FFFFFF;
-  --c-overlay:      rgba(7, 11, 22, 0.55);
+  --c-hero-from:    #15191E;
+  --c-hero-to:      #15191E;
+  --c-hero-text:    #F3F4F6;
+  --c-overlay:      rgba(21, 25, 30, 0.55);
 }
 
 /* ============================ DARK THEME ============================ */
 html[data-resolved="dark"] {
-  --c-bg:           #0B0F19;
-  --c-bg-soft:      #111726;
-  --c-bg-band:      #161D2E;
-  --c-bg-elev:      #141B2C;
-  --c-rule:         #243049;
-  --c-rule-soft:    #1B243A;
-  --c-text:         #DEE5F2;
-  --c-text-strong:  #FFFFFF;
-  --c-text-mute:    #9AA6BD;
-  --c-text-soft:    #6E7A91;
-  --c-link:         #6BC8EF;
-  --c-link-hover:   #B7E1F4;
-  --c-code-bg:      #0A0F1A;
-  --c-code-text:    #E4ECFA;
-  --c-code-comment: #6B82AC;
-  --c-code-inline:  #1B243A;
-  --c-card-bg:      #141B2C;
-  --c-hero-from:    #0F1830;
-  --c-hero-to:      #050810;
-  --c-hero-text:    #F4F7FB;
+  --c-accent:       #5B9BF0;
+  --c-bg:           #15191E;
+  --c-bg-soft:      #1E242B;
+  --c-bg-band:      #1E242B;
+  --c-bg-elev:      #262D35;
+  --c-rule:         #333C46;
+  --c-rule-soft:    #262D35;
+  --c-text:         #F3F4F6;
+  --c-text-strong:  #F3F4F6;
+  --c-text-mute:    #8A96A3;
+  --c-text-soft:    #8A96A3;
+  --c-link:         #5B9BF0;
+  --c-link-hover:   #F3F4F6;
+  --c-code-bg:      #1E242B;
+  --c-code-text:    #F3F4F6;
+  --c-code-comment: #8A96A3;
+  --c-code-inline:  #262D35;
+  --c-card-bg:      #1E242B;
+  --c-hero-from:    #15191E;
+  --c-hero-to:      #15191E;
+  --c-hero-text:    #F3F4F6;
   --c-overlay:      rgba(0, 0, 0, 0.65);
   --shadow-sm:      0 1px 2px rgba(0,0,0,0.4);
   --shadow-md:      0 6px 18px rgba(0,0,0,0.45);
@@ -114,7 +119,7 @@ html {
 
 html, body {
   margin: 0; padding: 0;
-  font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 16px; line-height: 1.55;
   color: var(--c-text);
   background: var(--c-bg);
@@ -360,8 +365,8 @@ html[data-theme="dark"]  .theme-icon-moon  { opacity: 1; }
   cursor: pointer;
   transition: transform 120ms, background 120ms, border-color 120ms, color 120ms;
 }
-.btn-primary { background: var(--c-accent); color: #001138; }
-.btn-primary:hover { background: var(--c-accent-soft); transform: translateY(-1px); color: #001138; }
+.btn-primary { background: var(--c-alarm); color: #15191E; }
+.btn-primary:hover { background: var(--c-alarm); transform: translateY(-1px); color: #15191E; filter: brightness(1.06); }
 .btn-ghost   { background: transparent; color: #fff; border-color: rgba(255,255,255,0.4); }
 .btn-ghost:hover { border-color: var(--c-accent); background: rgba(255,255,255,0.06); color: #fff; }
 .hero-meta {
@@ -492,7 +497,7 @@ html[data-theme="dark"]  .theme-icon-moon  { opacity: 1; }
   cursor: pointer; transition: background 120ms, transform 120ms;
 }
 .lab-action:hover { background: var(--c-accent); transform: translateY(-1px); }
-html[data-resolved="dark"] .lab-action { background: var(--c-accent); color: #001138; }
+html[data-resolved="dark"] .lab-action { background: var(--c-accent); color: #15191E; }
 html[data-resolved="dark"] .lab-action:hover { background: var(--c-accent-soft); }
 .lab-action-ghost {
   background: transparent;
@@ -617,7 +622,7 @@ html[data-resolved="dark"] .lab-action:hover { background: var(--c-accent-soft);
 }
 .cell:hover { transform: translateY(-2px); }
 .c-id   { background: var(--c-brand); flex: 1.4; }
-.c-len  { background: var(--c-accent); color: #001138; }
+.c-len  { background: var(--c-accent); color: #15191E; }
 .c-unit { background: var(--c-tag-init); }
 .c-fc   { background: var(--c-tag-zeek); }
 .c-data { background: var(--c-tag-mqtt); flex: 2.2; }

@@ -2,10 +2,11 @@
 ========================================================================
   is-master-extras -- Master-labs analysis container
 ========================================================================
-  Ships: binwalk, squashfs-tools, qemu-user-static, gdb, radare2, tshark,
-         nmap, scapy (incl. scada.goose), stix2, boofuzz, pymodbus, asyncua
+  Ships: binwalk, squashfs-tools, jefferson, ubi_reader, qemu-user-static,
+         gdb, tshark, tcpreplay, nmap, scapy 2.5 (no scada.goose), stix2,
+         boofuzz, pymodbus, asyncua
 
-  Not shipped: Ghidra (install on host -- it is a graphical app).
+  Not shipped: Ghidra (install on host -- it is a graphical app), radare2.
 
   Useful mounts:
     /labs/master     -> master/labs/ on the host (read-only)

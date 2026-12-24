@@ -2,85 +2,271 @@
 
 \def\courseTitle{Industrial Security (Bachelor)}
 \def\labNumber{07}
-\def\labTitle{Risk Matrix Workshop -- Solutions}
+\def\labTitle{Cyber-PHA on the Conveyor Plant -- Solutions}
 \def\labSection{07}
-\def\labTime{60 min}
+\def\labTime{60\textendash{}90 min}
 
 \input{../../../template/lab-preamble.tex}
+\usepackage{needspace}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\tenpow}[1]{10\textsuperscript{\textminus#1}}
 
 \begin{document}
 \labheader
 
 \begin{goalbox}
-Lecturer / TA reference: sample plant scenario, a fully populated 5$\times$5 matrix with five worked risks, justification language, facilitation notes for the inevitable colour argument, and a grading rubric.
+Lecturer / TA reference for Lab 07. It follows the lab sheet part by part (A1 to H): model answers for every worksheet, all derived from the ladder source \texttt{\_stack/scripts/ladder/conveyor.st} that the stack loads at boot, plus facilitation notes, common mistakes and a grading rubric that matches the deliverable list.
 \end{goalbox}
 
-\begin{solutionbox}{Sample scenario -- ``Acme Specialty Batch \#3''}
-A small contract-manufacturing site: one jacketed batch reactor (2\,m\textsuperscript{3}), single SIS logic solver (SIL\,2, separate from BPCS), two operators per shift across three shifts, one engineering workstation, one Historian VM, and an MES that pushes batch records to the customer portal over the internet (TLS, no VPN). Annual revenue from this line $\approx$ EUR\,8\,M; a lost batch is worth EUR\,40\,k.
+\begin{notebox}\raggedright
+\textbf{One fact drives most answers.} The program is a single seal-in latch,
+\texttt{Motor := (Start OR Motor) AND Stop AND Guard1 AND Guard2; Lamp := Motor;},
+scanned every 20\,ms (\texttt{TASK MainTask(INTERVAL := T\#20ms)}). In OpenPLC, \texttt{\%QX0.0} (Motor) and \texttt{\%QX0.1} (Lamp) are Modbus \emph{coils} 0 and 1 (writable, function code 5/15); \texttt{\%IX0.0..3} are \emph{discrete inputs} 0 to 3 (read-only, function code 2). Two consequences students should find on their own:
+\begin{itemize}[leftmargin=*, nosep]
+  \item A coil write \texttt{Motor = 1} (Lab 04's \texttt{modbus\_inject.py}) \emph{latches}: \texttt{(Start OR Motor)} is now TRUE, so the motor stays on as long as Stop and both guards read TRUE. It does \emph{not} override an open guard: the next scan recomputes Motor and drops it within 20\,ms.
+  \item A coil write to Lamp is overwritten on the next scan (\texttt{Lamp := Motor}); input bits cannot be written over Modbus at all. Defeating the guards or the lamp therefore needs either a spoofed field signal or a new program (IE-2, IE-3).
+\end{itemize}
+\end{notebox}
+
+\needspace{14\baselineskip}
+\section*{Part A -- Pre-flight: read the ladder logic}
+
+\begin{solutionbox}{A1 -- Read \texttt{conveyor.st}}
+No written answer is required. Check that students found the file in the stack (\texttt{bachelor/labs/\_stack/scripts/ladder/conveyor.st}) and can say in their own words what the seal-in does: once Start is pressed, Motor holds itself on until Stop, Guard1 or Guard2 goes FALSE. The defaults in the \texttt{VAR} block (\texttt{Stop}, \texttt{Guard1}, \texttt{Guard2 := TRUE}) mean ``healthy'' is TRUE for all three: they are fail-safe (normally-closed) signals.
 \end{solutionbox}
 
-\begin{solutionbox}{Sample 5$\times$5 matrix (five plotted risks)}
-Likelihood: \textbf{1}\,Rare, \textbf{2}\,Unlikely, \textbf{3}\,Possible, \textbf{4}\,Likely, \textbf{5}\,Very\,Likely.\quad
-Consequence: \textbf{1}\,Insignificant, \textbf{2}\,Minor, \textbf{3}\,Moderate, \textbf{4}\,Major, \textbf{5}\,Catastrophic.
-
-\definecolor{rmgreen}{HTML}{2E7D32}
-\definecolor{rmyellow}{HTML}{F1C40F}
-\definecolor{rmorange}{HTML}{E67E22}
-\definecolor{rmred}{HTML}{C0392B}
-
+\needspace{20\baselineskip}
+\begin{solutionbox}{A2 -- I/O inventory (model)}
 \begin{center}\footnotesize
-\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.15}
-\begin{tabular}{@{}c|ccccc@{}}
- & \textbf{C1} & \textbf{C2} & \textbf{C3} & \textbf{C4} & \textbf{C5} \\ \hline
-\textbf{L5} & \cellcolor{rmyellow} & \cellcolor{rmyellow}\textbf{R5} & \cellcolor{rmorange} & \cellcolor{rmred} & \cellcolor{rmred} \\
-\textbf{L4} & \cellcolor{rmgreen} & \cellcolor{rmyellow} & \cellcolor{rmorange}\textbf{R2} & \cellcolor{rmred} & \cellcolor{rmred} \\
-\textbf{L3} & \cellcolor{rmgreen} & \cellcolor{rmyellow} & \cellcolor{rmyellow}\textbf{R4} & \cellcolor{rmred}\textbf{R1} & \cellcolor{rmred} \\
-\textbf{L2} & \cellcolor{rmgreen} & \cellcolor{rmgreen} & \cellcolor{rmyellow} & \cellcolor{rmorange} & \cellcolor{rmred}\textbf{R3} \\
-\textbf{L1} & \cellcolor{rmgreen} & \cellcolor{rmgreen} & \cellcolor{rmgreen} & \cellcolor{rmyellow} & \cellcolor{rmorange} \\
+\begin{tabular}{@{}L{1.4cm}L{1.4cm}L{1.7cm}L{10.5cm}@{}}
+\toprule
+\textbf{Tag} & \textbf{Address} & \textbf{Kind} & \textbf{Consequence if stuck wrong} \\
+\midrule
+Start & \%IX0.0 & sensor & Stuck TRUE: motor restarts by itself whenever Stop and both guards are healthy, e.g.\ the moment a guard is closed again (unexpected restart). Stuck FALSE: line cannot be started \\
+Stop & \%IX0.1 & sensor (NC) & Stuck TRUE: pressing the e-stop does nothing in the PLC, the line cannot be stopped from the panel. Stuck FALSE: line never runs \\
+Guard1 & \%IX0.2 & sensor (NC) & Stuck TRUE: motor runs with the guard open, pinch injury (TE-A). Stuck FALSE: nuisance trip, line halted \\
+Guard2 & \%IX0.3 & sensor (NC) & As Guard1; either guard alone is enough to block the motor, so both must be defeated to run with both open \\
+Motor & \%QX0.0 & actuator & Stuck TRUE (contactor welded or output forced): drive runs regardless of logic, jam leads to overheating and fire (TE-B). Stuck FALSE: no production \\
+Lamp & \%QX0.1 & actuator (indication) & Stuck FALSE while running: operator believes the belt is stopped and reaches in. Stuck TRUE: false indication, operators learn to ignore it \\
+\bottomrule
 \end{tabular}
 \end{center}
+``Logic state'': the only internal state is the latch itself, which is stored in Motor (the output), not in a separate variable. That design detail matters for A3 and H.
+\end{solutionbox}
 
+\begin{solutionbox}{A3 -- Trust assumptions (model sentence)}
+\emph{The PLC trusts that the four input bits truthfully reflect the field (button, e-stop, guards) and that only its own logic changes Motor.} Over Modbus/TCP neither holds: Lab 04 showed that any host on the network can write coil 0 without authentication, and the input values are only as trustworthy as the wiring or remote I/O link that delivers them. Bonus: Motor is both the latch memory and a Modbus-writable coil, so a network write becomes part of the program state.
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\section*{Part B -- Bow-tie: define the top event}
+
+\begin{solutionbox}{B1 -- Top event}
+TE-B is fixed by the sheet. Good students note the key gap: \texttt{conveyor.st} has \emph{no input} for jam, overload or belt temperature, so nothing in the PLC can detect the TE-B condition. Protection against a jam is entirely outside the program (motor overload relay, if fitted).
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\begin{solutionbox}{B2 -- Cyber initiating events (model)}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{1.0cm}L{3.6cm}L{10.6cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Initiating event} & \textbf{Concrete attack action} \\
+\midrule
+IE-1 & Setpoint write via Modbus & \texttt{write\_coil(address=0, value=True)} to \texttt{172.28.0.10:502}: Motor latches on with nobody at the panel; repeated after every stop it keeps the belt running into a jam. (Per the note above it does not beat an open guard.) \\
+IE-2 & Spoofed sensor read & Make Guard1/Guard2 (or Stop) read TRUE while the real contact is open: tamper with the field wiring, or spoof the remote-I/O link on a real plant. Not possible through Modbus on OpenPLC, where inputs are read-only \\
+IE-3 & Logic bypass via reprogramming & Log in to \texttt{http://172.28.0.10:8080} with the default \texttt{openplc / openplc} (the same credentials \texttt{bootstrap-openplc.sh} uses) and upload a program with \texttt{Motor := TRUE;} or with the guard and stop terms removed \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{solutionbox}
+
+\needspace{12\baselineskip}
+\begin{solutionbox}{B3 -- Consequence categories for TE-B (model)}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{2.4cm}L{13.1cm}@{}}
+\toprule
+\textbf{Safety} & Burns or smoke inhalation for staff fighting the fire; evacuation of the warehouse \\
+\textbf{Environment} & Smoke and combustion products released; contaminated fire-fighting water \\
+\textbf{Production} & Line and warehouse stock lost; days to weeks until the conveyor is rebuilt \\
+\textbf{Regulatory} & Workplace-safety investigation; incident reporting if the operator is an NIS2 entity \\
+\textbf{Reputation} & Late deliveries to customers; local press coverage of a fire caused by an attack \\
+\bottomrule
+\end{tabular}
+\end{center}
+Any concrete, plant-specific line per category is acceptable. ``Bad'' or ``loss of money'' is not concrete.
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\section*{Part C -- Cyber-HAZOP: walk the guide words}
+
+\begin{solutionbox}{C1 -- Parameter: Motor (\%QX0.0)}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{1.7cm}L{3.0cm}L{5.4cm}L{4.9cm}@{}}
+\toprule
+\textbf{Guide word} & \textbf{Deviation} & \textbf{Cyber cause} & \textbf{Consequence} \\
+\midrule
+No & Motor never runs & Coil 0 written FALSE in a loop; PLC stopped from the web UI; program replaced; Stop forced FALSE & Line halted, lost shift \\
+More & Motor runs longer than commanded & Coil 0 written TRUE (latches, IE-1), re-written after every stop; or \texttt{Motor := TRUE} uploaded (IE-3) & Belt keeps running into a jam: overheating, fire (TE-B) \\
+Less & Motor chatters & Coil 0 toggled TRUE/FALSE faster than the operator can react (a write every few scans) & Contactor wear, motor thermal stress, mechanical shock, product damage \\
+Reverse & Motor runs backwards & N/A: hardware-fixed single direction, no direction bit in the program & -- \\
+As Well As & Motor runs and lamp shows off & Program uploaded with \texttt{Lamp := FALSE} (a coil write to Lamp is overwritten next scan, so only IE-3 works) & Operator thinks the belt is stopped and reaches in: injury \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\begin{solutionbox}{C2 -- Parameter: Guard1 (\%IX0.2)}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{1.7cm}L{3.0cm}L{5.4cm}L{4.9cm}@{}}
+\toprule
+\textbf{Guide word} & \textbf{Deviation} & \textbf{Cyber cause} & \textbf{Consequence} \\
+\midrule
+No & Guard signal lost (reads FALSE / open) & Remote-I/O link jammed or flooded; program changed to treat Guard1 as FALSE & Nuisance trips, line cannot run (availability attack) \\
+More / Less & Boolean, degenerate & N/A & N/A \\
+Reverse & Guard reads closed while open & IE-2 spoofed contact; or IE-3 program with Guard1 removed from the expression & Motor runs with the guard open: pinch injury (TE-A) \\
+As Well As & Guard reads OK and attacker writes Motor = 1 & IE-2 combined with IE-1: guard spoofed, then a coil write starts the belt remotely & Remote start with a person inside the guarded area: serious injury \\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Most credible scenario.} ``More'' on Motor (IE-1): it needs only network access and Lab 04's script, and the seal-in does the attacker's work by holding the motor on.
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\section*{Part D -- LOPA: count the layers}
+
+\begin{solutionbox}{D1 -- Protection layers for TE-B (model)}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{3.3cm}L{1.5cm}L{2.4cm}L{7.8cm}@{}}
+\toprule
+\textbf{Layer} & \textbf{Exists?} & \textbf{Cyber-defeatable?} & \textbf{Reason} \\
+\midrule
+Process design (inherent) & N & -- & Nothing in the plant description says the motor stalls safely; a design claim with no evidence gets no credit \\
+BPCS (main controller) & Y & Y & It \emph{is} the attacked system; in LOPA the BPCS cannot both cause the event and protect against it \\
+Alarms + operator action & Y & Y & The lamp is \texttt{Lamp := Motor} in the same PLC; there is no jam alarm at all \\
+SIS (independent safety) & N & -- & Stop is a PLC input (\%IX0.1); there is no hard-wired e-stop outside the PLC \\
+Physical protection & Y / N & N & A mechanical guard prevents pinch injury (TE-A) but does nothing against a belt fire (TE-B): no credit for TE-B \\
+Emergency response & Y & N & Post-event mitigation; CCPS LOPA does not credit it as an independent protection layer \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{solutionbox}
+
+\needspace{12\baselineskip}
+\begin{solutionbox}{D2 -- Residual frequency (model)}
+f\textsubscript{IE} = 1 per year. Independent layers that exist \emph{and} are not cyber-defeatable, credited against TE-B: none. Every PFD is therefore 1:
+\begin{center}
+f\textsubscript{TE} = 1/yr \texttimes{} 1 \texttimes{} 1 = \textbf{1 per year}
+\end{center}
+This is far above the 10\textsuperscript{\textminus2}/yr sanity line: not ALARP. Worked improvement to discuss: a hard-wired motor-protection trip or e-stop chain outside the PLC rated SIL~2 gives f\textsubscript{TE} = 1 \texttimes{} \tenpow{2} = \tenpow{2}/yr, which is \emph{still} at the threshold; adding an inherently safer design (non-combustible belt, no cardboard stored next to the line, \tenpow{3}) brings it to \tenpow{5}/yr.
+
+Accept a different f\textsubscript{TE} only if the student's D1 credits a layer with a stated reason. Crediting the lamp (\tenpow{1}) is the classic error.
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\section*{Part E -- Risk register row}
+
+\begin{solutionbox}{E1 -- One complete register row (model, IE-1)}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{2.2cm}L{2.5cm}L{3.1cm}L{2.0cm}L{2.3cm}L{2.2cm}@{}}
+\toprule
+\textbf{Zone} & \textbf{Threat} & \textbf{Vulnerability} & \textbf{Likelihood} & \textbf{Consequence} & \textbf{Residual} \\
+\midrule
+Z-CONV-01: Conveyor cell PLC & Unauthenticated attacker on the OT LAN & Modbus accepts unauthenticated coil writes; Motor coil is the latch memory; no jam input & 4: network-reachable, public tooling, no authentication & 5: belt fire, B3 safety row & 4 \texttimes{} 5 = 20 (no LOPA credit, D2), red \\
+\bottomrule
+\end{tabular}
+\end{center}
 \begin{itemize}[leftmargin=*, nosep]
-  \item \textbf{R1 -- Unauthenticated Modbus write changes a reactor setpoint.} L\,=\,3 (Possible): Modbus/TCP has no auth and the BPCS network has been touched by contractor laptops. C\,=\,4 (Major, safety): an out-of-band setpoint can drive an exothermic runaway before the SIS trips; SIS is independent but operators rely on BPCS alarms for early warning. \textbf{Red.}
-  \item \textbf{R2 -- USB-borne malware reaches the engineering workstation.} L\,=\,4 (Likely): USB transfer is the documented update path for the PLC vendor toolchain. C\,=\,3 (Moderate): malware on the EWS most plausibly corrupts project files and forces a reload, costing $\sim$1--2 batches; safety unaffected because the SIS is air-gapped. \textbf{Orange.}
-  \item \textbf{R3 -- Vendor remote-access account compromised.} L\,=\,2 (Unlikely): account exists, MFA is on, used $\sim$6$\times$/year. C\,=\,5 (Catastrophic): vendor account can push firmware to both BPCS \emph{and} SIS logic solver -- single point of compromise reaches the safety layer. \textbf{Red.}
-  \item \textbf{R4 -- Historian database encrypted by ransomware.} L\,=\,3 (Possible): Historian VM is domain-joined and patched on the IT cadence. C\,=\,3 (Moderate): batch records for billing are mirrored to the MES (separate DB) so revenue is preserved; loss is $\sim$90\,days of trend data needed for process tuning and audits. \textbf{Yellow.}
-  \item \textbf{R5 -- Operator misconfigures a valve via HMI.} L\,=\,5 (Very Likely): happens on average once a quarter per the site's deviation log. C\,=\,2 (Minor): single-batch loss, caught by SIS or downstream QA; no safety, no environmental release. \textbf{Yellow.}
+  \item \textbf{Controls in place:} none that are independent of the PLC; the lamp and the program interlocks are defeatable by the same attack.
+  \item \textbf{Treatment:} allow TCP/502 to the PLC only from the HMI host; restrict the web UI (8080) and change the default password; add a hard-wired overload / e-stop chain outside the PLC.
+  \item \textbf{Owner:} the plant or operations manager who owns the process risk (not the CISO). \textbf{Review:} 6 months, and after any change to the cell. \textbf{SL-T:} 2 (intentional attack with simple means and generic skills, IEC 62443-3-3); accept 3 if the student argues that the attacker needs IACS-specific skills.
+\end{itemize}
+Accept other rows (IE-2, IE-3) with the same level of concreteness. Residual must use the D2 result, not a fresh guess.
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\section*{Part F -- Risk response decision}
+
+\begin{solutionbox}{F1 -- Response (model)}
+\textbf{Mitigate}: the conveyor needs its HMI, so the network cannot simply be removed; a firewall allow-list plus a hard-wired trip reduces both L and C at low cost. \textbf{Avoid} is equally good if the student shows the PLC has no legitimate network peer (the sheet's hint). \textbf{Transfer} is weak: insurance moves money, not the duty to protect workers. \textbf{Accept} for a fire-class consequence with residual 20 should be marked down unless it is time-bound and signed by the risk owner.
+
+Note for the lecturer: ISO 31000:2018 (clause 6.5.2) lists seven treatment options (avoid, take or increase risk, remove the source, change likelihood, change consequences, share, retain); the sheet says so and uses the common four-way condensation. Do not penalise students who answer with the longer list.
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\section*{Part G -- (Stretch) FAIR quantification}
+
+\begin{solutionbox}{G1--G3 -- worked FAIR estimate (illustrative numbers)}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{5.4cm}L{2.6cm}L{7.2cm}@{}}
+\toprule
+\textbf{Factor} & \textbf{Estimate} & \textbf{Basis} \\
+\midrule
+Threat Event Frequency & 1 /yr & Same f\textsubscript{IE} as D2, for consistency \\
+Vulnerability & 0.9 & No authentication on Modbus, default web credentials \\
+\textbf{LEF} & \textbf{0.9 /yr} & 1 \texttimes{} 0.9 \\
+\midrule
+Production loss & EUR 200\,000 & EUR 5\,000/h \texttimes{} 48\,h, rounded to one significant digit \\
+Recovery + forensics & EUR 30\,000 & Rebuild PLC and wiring, a few IR retainer days \\
+Regulatory & EUR 0 (expected) & The NIS2 ceiling is a maximum, not an expected loss; a single conveyor site may not be in scope at all \\
+Customer penalties & EUR 50\,000 & Late-delivery clauses \\
+\textbf{LM total} & \textbf{EUR 300\,000} & 280\,000 rounded \\
+\bottomrule
+\end{tabular}
+\end{center}
+ALE = LEF \texttimes{} LM = 0.9 \texttimes{} EUR 300\,000 = \textbf{about EUR 300\,000/yr} (one significant digit). A firewall rule, a password change and a hard-wired overload trip cost far less than one year of ALE: an easy win.
+
+What to check: one sentence of basis per number; EUR throughout; no figure for injury or death (the warnbox on the sheet). If a student quotes the NIS2 ceiling (for essential entities, EUR 10 million or 2\,\% of worldwide annual turnover, whichever is higher; Directive (EU) 2022/2555, Art.~34) as the regulatory loss, discuss ceiling versus expectation rather than marking it wrong.
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\section*{Wrap-up}
+
+\begin{solutionbox}{H -- Reflection (model one-liners)}
+\begin{itemize}[leftmargin=*, nosep]
+  \item \textbf{Most cyber-resilient layer:} a hard-wired trip or physical design (no logic, no network); here none exists yet, which is the main finding.
+  \item \textbf{Most credible guide word:} ``More'' on Motor, because one unauthenticated coil write latches the motor on.
+  \item \textbf{One-line change:} move the latch into an internal variable that is not Modbus-mapped, e.g.\ \texttt{Run := (Start OR Run) AND Stop AND Guard1 AND Guard2; Motor := Run;} with \texttt{Run : BOOL;} unlocated. A coil write to Motor is then overwritten on the next scan instead of latching. Adding a jam/overload input (\texttt{AND NOT Overload}) is also a good answer. Neither helps against IE-3: a reprogrammed PLC ignores any line you write.
+  \item \textbf{Limits of qualitative methods:} ordinal scores cannot be multiplied meaningfully, ``likelihood'' of a deliberate attack is a judgement rather than a frequency, and two teams will score the same row differently.
 \end{itemize}
 \end{solutionbox}
 
-\begin{solutionbox}{Facilitation notes -- let the argument run}
-The point of the workshop is \textbf{not} to converge on the ``correct'' matrix. Two competent teams given the same scenario will produce different placements because likelihood is a frequency estimate over a population of one and consequence depends on what the team values (lives, money, license-to-operate). \emph{That disagreement is the deliverable.} Do not arbitrate cell colours -- ask each team to defend their L and C scores in one sentence, then move on. Time-box Step\,2 at 25\,min; teams will happily argue R1 for the full hour if you let them.
+\needspace{10\baselineskip}
+\begin{solutionbox}{Facilitation notes}
+\begin{itemize}[leftmargin=*, nosep]
+  \item Run Part A together (10 min) and confirm everyone has the latch behaviour right before Part B: almost every later answer depends on it.
+  \item Time-box C1/C2 to 15 min; students over-invest in ``Reverse''. Writing ``N/A'' is a valid HAZOP output.
+  \item In D1, ask ``which of these layers runs on the PLC?'' The room usually discovers that three layers collapse into one.
+\end{itemize}
 \end{solutionbox}
 
+\needspace{10\baselineskip}
 \begin{solutionbox}{Common student mistakes}
 \begin{itemize}[leftmargin=*, nosep]
-  \item \textbf{Everything is Major.} Default-Major inflation makes the matrix useless; force a separation between ``batch loss'' (Moderate) and ``injury / release'' (Major+).
-  \item \textbf{Conflating safety and financial impact on one axis.} Either run two parallel matrices (safety, business) or define consequence as ``worst of the four sub-dimensions'' -- and write it down. Mixing the two silently is the most common defect.
-  \item \textbf{Treating colour bands as objective.} Red/orange/yellow/green are \emph{risk appetite}, not physics. A pharma site and a parts shop will paint the same cell differently and both are right.
-  \item \textbf{Confusing inherent and residual risk.} Ask: ``Did you score before or after the existing safeguards?'' Most teams quietly do residual -- make them say so.
-  \item \textbf{Likelihood as a probability percent.} Students try to write ``35\,\%''; the scale is ordinal, not interval. Define each level in plain language (e.g.\ L4\,=\,``expect at least once per year'').
+  \item \textbf{Claiming a coil write overrides the guards.} It does not: the 20\,ms scan recomputes Motor. It \emph{does} latch the motor on while the guards read healthy.
+  \item \textbf{Proposing to write the input bits over Modbus.} \texttt{\%IX} addresses are read-only discrete inputs in OpenPLC.
+  \item \textbf{Crediting the lamp or the PLC Stop input as independent layers} in D1/D2.
+  \item \textbf{Treating TE-B as detectable by the PLC}: there is no jam or temperature input.
+  \item \textbf{Naming the CISO as risk owner}, or leaving Review and SL-T blank.
+  \item \textbf{Putting a value on a human life} in G2, or quoting a regulatory ceiling as an expected loss.
 \end{itemize}
 \end{solutionbox}
 
-\begin{solutionbox}{Discussion prompts for the closing 10\,minutes}
-\begin{itemize}[leftmargin=*, nosep]
-  \item \emph{``Team A put R1 in red, Team B put it in orange. Whose risk appetite is wrong?''} -- Neither. The matrix is a communication tool, not a truth machine; its job is to make the disagreement visible so management can set policy.
-  \item \emph{``You scored R3 as Unlikely because MFA is on. What if the vendor's IdP is breached?''} -- Introduces dependency risk and forces the team to articulate the assumption behind their L score.
-  \item \emph{``Which of your top-three risks would move two cells if the SIS were on the same network as the BPCS?''} -- Drives home that architecture choices change the matrix, not just controls.
-  \item \emph{``If you ran this workshop again next year, which risk would have moved most?''} -- Surfaces velocity / trend, which a static matrix hides.
-\end{itemize}
-\end{solutionbox}
-
+\needspace{12\baselineskip}
 \begin{rubricbox}
 \begin{itemize}[leftmargin=*, nosep]
-  \item \textbf{2 pts} -- Likelihood and Consequence scales defined in plain language with anchors per level (not bare numbers).
-  \item \textbf{4 pts} -- Ten risks plotted in the matrix; \textbf{full marks for any placement} that carries a defensible one-sentence justification for both L and C. Deduct 0.5\,pt per risk that is placed by gut feel with no justification.
-  \item \textbf{2 pts} -- Top three risks rendered as Cyber-HAZOP rows (guide word, deviation, cyber cause, existing safeguards, gap).
-  \item \textbf{1 pt} -- Three mitigations with cost / time bands.
-  \item \textbf{1 pt} -- 5-line CFO summary that argues for the investments in business language, not jargon.
+  \item \textbf{1 pt} -- Completed sheet: A2 inventory with a concrete stuck-wrong consequence per tag, A3 trust sentence.
+  \item \textbf{2 pts} -- Bow-tie for TE-B: three concrete cyber causes (IE-1 to IE-3) on the left, five consequence categories on the right.
+  \item \textbf{2 pts} -- Both HAZOP worksheets (Motor, Guard1), with ``Reverse'' and the Boolean verbs correctly marked N/A.
+  \item \textbf{2 pts} -- LOPA table plus f\textsubscript{TE} consistent with the layers credited; no credit for PLC-hosted layers.
+  \item \textbf{2 pts} -- One register row fully populated, including controls, treatment, owner, review and SL-T.
+  \item \textbf{1 pt} -- One response decision with a one-sentence justification.
+  \item \textbf{Bonus 1 pt} -- FAIR LEF \texttimes{} LM = ALE in EUR, each number with a basis, no human-life figure.
 \end{itemize}
-Total: \textbf{10 pts}. Do \emph{not} deduct points for ``wrong'' colours -- only for missing or unjustified placements. Award a bonus point if the team explicitly distinguished \emph{inherent} vs.\ \emph{residual} risk in their notation.
+Total: \textbf{10 pts} (+1 bonus). Mark down unjustified numbers, not different ones.
 \end{rubricbox}
+
+{\footnotesize\emph{Sources:} CCPS, \emph{Layer of Protection Analysis: Simplified Process Risk Assessment}, 2001 \textbar{} IEC 61882:2016, \emph{Hazard and operability studies} \textbar{} IEC 62443-3-3:2013 \textbar{} ISO 31000:2018 \textbar{} Directive (EU) 2022/2555 (NIS2), Art.~34.\par}
 
 \end{document}

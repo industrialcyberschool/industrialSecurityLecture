@@ -4,9 +4,12 @@
 \def\labNumber{04}
 \def\labTitle{Three Protocols on the Wire -- Modbus, OPC UA, MQTT}
 \def\labSection{04}
-\def\labTime{90--120 min}
+\def\labTime{90\textendash{}120 min}
 
 \input{../../../template/lab-preamble.tex}
+\usepackage{needspace}
+\widowpenalty=10000
+\clubpenalty=10000
 
 \begin{document}
 \labheader
@@ -30,8 +33,8 @@ as you run each step:
         no \texttt{requirepass}.
   \item \textbf{OPC UA} $\approx$ a typed REST resource tree. Browse
         nodes, read attributes, subscribe to changes. Think a JSON API
-        with optional mTLS -- where the lab server has the TLS turned
-        off.
+        with optional mTLS -- where the lab server also accepts
+        clients that skip it.
   \item \textbf{MQTT} $\approx$ a pub/sub broker. Think Kafka or Redis
         pub/sub. The broker is the choke point: own it and you own
         everything that flows through it.
@@ -56,6 +59,7 @@ sits in \texttt{exited (0)} once it has uploaded the demo program).
 \end{stepbox}
 
 \begin{stepbox}{1.2 -- Verify each service answers}
+\par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}[language=bash]
 docker compose exec student bash -c '
   echo "--- Modbus (502/tcp)";   nc -zv 172.28.0.10 502  || true
@@ -63,6 +67,7 @@ docker compose exec student bash -c '
   echo "--- MQTT   (1883/tcp)";  nc -zv 172.28.0.12 1883 || true
 '
 \end{lstlisting}
+\end{minipage}\par
 \emph{Expected:} three lines saying \texttt{open} or \texttt{succeeded}.
 If any line says \texttt{refused}, re-check \texttt{docker compose ps}
 before continuing -- nothing in the lab works without all three.
@@ -90,8 +95,9 @@ python3 /labs/scripts/modbus_read.py
 \begin{lstlisting}
 Registers 0..9: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 \end{lstlisting}
-Non-zero values just mean a previous lab run left state behind --
-\texttt{docker compose restart openplc} resets them.
+The demo program keeps its state in coils, not registers, so zeros
+are normal. Non-zero values mean an earlier lab wrote them (OpenPLC
+keeps written values until its runtime restarts).
 \end{stepbox}
 
 \begin{stepbox}{2.2 -- Capture the request on the wire}
@@ -112,20 +118,23 @@ ls -lh /labs/captures/lab04-mb.pcap
 Modbus TCP wraps the original serial PDU in a 7-byte \emph{MBAP} header.
 Use \texttt{tshark} to print one full request:
 \begin{lstlisting}[language=bash]
-tshark -r /labs/captures/lab04-mb.pcap -V -Y modbus | head -60
+tshark -r /labs/captures/lab04-mb.pcap -O mbtcp,modbus -Y modbus | head -20
 \end{lstlisting}
-\emph{Expected fields} in the request:
+\par\noindent\begin{minipage}{\linewidth}
+\emph{Expected fields} in the request (\texttt{-O} expands only the
+Modbus layers; Ethernet, IP and TCP stay on one line each):
 \begin{lstlisting}
 Modbus/TCP
     Transaction Identifier: 1
-    Protocol Identifier:    0
-    Length:                 6
-    Unit Identifier:        1
+    Protocol Identifier: 0
+    Length: 6
+    Unit Identifier: 1
 Modbus
     .000 0011 = Function Code: Read Holding Registers (3)
-    Reference Number:       0
-    Word Count:             10
+    Reference Number: 0
+    Word Count: 10
 \end{lstlisting}
+\end{minipage}\par
 Now line that up with the seven MBAP bytes plus the PDU:
 \begin{center}\small
 \begin{tabular}{@{}lll@{}}
@@ -155,12 +164,14 @@ python3 /labs/scripts/modbus_inject.py
 \end{lstlisting}
 \emph{Expected output:}
 \begin{lstlisting}
-Write result: WriteSingleCoilResponse(0, on)
+Write result: WriteCoilResponse(0) => True
 \end{lstlisting}
 Open the OpenPLC web UI at \texttt{http://127.0.0.1:8080} (default login
 \texttt{openplc} / \texttt{openplc}) and check the \emph{Monitoring}
-page: \texttt{QX0.0} is now \texttt{TRUE}. Nothing logged the change,
-nothing asked who you were.
+page: \texttt{Motor} (\texttt{\%QX0.0}) is now \texttt{TRUE}, and
+\texttt{Lamp} follows one scan later. Both stay on -- the program's
+seal-in latch adopts your write. Nothing logged the change, nothing
+asked who you were.
 \end{stepbox}
 
 \begin{stepbox}{2.5 -- Confirm by reading back}
@@ -192,17 +203,19 @@ level deep:
 \begin{lstlisting}[language=bash]
 python3 /labs/scripts/opcua_browse.py
 \end{lstlisting}
-\emph{Expected output} (open62541 example server):
+\emph{Expected output} (abridged; asyncua prints each browse name as
+a \texttt{QualifiedName}):
 \begin{lstlisting}
 Connected to: opc.tcp://172.28.0.11:4840
- - 0:Server
- - 1:the.answer
- - 1:current-time
- - 1:Demo
+ - QualifiedName(NamespaceIndex=1, Name='the answer')
+ - QualifiedName(NamespaceIndex=1, Name='Demo')
+ - QualifiedName(NamespaceIndex=0, Name='Server')
+ - QualifiedName(NamespaceIndex=1, Name='current time')
+ ...
 \end{lstlisting}
-Node names vary slightly across open62541 versions, but \texttt{0:Server}
-(the standard root) and at least one user-namespace node
-(\texttt{ns=1:...}) must show up.
+The node list and its order vary across open62541 builds, but
+\texttt{Server} in namespace~0 (part of the standard address space) and
+at least one node in namespace~1 must show up.
 \end{stepbox}
 
 \begin{stepbox}{3.2 -- Capture the handshake}
@@ -215,7 +228,7 @@ kill -INT $TCPDUMP_PID
 wait $TCPDUMP_PID 2>/dev/null
 ls -lh /labs/captures/lab04-ua.pcap
 \end{lstlisting}
-\emph{Expected:} a 4--15\,KB pcap.
+\emph{Expected:} a pcap of roughly 15\,KB.
 \end{stepbox}
 
 \begin{stepbox}{3.3 -- Read the security policy off the wire}
@@ -223,24 +236,31 @@ OPC UA has its own dissector in Wireshark / tshark, but you have to tell
 it the port:
 \begin{lstlisting}[language=bash]
 tshark -r /labs/captures/lab04-ua.pcap \
-       -d tcp.port==4840,opcua -Y opcua -V | less
+       -d tcp.port==4840,opcua -Y opcua -O opcua | less
 \end{lstlisting}
-Look for the \texttt{OPN} (OpenSecureChannel) frames. The critical field
-is \texttt{SecurityPolicyURI}:
+In the \texttt{OpenSecureChannelRequest} the critical fields are the
+policy and the mode; the identity token travels later, in the
+\texttt{ActivateSessionRequest}:
 \begin{lstlisting}
-SecurityPolicyUri:
-  http://opcfoundation.org/UA/SecurityPolicy#None
-UserIdentityToken: Anonymous
+SecurityPolicyUri: http://opcfoundation.org/UA/SecurityPolicy#None
+MessageSecurityMode: None (0x00000001)
+...
+AnonymousIdentityToken: AnonymousIdentityToken
+    PolicyId: open62541-anonymous-policy
 \end{lstlisting}
 \emph{Translation:} no signing, no encryption, no client cert, no user
 name. The handshake exists, but it negotiates the empty cipher suite.
-Every \texttt{MSG} frame after the OPN -- including the browse results
-you just printed -- is plaintext.
+Every message after the OPN -- including the browse results you just
+printed -- is plaintext. The endpoint list in the
+\texttt{CreateSessionResponse} shows that the server \emph{also} offers
+signed and encrypted endpoints; the client simply asked for None and
+the server accepted.
 \end{stepbox}
 
 \begin{stepbox}{3.4 -- Why the default is ``None''}
-Why does the upstream open62541 example ship with
-\texttt{SecurityPolicy=None}? Three honest reasons that students should
+Why does the open62541 example still offer
+\texttt{SecurityPolicy=None} next to its secured endpoints, and why do
+clients pick it? Three honest reasons that students should
 internalise:
 \begin{itemize}[leftmargin=*, nosep]
   \item \textbf{Bootstrapping.} Mutual X.509 needs a CA, a server cert,
@@ -251,10 +271,10 @@ internalise:
   \item \textbf{Interoperability.} Integrators routinely downgrade to
         \texttt{None} to make a third-party HMI talk to a new server.
 \end{itemize}
-The protocol \emph{can} be secured (\texttt{Basic256Sha256},
+{\raggedright The protocol \emph{can} be secured (\texttt{Basic256Sha256},
 \texttt{Aes256\_Sha256\_RsaPss}, signed-and-encrypted, certificate-based
 user tokens). The lab server shows you what most field deployments
-actually look like.
+actually look like.\par}
 \end{stepbox}
 
 \section*{4 -- MQTT: Kafka without auth}
@@ -298,10 +318,11 @@ sleep 1
 python3 /labs/scripts/mqtt_publish.py
 kill -INT $TCPDUMP_PID
 wait $TCPDUMP_PID 2>/dev/null
-tshark -r /labs/captures/lab04-mq.pcap -Y mqtt -V | head -40
+tshark -r /labs/captures/lab04-mq.pcap -Y mqtt -O mqtt | head -40
 \end{lstlisting}
-\emph{Expected:} you should see \texttt{CONNECT} (no \texttt{Username}
-field), one \texttt{CONNACK} with return code \texttt{0 -- accepted},
+\emph{Expected:} you should see a \texttt{Connect Command}
+(\texttt{User Name Flag: Not set}), one \texttt{Connect Ack} with
+\texttt{Return Code: Connection Accepted (0)},
 then \texttt{PUBLISH} frames with the topic and JSON payload entirely in
 the clear. Body and headers are visible to anyone on the segment.
 \end{stepbox}
@@ -320,12 +341,14 @@ mosquitto_pub -h 172.28.0.12 -t 'plant/lineA/pump1/rpm'  -m '1480'
 mosquitto_pub -h 172.28.0.12 -t 'plant/lineA/pump1/temp' -m '64'
 mosquitto_pub -h 172.28.0.12 -t 'plant/lineB/valve3/pos' -m 'OPEN'
 \end{lstlisting}
+\par\noindent\begin{minipage}{\linewidth}
 \emph{Expected in the wildcard subscriber:}
 \begin{lstlisting}
-plant/lineA/pump1/rpm  1480
+plant/lineA/pump1/rpm 1480
 plant/lineA/pump1/temp 64
 plant/lineB/valve3/pos OPEN
 \end{lstlisting}
+\end{minipage}\par
 On a real broker without ACLs that single \texttt{\#} subscription is
 the entire plant's telemetry feed, in real time, in plaintext.
 \end{stepbox}
@@ -341,6 +364,7 @@ trusts the broker, it just rendered a false alarm. If a control loop
 trusts the broker, it just acted on a lie.
 \end{stepbox}
 
+\needspace{24\baselineskip}
 \section*{5 -- The conceptual climax: side-by-side comparison}
 
 \begin{stepbox}{5.1 -- Fill in the table from what you observed}
@@ -349,13 +373,13 @@ as evidence, not opinion.
 
 \renewcommand{\arraystretch}{1.25}
 \begin{center}\footnotesize
-\begin{tabular}{@{}p{2.4cm}p{3.3cm}p{3.3cm}p{3.3cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.3cm}@{}}
 \toprule
 \textbf{Dimension} & \textbf{Modbus TCP} & \textbf{OPC UA (default)} & \textbf{MQTT (plaintext)} \\
 \midrule
 Authentication
   & None -- 7-byte MBAP, no token
-  & Anonymous endpoint, \texttt{SecurityPolicy=None}
+  & Anonymous endpoint, \texttt{SecurityPolicy=\allowbreak None}
   & \texttt{allow\_anonymous true}, no ACL \\
 Integrity
   & No MAC, no checksum beyond TCP
@@ -379,10 +403,10 @@ Where you'd accept it
 \end{stepbox}
 
 \begin{stepbox}{5.2 -- IT analogues, side by side}
+\renewcommand{\arraystretch}{1.2}
+\par\noindent\begin{minipage}{\linewidth}
 Final sanity check -- if you can complete this table from memory, you
 have the model:
-
-\renewcommand{\arraystretch}{1.2}
 \begin{center}\footnotesize
 \begin{tabular}{@{}lll@{}}
 \toprule
@@ -397,6 +421,7 @@ MQTT \texttt{\#}   & \texttt{SELECT *}      & One subscription = full firehose \
 \bottomrule
 \end{tabular}
 \end{center}
+\end{minipage}\par
 \end{stepbox}
 
 \section*{6 -- Stretch: spoof a PLC in 20 lines}
@@ -411,12 +436,11 @@ function code''.
 \end{stepbox}
 
 \begin{stepbox}{6.2 -- Write the fake server}
-Stop the real PLC's port so the fake one can bind:
-\begin{lstlisting}[language=bash]
-docker compose stop openplc
-\end{lstlisting}
-Save as \texttt{/tmp/fake\_plc.py} inside the student container
+The fake runs in the student container. Every container has its own
+network stack, so port 502 is free there and the real PLC can keep
+running. Save as \texttt{/tmp/fake\_plc.py} inside the student container
 (\texttt{vim} or \texttt{cat > /tmp/fake\_plc.py <{}<{}'EOF'}\dots\texttt{EOF}):
+\par\noindent\begin{minipage}{\linewidth}\vspace*{\medskipamount}
 \begin{lstlisting}[language=Python]
 from pymodbus.server import StartTcpServer
 from pymodbus.datastore import (
@@ -431,6 +455,7 @@ ctx   = ModbusServerContext(slaves=slave, single=True)
 print("Fake PLC listening on 0.0.0.0:502 -- registers report 4242")
 StartTcpServer(context=ctx, address=("0.0.0.0", 502))
 \end{lstlisting}
+\end{minipage}\par
 Run it:
 \begin{lstlisting}[language=bash]
 python3 /tmp/fake_plc.py
@@ -438,37 +463,41 @@ python3 /tmp/fake_plc.py
 \end{stepbox}
 
 \begin{stepbox}{6.3 -- Confirm the spoof from a second shell}
+In a second student shell, point a copy of the read script at the fake
+(\texttt{127.0.0.1} is the student container itself):
 \begin{lstlisting}[language=bash]
-docker compose exec student \
-  python3 /labs/scripts/modbus_read.py
+sed 's/172.28.0.10/127.0.0.1/' /labs/scripts/modbus_read.py \
+    > /tmp/read_fake.py
+python3 /tmp/read_fake.py
 \end{lstlisting}
-\emph{Expected output:}
+\emph{Expected output} (one line on screen):
 \begin{lstlisting}
 Registers 0..9: [4242, 4242, 4242, 4242, 4242,
                  4242, 4242, 4242, 4242, 4242]
 \end{lstlisting}
 The client cannot tell. If an HMI was pointed at this IP, it would now
-display \texttt{4242} as if it were a real pump pressure. Stop the fake
-server with Ctrl-C and bring the real PLC back:
-\begin{lstlisting}[language=bash]
-docker compose start openplc
-\end{lstlisting}
+display \texttt{4242} as if it were a real pump pressure. (A real
+attacker would also take over the PLC's address, for example by ARP
+spoofing; here you point the client at the fake by hand.) Stop the fake
+server with Ctrl-C.
 \end{stepbox}
 
+\needspace{8\baselineskip}
 \section*{7 -- Cleanup}
 
 \begin{stepbox}{7.1 -- Tear down}
 \begin{lstlisting}[language=bash]
 exit                          # leave the student shell
 docker compose down           # keep volumes; -v also wipes them
-ls bachelor/labs/_stack/captures/
+ls captures/                  # still in bachelor/labs/_stack
 \end{lstlisting}
 Your three PCAPs (\texttt{lab04-mb.pcap}, \texttt{lab04-ua.pcap},
 \texttt{lab04-mq.pcap}) should sit on the host -- they are mounted from
 the container.
 \end{stepbox}
 
-\begin{deliverbox}
+\needspace{18\baselineskip}
+\begin{deliverbox}\raggedright
 Hand in:
 \begin{itemize}[leftmargin=*, nosep]
   \item All three PCAPs (Modbus, OPC UA, MQTT).
@@ -476,8 +505,8 @@ Hand in:
         meaning and the IT analogue you would compare it to.
   \item One screenshot of the OpenPLC \emph{Monitoring} page showing
         \texttt{QX0.0 = TRUE} after Step 2.4.
-  \item The tshark excerpt that shows \texttt{SecurityPolicy=None} and
-        \texttt{UserIdentityToken=Anonymous} from Step 3.3.
+  \item The tshark excerpt that shows \texttt{SecurityPolicy\#None}
+        and the \texttt{AnonymousIdentityToken} from Step 3.3.
   \item A wildcard-subscribe transcript from Step 4.4.
   \item The filled-in side-by-side table from Step 5.1.
   \item A one-paragraph answer: ``\emph{Which of the three protocols

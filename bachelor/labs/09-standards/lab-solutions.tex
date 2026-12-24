@@ -2,72 +2,192 @@
 
 \def\courseTitle{Industrial Security (Bachelor)}
 \def\labNumber{09}
-\def\labTitle{Regulatory Gap Analysis -- Solutions}
+\def\labTitle{IEC 62443-3-2 -- Zone \& Conduit Risk Assessment -- Solutions}
 \def\labSection{09}
-\def\labTime{60 min}
+\def\labTime{75\textendash{}105 min}
 
 \input{../../../template/lab-preamble.tex}
+\usepackage{needspace}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\tcbset{halign=flush left}
 
 \begin{document}
 \labheader
 
 \begin{goalbox}
-Lecturer / TA reference: regulatory mapping for a German water utility, sample gap analysis, grading rubric. Numbers (CAPEX, OPEX, headcount) are indicative orders of magnitude, not procurement quotes.
+Lecturer / TA reference for Lab 09, following the sheet's ZCR\,1 to ZCR\,7 workflow, the NIS2 cross-reference (Step 8) and the stretch inventory (Step 9). The sheet already prints ``expected baseline'' tables; this guide says where those tables match the stack (\texttt{\_stack/docker-compose.yml}), where they do not, and what a full-marks answer adds.
 \end{goalbox}
 
-\begin{solutionbox}{Step 1 -- Regulatory surface (model answer)}
-\begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{NIS2} -- Directive (EU) 2022/2555. Drinking-water supply is an Annex~I \emph{essential entity} sector. Transposition deadline was 17~Oct~2024; the German law (NIS2UmsuCG) governs the duties directly.
-  \item \textbf{KRITIS} -- BSI-Kritisverordnung (BSI-KritisV). The drinking-water threshold is \mbox{500\,000} supplied persons; 600\,k crosses it, so the utility \emph{is} KRITIS-regulated and bound by \S\,8a~BSIG.
-  \item \textbf{NIS2UmsuCG} -- the German NIS2 transposition act, superseding IT-SiG~2.0 for NIS2 duties (registration, incident reporting, governance accountability).
-  \item \textbf{B3S Wasser/Abwasser} -- the sectoral security standard (\emph{branchenspezifischer Sicherheitsstandard}) recognised under \S\,8a~BSIG; treated as the de-facto control baseline for the audit.
-  \item \textbf{CRA} -- Regulation (EU) 2024/2847. Applies whenever the utility procures a connected product (PLC, HMI, sensor, gateway) placed on the EU market; pushes vendor-side security duties.
-  \item \textbf{DSGVO} -- applies to customer billing and contact PII, but \emph{not} to OT process data unless it can be linked to a natural person.
-\end{itemize}
+\begin{notebox}
+\textbf{Stack facts behind the model answer.} The compose file publishes \emph{five} ports on the host loopback: \texttt{127.0.0.1:8000} (landing), \texttt{:8080} and \texttt{:502} (OpenPLC), \texttt{:4840} (OPC~UA) and \texttt{:1883} (MQTT); the sheet models them as conduits C8/C9. There is no TLS anywhere in the stack: the landing page is plain HTTP on nginx port 80. Students who confirm these from the compose file or a host-side \texttt{ss -ltn} deserve credit.
+\end{notebox}
+
+\needspace{10\baselineskip}
+\section*{Pre-flight}
+
+\begin{solutionbox}{Step 0 -- Stack up}
+\texttt{docker compose ps} shows six running services: \texttt{landing}, \texttt{openplc} (the only one with a health check, so the only one marked \texttt{healthy}), \texttt{opcua}, \texttt{mqtt}, \texttt{student}, \texttt{zeek}. A seventh, \texttt{openplc-init}, is a one-shot bootstrap that exits after loading \texttt{conveyor.st}; it appears only with \texttt{docker compose ps -a}. \texttt{master-extras} exists only with \texttt{--profile master}.
 \end{solutionbox}
 
-\begin{solutionbox}{Steps 2 + 3 -- Five obligations, status, 62443 / CSF mapping}
-\renewcommand{\arraystretch}{1.15}
-\noindent\small\begin{tabular}{@{}p{0.28\textwidth} p{0.11\textwidth} p{0.20\textwidth} p{0.13\textwidth} p{0.14\textwidth}@{}}
+\needspace{24\baselineskip}
+\section*{ZCR 1 -- Identify the System under Consideration (SUC)}
+
+\begin{solutionbox}{Step 1 -- Asset inventory (model)}
+\texttt{docker network inspect industrial-security-labs\_is-lab} lists \texttt{is-landing 172.28.0.5/16}, \texttt{is-openplc 172.28.0.10/16}, \texttt{is-opcua 172.28.0.11/16}, \texttt{is-mqtt 172.28.0.12/16} and \texttt{is-student 172.28.0.20/16}. \texttt{is-zeek} is absent (it uses \texttt{network\_mode: service:openplc}). The sheet's rows (including \texttt{openplc-init}, absent from the network listing once it has exited) are correct; a full answer adds:
+
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{2.6cm}L{2.4cm}L{2.2cm}L{7.8cm}@{}}
 \toprule
-\textbf{Obligation} & \textbf{Status} & \textbf{Justification} & \textbf{IEC 62443} & \textbf{NIST CSF} \\
+\textbf{Container} & \textbf{IP} & \textbf{Purdue level} & \textbf{Function / finding} \\
 \midrule
-Incident reporting 24h / 72h / 1\,mo (NIS2 Art.\,23) & Partial & IT incident process exists; not OT-tuned, no early-warning template. & 62443-2-1 SR\,6.1 & RS.CO-2 \\
-Attack-detection capability (\S\,8a Abs.\,1a BSIG) & Non-compliant & No passive ICS IDS on the OT segment; logs not centralised. & 62443-3-3 SR\,6.2 & DE.CM-1 \\
-Asset inventory (B3S; complete OT inventory) & Partial & Corporate CMDB current; OT inventory is a 2019 spreadsheet. & 62443-2-1 SR\,2.1 & ID.AM-1 \\
-Patch / vulnerability management for ICS components & Non-compliant & Vendor lifecycles + 24/7 operations preclude routine patching; no compensating-control register. & 62443-2-1 SR\,2.4 & PR.IP-12 \\
-Secure remote access for vendors & Partial & Flat site-to-site VPN, shared account, no session recording. & 62443-3-3 SR\,1.13, SR\,2.1 & PR.AC-3 \\
+\texttt{master-extras} & 172.28.0.30 (profile \texttt{master}) & L2 & Analysis container for the Master labs; in the SUC only when that profile is up \\
+Docker host & 127.0.0.1 (port mappings) & outside & Reaches 8000, 8080, 502, 4840, 1883 through published ports (the sheet asks for it in prose) \\
+\texttt{openplc-init} (detail) & 172.28.0.6 & L2 & Holds the default \texttt{openplc / openplc} credentials in a script: a transient asset with engineering rights \\
 \bottomrule
 \end{tabular}
+\end{center}
+
+Zeek finding, model wording: \emph{Zeek shares OpenPLC's network namespace and runs with \texttt{NET\_ADMIN} and \texttt{NET\_RAW}; a compromised sensor is therefore an attacker on the PLC's own interface, and the monitoring function must be classed with the PLC (Z-FIELD), not as a separate trusted zone.}
 \end{solutionbox}
 
-\begin{solutionbox}{Step 4 -- Three recommendations (cost / time / owner)}
-\begin{enumerate}\setlength{\itemsep}{2pt}
-  \item \textbf{Passive ICS IDS + OT-aware SIEM tier.} Deploy Claroty CTD or Nozomi Guardian on SPAN ports of the process LAN; forward alerts into the existing SIEM. \emph{CAPEX} EUR~80--150\,k, \emph{OPEX} EUR~15--25\,k/yr, \emph{time} 3--6 months, \emph{owner} CISO + OT lead. Closes the \S\,8a Abs.\,1a gap and feeds DE.CM-1 / DE.AE-3.
-  \item \textbf{Brokered jump host for vendor access.} Replace the flat vendor VPN with a session broker (Cyolo, BeyondTrust PRA, or an audited open-source variant) enforcing MFA and full session recording. \emph{Cost} EUR~30--60\,k, \emph{time} 2--3 months, \emph{owner} IT-Security with plant-manager sign-off. Closes SR\,1.13 / SR\,2.1 / PR.AC-3.
-  \item \textbf{Asset-inventory baseline.} Use the new IDS's passive discovery to enumerate the OT estate, reconcile against the CMDB, and formalise a quarterly reconciliation procedure. \emph{Effort only} (approx.\ 0.3 FTE for one month), \emph{owner} OT engineering team. Closes ID.AM-1 / SR\,2.1 and is a prerequisite for any meaningful patch-management plan.
-\end{enumerate}
+\needspace{14\baselineskip}
+\section*{ZCR 2 -- Partition the SUC into zones}
+
+\begin{solutionbox}{Steps 2 and 2b -- Zones and drawing}
+The sheet's three default zones are the model answer: Z-FIELD (\texttt{openplc}, \texttt{opcua}, \texttt{zeek}), Z-OPS (\texttt{student}, \texttt{mqtt}), Z-DMZ (\texttt{landing}). Accept the optional Z-FIELD-CTRL / Z-FIELD-SCADA split. What distinguishes a full-marks answer:
+\begin{itemize}[leftmargin=*, nosep]
+  \item each zone has a one-sentence justification in terms of shared requirements (consequence, threat, change cadence), not in terms of IP ranges;
+  \item \texttt{openplc-init} is placed explicitly (Z-OPS as an engineering task is the most defensible choice);
+  \item the drawing notes that all zones share one flat bridge (\texttt{172.28.0.0/16}): the zones are \emph{logical}, nothing enforces them yet. That observation is the FR\,5 gap in Step 9.
+\end{itemize}
 \end{solutionbox}
 
+\needspace{18\baselineskip}
+\section*{ZCR 3 -- Identify the conduits}
+
+\begin{solutionbox}{Step 3 -- Expected scan and capture results}
+\textbf{nmap} (\texttt{-sT -p- --open} on \texttt{.5,.10,.11,.12}): \texttt{172.28.0.5} 80/tcp (nginx); \texttt{172.28.0.10} 502/tcp and 8080/tcp, plus any further OpenPLC runtime listeners the image enables (DNP3 20000, EtherNet/IP 44818 are configurable in OpenPLC's settings; record what the scan shows); \texttt{172.28.0.11} 4840/tcp; \texttt{172.28.0.12} 1883/tcp. Note \texttt{-T4} is acceptable against containers only; Lab 06's rate limits apply to anything real.
+
+\textbf{tcpdump / tshark.} The student container's \texttt{eth0} is an endpoint on a bridge, not a SPAN port: it sees only its own traffic. A 30-second idle capture is therefore nearly empty and \texttt{conv,tcp} shows few or no conversations. Model reaction: generate the flows during the capture (\texttt{modbus\_read.py}, \texttt{opcua\_browse.py}, \texttt{mqtt\_publish.py}, a \texttt{curl} to 8080 and to the landing page) and say in the report that the evidence was provoked, not observed. Reusing Lab 03/04 PCAPs is equally valid.
+\end{solutionbox}
+
+\needspace{20\baselineskip}
+\begin{solutionbox}{Step 3 -- Conduit table, corrected to the stack}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{1.8cm}L{1.9cm}L{1.8cm}L{1.8cm}L{1.2cm}L{5.9cm}@{}}
+\toprule
+\textbf{Conduit} & \textbf{From} & \textbf{To} & \textbf{Protocol} & \textbf{Port} & \textbf{Comment} \\
+\midrule
+C1 -- MB & Z-OPS & Z-FIELD & Modbus TCP & 502 & As sheet \\
+C2 -- UA & Z-OPS & Z-FIELD & OPC UA & 4840 & As sheet; security mode None, anonymous (Lab 04) \\
+C3 -- MQTT & Z-FIELD & Z-OPS & MQTT & 1883 & As sheet, \textbf{not observed}: \texttt{mqtt\_publish.py} runs on \texttt{student}, which is intra-zone \\
+C4 -- HMI & Z-OPS & Z-FIELD & HTTP & 8080 & As sheet; also used by \texttt{openplc-init} from \texttt{172.28.0.6} \\
+C5 -- DOC & Z-OPS & Z-DMZ & HTTP & 80 & As sheet \\
+C6 -- HOST & host & Z-DMZ & HTTP & 8000 & As sheet \\
+C7 -- MON & Z-FIELD & host FS & file & -- & As sheet; a bind mount, not a network flow \\
+C8 -- HOST-F & host & Z-FIELD & HTTP, Modbus, OPC UA & 8080, 502, 4840 & As sheet; published on \texttt{127.0.0.1} \\
+C9 -- HOST-O & host & Z-OPS & MQTT & 1883 & As sheet; published on \texttt{127.0.0.1} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\section*{ZCR 4 -- Score unmitigated risk per conduit}
+
+\begin{solutionbox}{Step 4 -- Scores}
+The sheet's scores are a reasonable model (C1 25, C4 20, C8 15, C2 12, C3 8, C7 6, C9 6, C6 3, C5 2). Grade the justifications, not the numbers: each row needs a likelihood sentence tied to the rubric anchors and a consequence sentence tied to the process. Points a strong answer makes:
+\begin{itemize}[leftmargin=*, nosep]
+  \item \textbf{C8}: L 3 is justified by naming who runs code on the host (a malicious browser extension or developer tool can reach \texttt{127.0.0.1:502}).
+  \item \textbf{C3}: either dropped (not present) or kept with the sheet's ``if introduced'' wording.
+  \item \textbf{C4}: the default credentials are public and are used by the stack's own bootstrap script, so L 5 is defensible.
+\end{itemize}
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\section*{ZCR 5 -- Assign SL-T per zone}
+
+\begin{solutionbox}{Step 5 -- SL-T}
+Model: Z-FIELD SL-T\,3, Z-OPS SL-T\,2, Z-DMZ SL-T\,1, as on the sheet. Accept Z-OPS SL-T\,3 if the student argues that the engineering workstation (and the bootstrap holding PLC credentials) is the stepping stone to Z-FIELD, so it needs the same protection against an ICS-literate attacker. Do not accept SL-T assigned to conduits only, or one SL-T for the whole SUC: the point of ZCR\,5 is a value \emph{per zone}.
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\section*{ZCR 6 -- Map IEC 62443-3-3 Foundational Requirements to each zone}
+
+\begin{solutionbox}{Step 6 -- FR matrix}
+The sheet's matrix is the model. The concept to check: SL-T is a vector of seven values, one per FR, so lowering FR\,4 to 2 inside an SL-T\,3 zone is a documented design decision, not an inconsistency. A full answer gives one line per FR for Z-FIELD (the sheet's glosses are acceptable) and, for FR\,4, names the compensating requirement (FR\,5 segmentation of the cleartext protocols).
+\end{solutionbox}
+
+\needspace{20\baselineskip}
+\section*{ZCR 7 -- Residual risk and recommended controls}
+
+\begin{solutionbox}{Step 7 -- Residual risk (model rows)}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{1.6cm}L{4.4cm}L{4.4cm}L{4.6cm}@{}}
+\toprule
+\textbf{Conduit} & \textbf{Existing controls} & \textbf{Residual risk} & \textbf{Next control} \\
+\midrule
+C1 -- MB & Docker bridge (not internet-routed); Zeek notice on FC 5/6/15/16 (Lab 08) & Any Z-OPS host \emph{and any process on the Docker host} (port 502 is published) can write coils; detection only & Remove the \texttt{127.0.0.1:502} mapping; allow-list function codes and sources in front of 502 \\
+C4 -- HMI & Login form; host port bound to 127.0.0.1 & Default credentials, used by the bootstrap itself; no MFA; no session record & Change the default password and keep it out of scripts; reach the UI only via a jump host with MFA \\
+C7 -- MON & Logs on a host bind mount & Logs editable from the host; a Zeek restart replaces files (Lab 08) & Forward logs off-box to a write-once collector \\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Zone \& Conduit Drawing} (deliverable 7): one page; zones as boxes with members, Purdue levels and SL-T; every conduit from the student's table as a labelled arrow (name, protocol, port, direction); the host as an external entity; a legend with FR\,1 to FR\,7. Missing the host entry points is the most common gap.
+\end{solutionbox}
+
+\needspace{16\baselineskip}
+\section*{Cross-reference -- NIS2 Annex II}
+
+\begin{solutionbox}{Step 8 -- Model verdict paragraph}
+\emph{Yes, NIS2 applies if the plant belongs to an undertaking of at least medium size: manufacture of motor vehicles, trailers and semi-trailers (NACE section C, division 29) is listed in Annex II, point 5(e), so the entity is an \textbf{important entity} (Art.\,3(2)) unless a Member State designates it as essential. The obligations that bite first are the Art.\,21 risk-management measures and the Art.\,23 reporting chain: early warning within 24 hours, incident notification within 72 hours, final report within one month. The management body is accountable: it approves and oversees the measures and can be held liable (Art.\,20). Supervision is ex post (Art.\,33). Fines reach a maximum of at least EUR 7 million or 1.4\,\% of worldwide annual turnover, whichever is higher (Art.\,34(5)).}
+
+Points to check:
+\begin{itemize}[leftmargin=*, nosep]
+  \item \textbf{Size rule.} Scope starts at ``medium-sized'' under Recommendation 2003/361/EC (Art.\,2(1)): an undertaking with fewer than 50 staff stays small if either its turnover or its balance-sheet total is at most EUR 10\,M, hence the sheet's ``both above EUR 10\,M''.
+  \item \textbf{Supervision article.} Ex-post supervision of important entities is Art.\,33; Art.\,32 covers essential entities (ex ante and ex post).
+  \item \textbf{Fines.} The amounts in Art.\,34 are minimum maxima that Member States must provide for; ``up to EUR 7\,M or 1.4\,\%'' is acceptable shorthand.
+  \item \textbf{Exceptions.} Art.\,2(2) brings entities into scope regardless of size, e.g.\ a sole provider of an essential service in a Member State, or where disruption could cause significant systemic risk with cross-border impact.
+\end{itemize}
+{\footnotesize\emph{Source:} Directive (EU) 2022/2555 (NIS2), Art.\,2, 3, 20, 21, 23, 32--34, Annex II.\par}
+\end{solutionbox}
+
+\needspace{20\baselineskip}
+\section*{Stretch -- Map FRs to controls already deployed in the lab stack}
+
+\begin{solutionbox}{Step 9 -- Checking the sheet's credit column}
+The sheet's credits match \texttt{docker-compose.yml} (checked): FR\,4 has no credit (nginx serves plain HTTP on 80, mapped to \texttt{127.0.0.1:8000}); the FR\,5 loopback bindings are a credit and at the same time the conduits C8/C9; FR\,7 restart policies exist on \texttt{landing}, \texttt{openplc}, \texttt{opcua}, \texttt{mqtt} and \texttt{zeek}, while \texttt{student} has none and \texttt{openplc-init} is \texttt{"no"} by design. Students who copy the table without checking a single row against the compose file get no bonus.
+For FR\,3, a realistic next step that the stack can already support: the bootstrap's \texttt{POST /upload-program} to 8080 is visible to Zeek in the OpenPLC namespace, so a notice on program uploads gives a program-change alarm without touching the PLC.
+\end{solutionbox}
+
+\needspace{10\baselineskip}
 \begin{solutionbox}{Common student mistakes}
-\begin{itemize}\setlength{\itemsep}{1pt}
-  \item Treating all \emph{essential-entity} obligations as IT-only obligations. NIS2 cyber-hygiene duties (Art.\,21) apply equally to OT.
-  \item Citing DSGVO as applicable to OT process data. It only bites where personal data is involved (billing, customer portal).
-  \item Recommending ``patch everything within 30 days'' without acknowledging vendor lifecycles, validated firmware images, or maintenance windows.
-  \item Confusing the 500\,k KRITIS threshold with the NIS2 size cap -- NIS2 applies regardless of headcount for essential-entity sectors.
-  \item Forgetting CRA on the procurement side: even a fully compliant operator inherits risk from non-CRA-conformant products.
+\begin{itemize}[leftmargin=*, nosep]
+  \item Copying the sheet's baseline tables without checking them against \texttt{docker compose ps}, the scan, or the compose file.
+  \item Listing intra-zone flows (student to mqtt) as conduits, or omitting the host entry points.
+  \item Treating the empty 30-second capture as proof that no conduits exist.
+  \item Assigning SL-T by ``how interesting the zone looks'' instead of worst-case consequence.
+  \item Citing Art.\,32 for supervision of an important entity, or calling a motor-vehicle manufacturer an essential entity without a designation argument.
+  \item Claiming the lab is compliant in Step 9.
 \end{itemize}
 \end{solutionbox}
 
+\needspace{14\baselineskip}
 \begin{rubricbox}
-Total 20 points.
-\begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{Step 1 -- Regulatory surface (5 pt).} 1\,pt each for NIS2, KRITIS/BSIG, NIS2UmsuCG, B3S, CRA. Miss DSGVO scope nuance: $-1$.
-  \item \textbf{Step 2 -- Five obligations (5 pt).} 1\,pt each, requires concrete obligation \emph{and} defensible status verdict.
-  \item \textbf{Step 3 -- IEC 62443 + CSF mapping (5 pt).} 0.5\,pt per correct SR, 0.5\,pt per correct CSF subcategory across the five rows.
-  \item \textbf{Step 4 -- Three recommendations (5 pt).} 1\,pt per recommendation for technical fit, 1\,pt per recommendation for plausible cost/time/owner triple; cap at 5\,pt.
+\begin{itemize}[leftmargin=*, nosep]
+  \item \textbf{1 pt} -- Asset inventory, including Zeek's shared namespace (and, for full marks, \texttt{openplc-init} or the host port mappings).
+  \item \textbf{1 pt} -- Zone list with one justification per zone.
+  \item \textbf{2 pts} -- Conduit table backed by nmap and tshark evidence; host conduits and the C3 question addressed.
+  \item \textbf{1 pt} -- Unmitigated L \texttimes{} C table with proper sentences per row.
+  \item \textbf{1 pt} -- SL-T per zone with justification.
+  \item \textbf{1 pt} -- FR-per-zone matrix plus the FR gloss for Z-FIELD.
+  \item \textbf{2 pts} -- Residual-risk table (three conduits) and a complete one-page drawing.
+  \item \textbf{1 pt} -- NIS2 paragraph with correct article numbers.
+  \item \textbf{Bonus 1 pt} -- Step 9 table that names real credits and real gaps, each checked against the compose file.
 \end{itemize}
-Penalties: invented regulation identifiers $-2$; ``patch everything'' without OT caveat $-1$; recommendation without owner $-0.5$ each.
+Total: \textbf{10 pts} (+1 bonus). Deduct 1 pt for any scan outside \texttt{172.28.0.0/16}.
 \end{rubricbox}
 
 \end{document}

@@ -4,7 +4,7 @@
 \def\labNumber{02}
 \def\labTitle{Inside a Control Loop -- Reading a Live PLC}
 \def\labSection{02}
-\def\labTime{60--90 min}
+\def\labTime{60\textendash{}90 min}
 
 \input{../../../template/lab-preamble.tex}
 
@@ -72,7 +72,7 @@ Almost every command in this lab runs \emph{inside} the \texttt{student} contain
 \begin{lstlisting}[language=bash]
 docker compose exec student bash
 \end{lstlisting}
-Your prompt should change to \texttt{root@is-student:/\#}. Keep this shell open in a terminal tab; in the steps below, lines that start with \texttt{\$} run \emph{inside} this shell, lines that start with \texttt{docker compose} run on the host.
+Your prompt should change to \texttt{root@<container-id>:/labs\#} (Docker uses the short container ID as hostname). Keep this shell open in a terminal tab; in the steps below, lines that start with \texttt{\$} run \emph{inside} this shell, lines that start with \texttt{docker compose} run on the host.
 \end{stepbox}
 
 % =============================================================
@@ -80,16 +80,16 @@ Your prompt should change to \texttt{root@is-student:/\#}. Keep this shell open 
 
 \begin{stepbox}{1 -- Read the running ladder program (\texttt{conveyor.st})}
 The PLC is currently executing the program at
-\texttt{\_stack/scripts/ladder/}\allowbreak\texttt{conveyor.st}. Open the file in your editor; it is short. The full program is:
+\texttt{\_stack/scripts/ladder/}\allowbreak\texttt{conveyor.st}. Open the file in your editor; it is short. The program part is:
 \begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
 PROGRAM main
   VAR
-    Start  AT %IX0.0 : BOOL;
-    Stop   AT %IX0.1 : BOOL := TRUE;   (* normally closed *)
+    Start AT %IX0.0 : BOOL;
+    Stop AT %IX0.1 : BOOL := TRUE;
     Guard1 AT %IX0.2 : BOOL := TRUE;
     Guard2 AT %IX0.3 : BOOL := TRUE;
-    Motor  AT %QX0.0 : BOOL;
-    Lamp   AT %QX0.1 : BOOL;
+    Motor AT %QX0.0 : BOOL;
+    Lamp AT %QX0.1 : BOOL;
   END_VAR
 
   Motor := (Start OR Motor) AND Stop AND Guard1 AND Guard2;
@@ -110,21 +110,21 @@ END_PROGRAM
 \noindent\textbf{Answer in your notes:}
 \begin{enumerate}\setlength{\itemsep}{1pt}
   \item Which IT data type does \texttt{BOOL} map to? Which networking ``port'' do \texttt{\%IX} and \texttt{\%QX} resemble?
-  \item Trace, in writing, what \texttt{Motor} becomes for these four input vectors $(Start, Stop, Guard1, Guard2)$: $(0,1,1,1)$, $(1,1,1,1)$, $(0,1,1,1)$ \emph{just after} the previous case, $(1,0,1,1)$.
-  \item Where is the program's main loop? (Hint: look at the \texttt{CONFIGURATION} block and \texttt{TASK Main(INTERVAL := T\#20ms ...)}.) What does that interval mean in event-loop terms?
+  \item Trace, in writing, what \texttt{Motor} becomes for these four input vectors (\texttt{Start}, \texttt{Stop}, \texttt{Guard1}, \texttt{Guard2}): (0,\,1,\,1,\,1), (1,\,1,\,1,\,1), (0,\,1,\,1,\,1) \emph{just after} the previous case, (1,\,0,\,1,\,1).
+  \item Where is the program's main loop? (Hint: look at the \texttt{CONFIGURATION} block at the end of the file and its \texttt{TASK} line with \texttt{INTERVAL := T\#20ms}.) What does that interval mean in event-loop terms?
 \end{enumerate}
 \end{stepbox}
 
 \begin{stepbox}{2 -- Match the program to the HMI}
 Open \url{http://127.0.0.1:8080} in your browser. Log in (default \texttt{openplc} / \texttt{openplc}; change the password and record the new one in your notes). On the left, click \emph{Monitoring}.
 
-You should see six rows --- \texttt{Start, Stop, Guard1, Guard2, Motor, Lamp} --- with their live values. \textbf{Click ``Force'' on \texttt{Start} and set it to \texttt{TRUE}.} \texttt{Motor} and \texttt{Lamp} should flip to \texttt{TRUE} within one cycle.
+You should see six rows --- \texttt{Start, Stop, Guard1, Guard2, Motor, Lamp} --- with type, location (\texttt{\%IX0.0} \ldots) and live value. Check the idle state against \texttt{conveyor.st}: \texttt{Stop}, \texttt{Guard1} and \texttt{Guard2} read \texttt{TRUE} (their initial values; no field wiring is attached to the container, so nothing changes them), while \texttt{Start}, \texttt{Motor} and \texttt{Lamp} read \texttt{FALSE}.
 
 \smallskip
-Now release \texttt{Start} (force \texttt{FALSE}). What happens to \texttt{Motor}? Why? (This is the seal-in latch in action; the program does not care that \texttt{Start} returned to \texttt{FALSE} because the \texttt{OR Motor} term keeps it true.)
+Clicking a row opens a page with a \emph{Force} checkbox. In the OpenPLC build used here it has no effect, and inputs cannot be written over Modbus either, so you cannot press \texttt{Start} from this lab. Instead you will set \texttt{Motor} from the wire in Step~8. \textbf{Predict in your notes:} if a client writes \texttt{Motor = TRUE} once, what do \texttt{Motor} and \texttt{Lamp} show one scan later, and one minute later? Why? (Hint: the \texttt{OR Motor} term.)
 
 \smallskip
-Finally, force \texttt{Stop} to \texttt{FALSE} (operator pressed the button). \texttt{Motor} drops the same cycle. Record the observed cycle time shown at the bottom of the Monitoring page.
+The \emph{Refresh Rate} field above the table (default 100\,ms) is how often the browser asks the web server for new values. It is not the PLC's scan cycle -- that is the 20\,ms \texttt{TASK} interval from Step~1.
 \end{stepbox}
 
 % =============================================================
@@ -159,6 +159,7 @@ Registers 0..9: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 The script issues a single \texttt{ReadHoldingRegisters} call against unit~1, offset~0, count~10. In HTTP terms it is one \texttt{GET /holding[0..9]}. Record the values in your notes.
 \end{stepbox}
 
+\needspace{22\baselineskip}
 \begin{stepbox}{4 -- Read coils (FC1) and discrete inputs (FC2)}
 Still in the \texttt{student} shell, run an inline Python session that hits all three read function codes:
 \begin{lstlisting}[language=bash]
@@ -186,7 +187,7 @@ holding 0..9     : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 \noindent\textbf{Check your understanding.} The discrete-input bits 1, 2, 3 read \texttt{True}. Open \texttt{conveyor.st} again --- which variables are these? Why are they \texttt{True} by default? (\emph{Hint:} normally-closed inputs and fail-safe defaults.)
 
 \smallskip
-Now flip \texttt{Motor} on via the HMI (force \texttt{Start} = \texttt{TRUE} from Step~2) and re-run the snippet. \texttt{coils[0]} should become \texttt{True}. You have just observed the PLC's output bit from outside, over the network, with no authentication.
+Keep this snippet: in Step~8 you will switch \texttt{Motor} on from the wire and re-run it to watch \texttt{coils[0]} change -- the PLC's output bit, observed from outside, over the network, with no authentication.
 \end{stepbox}
 
 % =============================================================
@@ -195,6 +196,7 @@ Now flip \texttt{Motor} on via the HMI (force \texttt{Start} = \texttt{TRUE} fro
 In the slide deck the PLC's scan cycle was drawn as a four-step loop (read inputs, execute, write outputs, housekeeping). \texttt{conveyor.st} pins that loop to a 20\,ms interval. From outside, we cannot see the loop directly --- but we can sample the registers at a high rate, observe when they change, and measure how steady the cadence is. The IT analogue is \emph{measuring the tick rate of a remote event loop by polling it}.
 
 \begin{stepbox}{5 -- Time a tight read loop}
+\par\noindent\begin{minipage}{\linewidth}
 Inside the \texttt{student} shell:
 \begin{lstlisting}[language=bash]
 python3 - <<'PY'
@@ -219,19 +221,22 @@ print(f"per-read  p95  {sorted(samples)[int(0.95*len(samples))]:6.2f} ms")
 print(f"per-read  max  {max(samples):6.2f} ms")
 PY
 \end{lstlisting}
-Expected output (the exact numbers depend on your laptop, but the \emph{shape} should match):
+\end{minipage}\par
+\par\noindent\begin{minipage}{\linewidth}
+Example from one run on a Linux host (your numbers will differ; compare the \emph{shape}):
 \begin{lstlisting}
-200 reads in   ~700 ms total
-per-read  min     ~1.5 ms
-per-read  mean    ~3.5 ms
-per-read  p95     ~6.0 ms
-per-read  max    ~15.0 ms
+200 reads in    82.0 ms total
+per-read  min    0.03 ms
+per-read  mean   0.41 ms
+per-read  p95    0.07 ms
+per-read  max   72.86 ms
 \end{lstlisting}
+\end{minipage}\par
 
 \noindent\textbf{Interpret the numbers.}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item The \emph{minimum} is close to one network round-trip --- the request can be answered out of the PLC's last published register snapshot.
-  \item The \emph{maximum} is bounded by the scan cycle: the response cannot be served faster than once per cycle, because the comms task is serviced in step~4 (``housekeeping''). A max around 15--25\,ms is consistent with the configured 20\,ms cycle.
+  \item The \emph{minimum} and the \emph{p95} are one container-to-container round trip: OpenPLC answers straight from its I/O image, without waiting for the next scan.
+  \item The \emph{maximum} comes from a handful of outliers, often in the tens of milliseconds. OpenPLC's Modbus server is a separate thread that must take the same I/O-buffer lock as the 20\,ms scan; a request that arrives while the scan or the OS scheduler holds the lock or the CPU has to wait. Those few slow reads also pull the mean up, which is why the mean can sit above the p95.
   \item Record min, mean, p95, and max in your notes.
 \end{itemize}
 \end{stepbox}
@@ -248,8 +253,10 @@ The script does one read every 2 seconds. With nothing else going on the PLC bar
 \end{stepbox}
 
 % =============================================================
+\needspace{14\baselineskip}
 \section*{Part D -- Jitter under load: what cycle-time degradation looks like}
 
+\enlargethispage{\baselineskip}
 \begin{stepbox}{7 -- Saturate the comms task and re-measure}
 In your existing \texttt{student} shell, launch a noisy concurrent reader in the background, then re-run the measurement from Step~5 \emph{while} the noise is running.
 \begin{lstlisting}[language=bash]
@@ -260,6 +267,10 @@ c = ModbusTcpClient("172.28.0.10", port=502); c.connect()
 try:
     while True:
         c.read_holding_registers(address=0, count=125, slave=1)
+except KeyboardInterrupt:
+    pass
+finally:
+    c.close()
 PY
 NOISE_PID=$!
 
@@ -285,7 +296,7 @@ wait $NOISE_PID 2>/dev/null
 \end{lstlisting}
 
 \smallskip
-Compare the four numbers (min, mean, p95, max) against Step~5. You should see mean and p95 grow visibly; max can climb into the tens of milliseconds.
+Compare the numbers against Step~5. How much they move depends on your host: on a multi-core laptop a single noise client often changes only the max, because OpenPLC serves each client in its own thread and the container is not CPU-starved. With enough parallel noise clients (see the Stretch goal) the max can jump from milliseconds to seconds. Either outcome is a valid measurement -- report what you saw.
 
 \smallskip\noindent\textbf{IT analogue.} This is exactly the picture you get when you point \texttt{ab} or \texttt{wrk} at an HTTP server until its event loop saturates: the mean response time creeps up first, then the tail explodes, then liveness probes start failing. The OT consequence is harder: on a real plant the PLC's watchdog can decide the cycle ran too long and \emph{reset the controller}, which on a continuous process can be a several-million-EUR event. Do not run this kind of load against equipment you do not own.
 
@@ -293,19 +304,26 @@ Compare the four numbers (min, mean, p95, max) against Step~5. You should see me
 \end{stepbox}
 
 % =============================================================
+\needspace{14\baselineskip}
 \section*{Part E -- The picture above: the HMI}
 
 \begin{stepbox}{8 -- Read the HMI as a view onto the registers}
 The OpenPLC \emph{Monitoring} page is doing exactly what your Python loop did in Step~5 --- it polls the PLC over Modbus and renders the result. Convince yourself of this:
 \begin{enumerate}\setlength{\itemsep}{1pt}
   \item Open browser dev-tools (\textsf{F12}) $\to$ Network tab, then refresh the \emph{Monitoring} page.
-  \item Watch the XHR requests: the page polls the OpenPLC backend every $\sim$1\,s.
-  \item Force \texttt{Start} = \texttt{TRUE} in the HMI. From your terminal, immediately run the inline snippet from Step~4 again --- \texttt{coils[0]} is now \texttt{True}, and the HMI agrees.
-  \item Now go the other way: from the terminal, write the coil directly:
+  \item Watch the XHR requests to \texttt{monitor-update}: the browser asks the web server every 100\,ms (the Refresh Rate field). Behind it, the web server reads the PLC through its own Modbus client about twice a second.
+  \item From the terminal, write coil~0 (\texttt{Motor}) directly:
 \begin{lstlisting}[language=bash]
 python3 /labs/scripts/modbus_inject.py
 \end{lstlisting}
-        and watch the HMI flip the displayed value for \texttt{Motor} within a refresh. \emph{One register, two windows.}
+        It prints \texttt{Write result: WriteCoilResponse(0) => True}. Within a refresh the HMI shows \texttt{Motor} \emph{and} \texttt{Lamp} as \texttt{TRUE}, and they stay on: the seal-in latch has adopted your write. Re-run the Step~4 snippet --- \texttt{coils[0]} and \texttt{coils[1]} are now \texttt{True}. \emph{One register, two windows.} Take the deliverable screenshot now.
+  \item \begin{minipage}[t]{\linewidth}Switch the motor off again from the wire and watch both rows drop:
+\begin{lstlisting}[language=bash]
+python3 -c 'from pymodbus.client import ModbusTcpClient as C
+c = C("172.28.0.10", port=502); c.connect()
+c.write_coil(address=0, value=False, slave=1); c.close()'
+\end{lstlisting}
+\end{minipage}
 \end{enumerate}
 
 \noindent\textbf{Security takeaway.} The HMI is a \emph{view}, not the source of truth. An attacker with Modbus write access has already won; the HMI will faithfully report whatever the PLC believes. This is the exact pattern Stuxnet exploited at scale --- it replayed normal-looking values to the HMI while the centrifuges spun themselves apart.
@@ -322,15 +340,18 @@ In the \texttt{student} shell:
 \begin{lstlisting}[language=bash]
 python3 /labs/scripts/opcua_browse.py
 \end{lstlisting}
-Expected output (names will vary slightly with the open62541 example server):
+\par\noindent\begin{minipage}{\linewidth}
+Expected output (abridged; the node list and its order vary with the open62541 build):
 \begin{lstlisting}
 Connected to: opc.tcp://172.28.0.11:4840
- - QualifiedName(NamespaceIndex=0, Name=Server)
- - QualifiedName(NamespaceIndex=1, Name=the.answer)
+ - QualifiedName(NamespaceIndex=1, Name='the answer')
+ - QualifiedName(NamespaceIndex=1, Name='Demo')
+ - QualifiedName(NamespaceIndex=0, Name='Server')
  ...
 \end{lstlisting}
+\end{minipage}\par
 
-\smallskip\noindent\textbf{Side-by-side compare in your notes.}
+\needspace{12\baselineskip}\smallskip\noindent\textbf{Side-by-side compare in your notes.}
 \begin{center}
 \footnotesize
 \begin{tabular}{@{}lll@{}}
@@ -354,10 +375,10 @@ We dig into both in Lab~04. For now, the takeaway is that ``industrial protocol'
 
 \begin{stepbox}{T -- When something refuses to work}
 \begin{itemize}\setlength{\itemsep}{2pt}
-  \item \textbf{\texttt{nc -zv 172.28.0.10 502} fails.} The init sidecar has not finished. \texttt{docker compose logs openplc-init} should end with \texttt{program started ok}; if it ended with an error, re-run \texttt{docker compose up -d openplc openplc-init}.
-  \item \textbf{Modbus call returns \texttt{Modbus Error: [Input/Output] No Response received from the remote unit}.} The PLC is up but not running a program. Open the web UI, go to \emph{Programs}, confirm \texttt{conveyor.st} is selected, and click \emph{Start PLC}.
+  \item \textbf{\texttt{nc -zv 172.28.0.10 502} fails.} The init sidecar has not finished. \texttt{docker compose logs openplc-init} should end with \texttt{OpenPLC is running 'conveyor'. Modbus on 127.0.0.1:502 is open.}; if it ended with an error, re-run \texttt{docker compose up -d openplc openplc-init}.
+  \item \textbf{A Modbus call fails with \texttt{Modbus Error: [Connection] Failed to connect}.} The web UI is up but the PLC is not running a program, so port 502 is closed (this happens after every restart of the \texttt{openplc} container). Re-run the bootstrap with \texttt{docker compose up -d openplc-init}, or open the web UI and click \emph{Start PLC}.
   \item \textbf{The web UI rejects \texttt{openplc/openplc}.} Somebody changed the password (possibly the init sidecar in an earlier run). Re-create the volume with \texttt{docker compose down -v \&\& docker compose up -d}.
-  \item \textbf{Step~7 numbers look identical to Step~5.} Your noise loop crashed early --- check that the background Python process is still running (\texttt{ps -ef | grep python}) before you launch the foreground measurement.
+  \item \textbf{Step~7 numbers look identical to Step~5.} First check that the noise loop is still running (\texttt{ps -ef | grep python}) while you measure. If it is, the result is genuine: one client is not enough load on your host (see Step~7).
   \item \textbf{Browser cannot reach \texttt{127.0.0.1:8080}.} Confirm the port forward exists with \texttt{docker compose port openplc 8080}; on macOS / WSL you may need to use the published host port reported there.
 \end{itemize}
 \end{stepbox}
@@ -366,11 +387,11 @@ We dig into both in Lab~04. For now, the takeaway is that ``industrial protocol'
 \section*{Stretch goal (optional)}
 
 \begin{stepbox}{S -- Find the watchdog limit}
-\textbf{Do not run this against any system you do not own.} In the lab container only: gradually increase the noise (more concurrent connections, larger \texttt{count} per request, or several concurrent clients) until you can observe one of the following in the OpenPLC log (\texttt{docker compose logs -f openplc}):
+\textbf{Do not run this against any system you do not own.} In the lab container only: gradually increase the noise (more concurrent connections, larger \texttt{count} per request, or several concurrent clients) until you can observe one of the following (keep \texttt{docker compose logs -f openplc} open in another terminal):
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item the reported cycle time stops being reported at exactly $\sim$20\,ms,
-  \item the runtime restarts the program,
-  \item the Modbus server starts dropping connections.
+  \item the max round trip from Step~5 jumps from milliseconds to seconds,
+  \item the Monitoring page stops updating,
+  \item the Modbus server starts refusing or dropping connections.
 \end{itemize}
 Document the smallest configuration that reproduces this and a single mitigation an asset owner could deploy (rate-limit, ACL, separate management VLAN, etc.).
 \end{stepbox}
@@ -382,7 +403,7 @@ Document the smallest configuration that reproduces this and a single mitigation
 Hand in a single PDF or markdown file containing:
 \begin{enumerate}\setlength{\itemsep}{1pt}
   \item Your annotated transcript of \texttt{conveyor.st} (Step~1, Q1--Q3 answered).
-  \item A screenshot of the OpenPLC \emph{Monitoring} page with \texttt{Motor} latched on via the seal-in (Step~2).
+  \item A screenshot of the OpenPLC \emph{Monitoring} page with \texttt{Motor} latched on via the seal-in (Step~8), plus your Step~2 prediction.
   \item The terminal output of Step~4 (all three function codes) and one sentence identifying which discrete-input bit is which variable.
   \item A small table of min / mean / p95 / max round-trip times for Step~5 (idle) and Step~7 (under load), plus the percentage increase.
   \item One paragraph (5--7 lines) answering: \emph{Why is an aggressive Modbus poller a plausible cause of an availability incident on a real plant, and which two of the four register types in Part~B are write-capable from the network with no authentication?}

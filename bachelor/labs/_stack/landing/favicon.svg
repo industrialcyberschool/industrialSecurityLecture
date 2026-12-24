@@ -1,14 +1,1 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Industrial Security Labs">
-  <title>Industrial Security Labs</title>
-  <!-- light-blue ring -->
-  <polygon points="32,3 57,17 57,47 32,61 7,47 7,17"
-           fill="none" stroke="#00A0DC" stroke-width="3" stroke-linejoin="round"/>
-  <!-- navy core -->
-  <polygon points="32,7.5 53,19.5 53,44.5 32,56.5 11,44.5 11,19.5"
-           fill="#00205B"/>
-  <!-- IS wordmark -->
-  <text x="32" y="42" text-anchor="middle"
-        font-family="IBM Plex Sans, Helvetica, Arial, sans-serif"
-        font-weight="700" font-size="24" fill="white" letter-spacing="-0.5">IS</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 14 212 212" width="212" height="212"><rect x="0" y="14" width="212" height="212" rx="40" fill="#15191E"/><g transform="translate(26 30) scale(.8)"><mask id="m189" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="240"><rect width="200" height="240" fill="#fff"/><circle cx="100" cy="142" r="70" fill="#000"/></mask><path d="M64 112 V64 A36 36 0 0 1 136 64 V112" fill="none" stroke="#FFB000" stroke-width="26" mask="url(#m189)"/><circle cx="100" cy="142" r="70" fill="#15191E" stroke="#F3F4F6" stroke-width="16"/><line x1="34.0" y1="142" x2="166.0" y2="142" stroke="#F3F4F6" stroke-width="13"/></g></svg>

@@ -4,7 +4,7 @@
 \def\labNumber{01}
 \def\labTitle{Where Is the Industrial Security?}
 \def\labSection{01}
-\def\labTime{60--90 min}
+\def\labTime{60\textendash{}90 min}
 
 \input{../../../template/lab-preamble.tex}
 
@@ -42,12 +42,14 @@ docker compose up -d
 docker compose ps
 \end{lstlisting}
 
-You should see six services running: \texttt{is-landing},
-\texttt{is-openplc}, \texttt{is-openplc-init} (one-shot, may show
-\texttt{Exited 0}), \texttt{is-opcua}, \texttt{is-mqtt},
-\texttt{is-student}, and \texttt{is-zeek}. Every long-running container
-must show \texttt{Up} or \texttt{Up (healthy)}. If any is restarting,
-jump to the Troubleshooting section before continuing.
+\noindent The stack has seven containers: \texttt{is-landing},
+\texttt{is-openplc}, \texttt{is-openplc-init}, \texttt{is-opcua},
+\texttt{is-mqtt}, \texttt{is-student}, and \texttt{is-zeek}. The
+one-shot \texttt{is-openplc-init} exits with code~0 once it has started
+the PLC, so it only shows up in \texttt{docker compose ps -a}. Every
+long-running container must show \texttt{Up} or \texttt{Up (healthy)}.
+If any is restarting, jump to the Troubleshooting section before
+continuing.
 
 \begin{lstlisting}[language=bash]
 docker compose exec student bash
@@ -56,16 +58,18 @@ ip -4 addr show eth0 | grep inet
 # expect:  inet 172.28.0.20/16 ...
 \end{lstlisting}
 
-The \texttt{student} container at \texttt{172.28.0.20} is your
+\noindent The \texttt{student} container at \texttt{172.28.0.20} is your
 attacker/operator workstation throughout the course. It already has
 \texttt{python3}, \texttt{pymodbus}, \texttt{nmap}, \texttt{tshark},
 \texttt{curl}, and \texttt{mosquitto-clients} installed.
 
+\needspace{14\baselineskip}
 \begin{stepbox}{1 -- Confirm the services are reachable}
 Still inside the \texttt{student} container, ping the three OT
 endpoints by name -- Docker's embedded DNS resolves the service names
 to their fixed addresses on the \texttt{is-lab} bridge.
 
+\par\noindent\begin{minipage}{\linewidth}\vspace*{\medskipamount}
 \begin{lstlisting}[language=bash]
 getent hosts openplc opcua mqtt landing
 # expect four lines, one per service, on 172.28.0.{10,11,12,5}
@@ -73,6 +77,7 @@ nc -zv openplc 502        # Modbus TCP
 nc -zv opcua   4840       # OPC UA binary
 nc -zv mqtt    1883       # MQTT
 \end{lstlisting}
+\end{minipage}\par
 
 \emph{IT analogue:} this is the OT equivalent of probing a web stack
 with \texttt{curl -I https://service/}. We are just asking ``is the
@@ -91,8 +96,9 @@ On your \emph{host} (not inside the container), open two browser tabs:
 
 In the OpenPLC UI, open \textbf{Monitoring}. You are looking at the
 HMI side of a PLC: a table of named variables (\texttt{Start},
-\texttt{Stop}, \texttt{Motor}, \ldots) with their current values, plus
-the cycle time in milliseconds at the bottom. Identify, in writing:
+\texttt{Stop}, \texttt{Motor}, \ldots) with their type, their I/O
+location (\texttt{\%IX0.0}, \texttt{\%QX0.0}, \ldots) and their current
+value. Identify, in writing:
 
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item which variables are \emph{inputs} (the PLC reads them from the
@@ -102,9 +108,14 @@ the cycle time in milliseconds at the bottom. Identify, in writing:
   \item which are \emph{internal state} (counters, flags).
 \end{itemize}
 
+Cross-check your answer against the program source in
+\texttt{\_stack/scripts/}\allowbreak\texttt{ladder/conveyor.st}:
+\texttt{\%IX} marks an input, \texttt{\%QX} an output.
+
 \emph{IT analogue:} the Monitoring page is a Grafana dashboard pinned
-on top of a single backend. The cycle time is the backend's request
-latency -- except here it is a hard real-time deadline.
+on top of a single backend. The program behind it runs every 20\,ms
+(the \texttt{TASK} line at the end of \texttt{conveyor.st}) -- a hard
+real-time deadline, not a best-effort latency target.
 \end{stepbox}
 
 \begin{stepbox}{3 -- First Modbus read from outside}
@@ -221,20 +232,47 @@ Avoid the easy answer ``they're just lazy''. They aren't.
 \end{stepbox}
 
 \subsection*{Stretch goal -- wire-level meets HMI}
-Open the OpenPLC \textbf{Monitoring} page in one window. In another,
-run a short loop that reads the same registers ten times a second:
+Open the OpenPLC \textbf{Monitoring} page in one window. In a terminal,
+start a loop that reads the two output coils (\texttt{Motor},
+\texttt{Lamp}) ten times a second for 30 seconds:
 
 \begin{lstlisting}[language=bash]
-docker compose exec student bash -c \
-  'for i in $(seq 1 30); do python3 /labs/scripts/modbus_read.py; sleep 0.1; done'
+docker compose exec student python3 -c '
+import time
+from pymodbus.client import ModbusTcpClient
+c = ModbusTcpClient("172.28.0.10", port=502); c.connect()
+for _ in range(300):
+    print("Motor, Lamp:", c.read_coils(address=0, count=2, slave=1).bits[:2])
+    time.sleep(0.1)
+c.close()'
 \end{lstlisting}
 
-Toggle the \texttt{Start} variable from the Monitoring page while the
-loop is running. The variable you click in the browser and the
-register value you see on the terminal are the \emph{same byte}
-travelling on the same TCP connection from two angles -- HMI on top,
-wire on the side. That is the entire idea of this course in one
-exercise.
+\noindent While it runs, switch the motor on from a second terminal by
+writing coil~0 -- the unauthenticated write you will dissect in Lab~02:
+
+\begin{lstlisting}[language=bash]
+docker compose exec student python3 /labs/scripts/modbus_inject.py
+\end{lstlisting}
+
+\noindent Within a fraction of a second the loop prints
+\texttt{[True, True]} and the Monitoring page shows \texttt{Motor} and
+\texttt{Lamp} as \texttt{TRUE}. The page reads the PLC over Modbus too:
+the bit in the browser and the bit on the terminal are the \emph{same}
+memory cell, seen from two angles -- HMI on top, wire on the side. That
+is the entire idea of this course in one exercise.
+
+\texttt{Motor} stays \texttt{TRUE} after the write because the
+program's seal-in latch holds it. (You cannot press \texttt{Start}
+instead: the Force option on the Monitoring page has no effect in this
+OpenPLC build, and inputs are read-only over Modbus.) Switch the motor
+off again before you leave:
+
+\begin{lstlisting}[language=bash]
+docker compose exec student python3 -c '
+from pymodbus.client import ModbusTcpClient
+c = ModbusTcpClient("172.28.0.10", port=502); c.connect()
+c.write_coil(address=0, value=False, slave=1); c.close()'
+\end{lstlisting}
 
 \subsection*{Troubleshooting}
 \begin{itemize}\setlength{\itemsep}{1pt}

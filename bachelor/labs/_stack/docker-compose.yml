@@ -215,9 +215,9 @@ services:
   # Then drop in:
   #     docker compose exec master-extras bash
   #
-  # Ships: binwalk, squashfs-tools, qemu-user-static, gdb, radare2, tshark,
-  #        nmap, scapy (with the scada.goose contrib), stix2, boofuzz,
-  #        pymodbus, asyncua.
+  # Ships: binwalk, squashfs-tools, jefferson, ubi_reader, qemu-user-static,
+  #        gdb, tshark, tcpreplay, nmap, scapy 2.5, stix2, boofuzz,
+  #        pymodbus, asyncua (no radare2, no Ghidra).
   #
   # NOT shipped: Ghidra (~400 MB graphical app -- install on the host).
   #

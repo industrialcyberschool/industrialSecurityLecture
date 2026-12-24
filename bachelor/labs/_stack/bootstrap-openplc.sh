@@ -51,6 +51,7 @@ TMP_HTML="$(mktemp -t oplc-page.XXXXXX)"
 trap 'rm -f "${COOKIES}" "${TMP_HTML}"' EXIT
 
 URL="http://${HOST}"
+PROG_NAME="$(basename "${PROGRAM}" .st)"
 
 say () { printf '  %s\n' "$*"; }
 die () { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -96,7 +97,7 @@ EPOCH="$(grep -oE "value='[0-9]+'" "${TMP_HTML}" | grep -v '\.st' | head -1 | cu
 # ---- 4. save program metadata (this also triggers compile) ----------
 say "Saving program metadata (file=${PROG_FILE}) ..."
 curl -s -b "${COOKIES}" -X POST \
-  -d "prog_name=conveyor&prog_descr=bootstrap&prog_file=${PROG_FILE}&epoch_time=${EPOCH}" \
+  -d "prog_name=${PROG_NAME}&prog_descr=bootstrap&prog_file=${PROG_FILE}&epoch_time=${EPOCH}" \
   "${URL}/upload-program-action" -o /dev/null \
   || die "upload-program-action failed"
 
@@ -105,8 +106,24 @@ say "Compiling ..."
 curl -s -b "${COOKIES}" "${URL}/compile-program?file=${PROG_FILE}" -o /dev/null \
   || die "compile-program failed"
 
-# Compile is async server-side; give it a few seconds before starting.
-sleep 6
+# Compile is async server-side: poll its log until it reports a result.
+# A failed compile must stop here; otherwise the runtime would silently
+# keep running its previous (blank) program.
+COMPILE_LOG=""
+for i in $(seq 1 120); do
+  COMPILE_LOG="$(curl -s -b "${COOKIES}" "${URL}/compilation-logs")"
+  if grep -q "Compilation finished successfully!" <<<"${COMPILE_LOG}"; then
+    break
+  fi
+  if grep -q "Compilation finished with errors!" <<<"${COMPILE_LOG}"; then
+    printf '%s\n' "${COMPILE_LOG}" | tail -n 20 >&2
+    die "compiling $(basename "${PROGRAM}") failed (log tail above)"
+  fi
+  sleep 1
+  if (( i == 120 )); then
+    die "compile did not finish within 120s"
+  fi
+done
 
 # ---- 6. start the PLC -----------------------------------------------
 say "Starting PLC ..."
@@ -116,7 +133,7 @@ curl -s -b "${COOKIES}" "${URL}/start_plc" -o /dev/null \
 # ---- 7. verify ------------------------------------------------------
 sleep 3
 if curl -s -b "${COOKIES}" "${URL}/dashboard" | grep -q "Status: <i>Running</i>"; then
-  say "OpenPLC is running 'conveyor'. Modbus on 127.0.0.1:502 is open."
+  say "OpenPLC is running '${PROG_NAME}'. Modbus on 127.0.0.1:502 is open."
 else
   die "PLC did not transition to Running. Check the OpenPLC logs."
 fi

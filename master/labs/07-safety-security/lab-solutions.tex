@@ -4,7 +4,7 @@
 \def\labNumber{07}
 \def\labTitle{Safety / Security Co-Engineering on a SIL-rated SIS -- Solutions}
 \def\labSection{07}
-\def\labTime{4 hours, group of 4--6}
+\def\labTime{4 hours, group of 4\textendash{}6}
 
 \input{../../../template/lab-preamble.tex}
 
@@ -13,7 +13,7 @@
 
 \begin{goalbox}
 Lecturer / TA reference for the HF-201 co-engineering workshop: a worked
-Cyber-HAZOP row set, the reference $\mathrm{PFD}_{avg}$ / SIL calculation,
+Cyber-HAZOP row set, the reference PFD\textsubscript{avg} / SIL calculation,
 the LOPA-independence-defeat analysis with before/after numbers, model
 non-interfering controls, the lifecycle mapping, a GSN sketch, common
 student mistakes, and a grading rubric. Treat the numbers as the reference
@@ -27,7 +27,7 @@ TR84.00.09 lifecycle phase the cyber cause exploits.
 
 \vspace{2pt}\footnotesize
 \renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{10mm}p{14mm}p{32mm}p{36mm}p{32mm}p{14mm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{10mm}>{\raggedright\arraybackslash}p{14mm}>{\raggedright\arraybackslash}p{32mm}>{\raggedright\arraybackslash}p{36mm}>{\raggedright\arraybackslash}p{32mm}>{\raggedright\arraybackslash}p{14mm}@{}}
 \toprule
 \textbf{Guide} & \textbf{Param} & \textbf{Safety cause} & \textbf{Cyber cause} & \textbf{Safeguard / gap} & \textbf{Phase} \\
 \midrule
@@ -49,25 +49,25 @@ no longer evidences integrity. A worksheet with only \emph{Design}-phase
 network gripes has missed the point.
 \end{solutionbox}
 
-\begin{solutionbox}{Step 4 -- Reference $\mathrm{PFD}_{avg}$ / SIL calculation (SIF-1)}
-With $1\,\mathrm{FIT}=10^{-9}\,\mathrm{h}^{-1}$ and $T_I=8760\,\mathrm{h}$:
+\begin{solutionbox}{Step 4 -- Reference PFD\textsubscript{avg} / SIL calculation (SIF-1)}
+With 1\,FIT\,=\,10\textsuperscript{\textminus9}\,h\textsuperscript{\textminus1} and $T_I$\,=\,8760\,h:
 
 \par\vspace{1mm}
-\textbf{Sensor (1oo2 PTs, $\lambda_{DU}=300\,\mathrm{FIT}=3.0\times10^{-7}$, $\beta=0.10$):}
+\textbf{Sensor (1oo2 PTs, $\lambda_{DU}$\,=\,300\,FIT\,=\,3.0\,×\,10\textsuperscript{\textminus7}, $\beta$\,=\,0.10):}
 \[
 \mathrm{PFD}_S \approx \tfrac{1}{3}(\lambda_{DU}T_I)^2 + \beta\,\lambda_{DU}\tfrac{T_I}{2}
 \]
-$\lambda_{DU}T_I = 3.0\times10^{-7}\times8760 = 2.628\times10^{-3}$.
-First term $=\tfrac13(2.628\times10^{-3})^2 = 2.30\times10^{-6}$;
-common-cause term $=0.10\times3.0\times10^{-7}\times4380 = 1.314\times10^{-4}$.
-So $\mathrm{PFD}_S \approx 1.34\times10^{-4}$ (the $\beta$ term dominates --
+$\lambda_{DU}T_I$ = 3.0\,×\,10\textsuperscript{\textminus7}\,×\,8760 = 2.628\,×\,10\textsuperscript{\textminus3}.
+First term = (1/3)\,×\,(2.628\,×\,10\textsuperscript{\textminus3})\textsuperscript{2} = 2.30\,×\,10\textsuperscript{\textminus6};
+common-cause term = 0.10\,×\,3.0\,×\,10\textsuperscript{\textminus7}\,×\,4380 = 1.314\,×\,10\textsuperscript{\textminus4}.
+So PFD\textsubscript{S}\,≈\,1.34\,×\,10\textsuperscript{\textminus4} (the $\beta$ term dominates --
 the teaching point of redundancy with common cause).
 
 \par\vspace{1mm}
-\textbf{Logic solver (TMR, certified):} $\mathrm{PFD}_L = 2.0\times10^{-4}$.
+\textbf{Logic solver (TMR, certified):} PFD\textsubscript{L}\,=\,2.0\,×\,10\textsuperscript{\textminus4}.
 
 \par\vspace{1mm}
-\textbf{Final element (1oo1, $\lambda_{DU}=600\,\mathrm{FIT}=6.0\times10^{-7}$):}
+\textbf{Final element (1oo1, $\lambda_{DU}$\,=\,600\,FIT\,=\,6.0\,×\,10\textsuperscript{\textminus7}):}
 \[
 \mathrm{PFD}_{FE} \approx \tfrac12\lambda_{DU}T_I = \tfrac12\times6.0\times10^{-7}\times8760 = 2.63\times10^{-3}.
 \]
@@ -77,23 +77,23 @@ the teaching point of redundancy with common cause).
 \[
 \mathrm{PFD}_{avg}^{SIF\text{-}1} = 1.34\times10^{-4} + 2.0\times10^{-4} + 2.63\times10^{-3} \approx 2.96\times10^{-3}.
 \]
-This is in $[10^{-3},10^{-2})$ $\Rightarrow$ \textbf{SIL\,2 achieved}
-(RRF $\approx 1/2.96\times10^{-3}\approx 338$). The 1oo1 final element
+This is in [10\textsuperscript{\textminus3}, 10\textsuperscript{\textminus2}) $\Rightarrow$ \textbf{SIL\,2 achieved}
+(RRF\,≈\,1\,/\,(2.96\,×\,10\textsuperscript{\textminus3})\,≈\,338). The 1oo1 final element
 dominates -- correct engineering conclusion is that improving the SIF means
 1oo2 valves or a shorter proof interval, not touching the logic solver.
-Accept answers within a factor of $\sim$2 given rounding.
+Accept answers within a factor of \textasciitilde2 given rounding.
 \end{solutionbox}
 
 \begin{solutionbox}{Step 5 -- LOPA-independence defeat (the central finding)}
 \textbf{Per-layer verdict after the SIS-EWS is compromised:}
 \begin{itemize}[leftmargin=*, nosep]
   \item \textbf{SIS / SIF-1:} \emph{defeated.} Unsigned download + key-switch
-        in PROGRAM let the attacker append logic. Credit $\to$ PFD $=1$.
+        in PROGRAM let the attacker append logic. Credit $\to$ PFD\,=\,1.
   \item \textbf{BPCS alarm + operator:} \emph{defeated.} Flat LAN shared with
         the SIS means the same foothold reaches the BPCS; the attacker
-        suppresses the high-pressure alarm. Credit $\to$ PFD $=1$.
+        suppresses the high-pressure alarm. Credit $\to$ PFD\,=\,1.
   \item \textbf{Mechanical relief valve:} \emph{survives.} Purely mechanical,
-        outside the cyber blast radius. Credit retained, PFD $\approx 10^{-2}$.
+        outside the cyber blast radius. Credit retained, PFD\,≈\,10\textsuperscript{\textminus2}.
 \end{itemize}
 
 \par\vspace{1mm}
@@ -104,14 +104,14 @@ the moment one foothold can reach both layers. The relief valve is the only
 genuinely independent layer left.
 
 \par\vspace{1mm}
-\textbf{Before/after (illustrative, $f_{IE}=10^{-1}$/yr exothermic upset):}
+\textbf{Before/after (illustrative, $f_{IE}$\,=\,10\textsuperscript{\textminus1}/yr exothermic upset):}
 \[
 f_{TE}^{\text{before}} = 10^{-1}\times(3.0\times10^{-3})\times(10^{-1})\times(10^{-2}) \approx 3\times10^{-7}\,/\text{yr}
 \]
 \[
 f_{TE}^{\text{after}} = 10^{-1}\times 1 \times 1 \times (10^{-2}) = 10^{-3}\,/\text{yr}
 \]
-A loss of $\sim$3--4 orders of magnitude of protection. The point students
+A loss of \textasciitilde3--4 orders of magnitude of protection. The point students
 must articulate: the danger is not the malware payload, it is that
 \emph{counting correlated layers as independent} produced a SIL claim that was
 never true against a cyber adversary.
@@ -148,7 +148,7 @@ sought. The trip was a near miss, not evidence the SIS was secure.
 \begin{itemize}[leftmargin=*, nosep]
   \item \textbf{Key-switch to RUN, dual-control custody + PROGRAM alarm.}
         Removes the post-cert logic-overwrite path. Cannot raise
-        $\mathrm{PFD}_{avg}$ (it does not alter the SIF); a genuine emergency
+        PFD\textsubscript{avg} (it does not alter the SIF); a genuine emergency
         download is still possible under control. No re-validation needed.
   \item \textbf{Zone the SIS off the BPCS (IEC~62443-3-2 conduit + firewall).}
         Breaks the flat-LAN common cause from Step~5. Passive to the safety
@@ -184,7 +184,7 @@ it do not.
 \begin{solutionbox}{Step 8 -- IEC 61511 $\leftrightarrow$ IEC 62443 lifecycle mapping}
 \vspace{1pt}\footnotesize
 \renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}p{52mm}p{56mm}p{38mm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{52mm}>{\raggedright\arraybackslash}p{56mm}>{\raggedright\arraybackslash}p{38mm}@{}}
 \toprule
 \textbf{IEC 61511 (safety)} & \textbf{IEC 62443 (security)} & \textbf{Shared gate} \\
 \midrule
@@ -213,13 +213,13 @@ Sn\,=\,solution/evidence):
         by a credible cyber adversary.
   \begin{itemize}[leftmargin=1.2em, nosep]
     \item \textbf{C1} Threat model: adversary on plant DMZ, TRISIS-class TTPs.
-          \quad \textbf{C2} Proof-test regime $T_I=1$\,yr.
+          \quad \textbf{C2} Proof-test regime $T_I$\,=\,1\,yr.
     \item \textbf{S1} Argue over safety integrity \emph{and} integrity of the
           safety function against the threat model.
     \begin{itemize}[leftmargin=1.2em, nosep]
-      \item \textbf{G1} $\mathrm{PFD}_{avg}\le10^{-2}$ demonstrated.
-            $\to$ \textbf{Sn1} Step-4 calculation ($2.96\times10^{-3}$).
-      \item \textbf{G2} No single cyber foothold defeats $\geq2$ credited
+      \item \textbf{G1} PFD\textsubscript{avg}\,≤\,10\textsuperscript{\textminus2} demonstrated.
+            $\to$ \textbf{Sn1} Step-4 calculation (2.96\,×\,10\textsuperscript{\textminus3}).
+      \item \textbf{G2} No single cyber foothold defeats ≥\,2 credited
             layers. $\to$ \textbf{Sn2} Step-7 controls (zoning, diode, signed
             download, key custody); \textbf{Sn3} Step-5 independence analysis.
       \item \textbf{G3} Integrity preserved across the lifecycle. $\to$
@@ -237,7 +237,7 @@ deliverable.
 \begin{itemize}[leftmargin=*, nosep]
   \item \textbf{Treating cyber faults as random.} Plugging an attack into the
         $\beta$-factor / $\lambda_{DU}$ math. Cyber is intentional and
-        correlated; it gets PFD\,$=1$ on any layer it controls, not a small
+        correlated; it gets PFD\,=\,1 on any layer it controls, not a small
         number.
   \item \textbf{Crediting correlated layers as independent.} Missing that the
         flat LAN + shared EWS makes SIS and BPCS one common cause -- the whole
@@ -257,10 +257,10 @@ deliverable.
 \begin{rubricbox}
 Total \textbf{100 pts}; pass mark 50.
 \begin{itemize}[leftmargin=*, nosep]
-  \item \textbf{HAZOP rigour (20):} $\geq6$ rows, paired safety+cyber causes,
-        each cyber cause correctly phase-tagged; $\geq3$ target the SIS itself.
-  \item \textbf{SIL math (20):} per-subsystem $\mathrm{PFD}_{avg}$ computed,
-        summed, SIL band stated, dominant term identified; within $\sim2\times$.
+  \item \textbf{HAZOP rigour (20):} ≥\,6 rows, paired safety+cyber causes,
+        each cyber cause correctly phase-tagged; ≥\,3 target the SIS itself.
+  \item \textbf{SIL math (20):} per-subsystem PFD\textsubscript{avg} computed,
+        summed, SIL band stated, dominant term identified; within \textasciitilde2\texttimes.
   \item \textbf{Independence analysis (25):} correct per-layer defeat verdict,
         names the common cause, before/after residual frequency with the
         order-of-magnitude loss. This is the core master-level skill.

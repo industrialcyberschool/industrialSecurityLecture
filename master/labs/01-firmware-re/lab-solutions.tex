@@ -4,7 +4,7 @@
 \def\labNumber{01}
 \def\labTitle{Firmware Reverse Engineering -- First Cut -- Solutions}
 \def\labSection{01}
-\def\labTime{45 min}
+\def\labTime{3\textendash{}4 hours}
 
 \input{../../../template/lab-preamble.tex}
 
@@ -116,10 +116,11 @@ int check_login(char *user, char *pass) {
 }
 \end{lstlisting}
 
-This pattern (the ZTE F660 ``Zte521'' web backdoor is the textbook
-real-world case, CVE-2014-2321 being a sibling backdoor on the same
-family) gives unauthenticated-equivalent admin access independent of
-the configured password. Equally acceptable findings: an OTA updater
+This pattern gives unauthenticated-equivalent admin access independent
+of the configured password. (The sample string is illustrative; the
+textbook real-world web-admin backdoor on that vendor family is
+CVE-2014-2321, \texttt{web\_shell\_cmd.gch} on ZTE F460/F660, which
+grants administrative access without the configured password.) Equally acceptable findings: an OTA updater
 that checks only a CRC/MD5 and no signature (CWE-345/CWE-347), or
 \texttt{system()} reached with an attacker-controlled filename
 (CWE-78). Full marks require the function name/address, the decompiler

@@ -2,143 +2,260 @@
 
 \def\courseTitle{Industrial Security (Bachelor)}
 \def\labNumber{06}
-\def\labTitle{Real CVE Walk-Through -- Solutions}
+\def\labTitle{Find, Score, and Triage a Real OT Vulnerability -- Solutions}
 \def\labSection{06}
-\def\labTime{45 min}
+\def\labTime{75\textendash{}105 min}
 
 \input{../../../template/lab-preamble.tex}
+\usepackage{needspace}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 
 \begin{document}
 \labheader
 
 \begin{goalbox}
-Lecturer / TA reference for Lab 06: a fully worked CISA advisory decomposition, an environmental-CVSS re-scoring example, the annotated safe-nmap profile against the lab PLC, the survival check, and a grading rubric.
+Lecturer / TA reference for Lab 06. It follows the lab sheet step by step (Step 0 to Step 8): a fully worked advisory decomposition, the CVSS environmental arithmetic for both environments, the expected SBOM and nmap results against the lab PLC, a model ATT\&CK mapping and action plan, and a grading rubric that matches the seven deliverable items.
 \end{goalbox}
 
-\begin{solutionbox}{Part 1, Steps 1--2 -- worked advisory: ICSA-22-102-02}
-Reference advisory: \textbf{ICSA-22-102-02}, \emph{Rockwell Automation Logix Controllers}, originally published \textbf{12 April 2022} by CISA. Use this as the canonical worked example; any current advisory of comparable depth is acceptable from a student.
+\section*{Pre-flight}
 
+\begin{solutionbox}{Step 0 -- Stack up, PLC answers}
+\texttt{docker compose ps} should list \texttt{is-openplc}, \texttt{is-openplc-init} (exited after the bootstrap), \texttt{is-opcua}, \texttt{is-mqtt}, \texttt{is-zeek}, \texttt{is-landing} and \texttt{is-student}. Only \texttt{is-openplc} defines a health check, so only it shows \texttt{(healthy)}; the others show \texttt{Up}. The PLC is \texttt{172.28.0.10} on \texttt{is-lab} (\texttt{172.28.0.0/16}).
+
+The \texttt{curl | grep} on \texttt{/login} returns the OpenPLC branding lines of the login page. Whether a version or build number appears depends on the image (\texttt{atripathy86/openplc-runtime:latest}); many builds print only the product name. \textbf{Model answer:} record exactly what was printed; if no version is shown, record that as a finding (``web UI does not disclose a version'') and use the image tag plus digest as the version proxy:
+\begin{lstlisting}[language=bash]
+docker image inspect atripathy86/openplc-runtime:latest \
+  --format '{{index .RepoDigests 0}}'
+\end{lstlisting}
+A \texttt{:latest} tag is not a version. Students who write ``OpenPLC latest'' should be pushed to the digest.
+\end{solutionbox}
+
+\needspace{30\baselineskip}
+\section*{Part A --- Find and decompose a real advisory}
+
+\begin{solutionbox}{Steps 1--2 -- worked advisory: ICSA-22-286-04 (third reference)}
 \begin{center}\footnotesize
-\begin{tabular}{@{}p{3.6cm}p{11.0cm}@{}}
+\begin{tabular}{@{}L{3.5cm}L{11.6cm}@{}}
 \toprule
-\textbf{Field} & \textbf{Value} \\
+\textbf{Field} & \textbf{Value (quoted or condensed from the advisory)} \\
 \midrule
-ICSA ID                 & \texttt{ICSA-22-102-02} \\
-Publish date            & 12 Apr 2022 (updated thereafter by CISA) \\
-Vendor                  & Rockwell Automation \\
-Affected products       & Logix Designer (Studio 5000) + ControlLogix 5570/5580, CompactLogix 5370/5380/5480, GuardLogix 5570/5580, Compact GuardLogix 5370/5380 \\
-Affected firmware       & Controllers running affected versions prior to the fixed firmware listed by the vendor PSIRT (see Rockwell PN1645) \\
-CVE ID                  & \texttt{CVE-2022-1161} (controller side; companion \texttt{CVE-2022-1159} covers the Studio~5000 side) \\
-CVSS v3.1 base score    & \texttt{10.0 (Critical)} \\
-CVSS v3.1 vector        & \texttt{CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H} \\
-CWE                     & \texttt{CWE-20} Improper Input Validation (``forged logic download'' -- user-readable logic differs from logic actually executed) \\
-Pre-conditions          & Network reachability of the controller's EtherNet/IP service (TCP/UDP \texttt{44818}, TCP \texttt{2222}); no authentication required if the controller is not in \emph{Run-mode key} hardware lock; no user interaction \\
-Stated impact           & Attacker can write modified ladder/structured-text logic to the controller while the engineering workstation continues to display the original program -- a stealthy logic-tamper primitive \\
-Known exploitation      & Proof-of-concept disclosed by Claroty (Team82); no confirmed in-the-wild abuse at publish date \\
-Vendor mitigation       & Apply fixed firmware per Rockwell PSIRT advisory \texttt{PN1645}; set the controller mode switch to \textbf{RUN} (hardware key) to block remote program downloads \\
-CISA mitigation         & Minimise network exposure (controllers not Internet-facing), place behind firewalls, isolate from business network, use secure remote access (VPN) and update the VPN, perform impact analysis before deploying \\
+ICSA-ID & \texttt{ICSA-22-286-04}: 2022, day 286 (13 Oct), 4th advisory that day \\
+Vendor / product & Siemens, \emph{SIMATIC S7-1200 and S7-1500 CPU Families} \\
+Affected versions & S7-1500 CPU family (incl.\ related ET200 CPUs, SIPLUS) prior to V2.9.2; S7-1200 CPU family prior to V4.5.0; Drive Controller prior to V2.9.2; S7-1500 Software Controller and ET 200SP Open Controller CPU 1515SP PC2 prior to V21.9; S7-PLCSIM Advanced prior to V4.0; ET 200SP Open Controller CPU 1515SP PC: all versions \\
+CVE & \texttt{CVE-2022-38465} \\
+CWE & \texttt{CWE-522} Insufficiently Protected Credentials (built-in global private key insufficiently protected) \\
+CVSS v3.1 & \textbf{9.3}, \texttt{CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H}\ (CISA and Siemens; NVD's own score is 7.8, \texttt{AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H}) \\
+Stated impact & An attacker who extracts the family-wide key from one CPU offline can read protected configuration data and attack legacy PG/PC and HMI communication of every CPU in that family \\
+Vendor mitigation & Update to the fixed version, migrate and redeploy the project, set the CPU to ``Only allow PG/PC and HMI communication'' (TLS); no fix planned for CPU 1515SP PC; use legacy communication only on trusted networks; protect TIA Portal project, CPU and memory cards \\
+CISA mitigation & Impact analysis and risk assessment before deploying measures; report suspected activity to CISA; follow CISA defence-in-depth guidance \\
+Vendor PSIRT & Siemens \texttt{SSA-568427}, published 11 Oct 2022 (Patch Tuesday); CISA twin 13 Oct 2022, a two-day gap. CISA stopped updating Siemens advisories after the initial release in Jan 2023, so SSA-568427 is the live source \\
+Known exploited? & Not on the KEV catalog (NVD shows no KEV entry). CISA: ``no known public exploits specifically target this vulnerability''; reported by Tal Keren, Claroty \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-{\footnotesize\emph{Sources:} CISA, \emph{ICSA-22-102-02 Rockwell Automation Logix Controllers}, 12 Apr 2022 \textbar{} Rockwell PSIRT \texttt{PN1645}, 2022 \textbar{} Claroty Team82, \emph{Evil PLC \& Forged Logic Download}, 2022.}
+\textbf{What to look for in student tables.} The affected-version band is quoted, not paraphrased; the vector is complete; the CISA and vendor scores are both recorded when they differ (here 9.3 vs NVD 7.8); KEV status is stated explicitly, including ``not listed''.
+
+{\footnotesize\emph{Sources:} CISA, \emph{ICSA-22-286-04 Siemens SIMATIC S7-1200 and S7-1500 CPU Families}, Oct 2022 \textbar{} Siemens ProductCERT \texttt{SSA-568427}, 11 Oct 2022 \textbar{} NIST NVD, \texttt{CVE-2022-38465}.}
 \end{solutionbox}
 
-\begin{solutionbox}{Part 1, Step 3 -- environmental re-scoring (PLC behind a data diode)}
-Same controller, deployed in a small water utility behind a hardware one-way data diode (process LAN $\rightarrow$ historian only; no inbound path):
+\needspace{22\baselineskip}
+\section*{Part B --- Re-score for your environment}
 
-\begin{itemize}[leftmargin=*, nosep]
-  \item \texttt{MAV:A} -- Modified Attack Vector \emph{Adjacent}. The diode breaks routed L3 reachability; only an attacker already on the local OT segment can talk EtherNet/IP to the controller.
-  \item \texttt{MAC:H} -- Modified Attack Complexity \emph{High}. The attacker must first defeat physical/network access controls (cabinet lock, managed switch, 802.1X) to land on that segment.
-  \item \texttt{MPR:N} -- no authentication on the protocol itself, unchanged.
-  \item \texttt{MUI:N} -- no user interaction needed, unchanged.
-  \item \texttt{MS:U} -- Modified Scope \emph{Unchanged}. The diode prevents the compromised controller from being used as a pivot back into IT; the blast radius stops at the OT cell.
-  \item \texttt{MC:H / MI:H / MA:H} -- once on-segment, impact on the process is still total.
-  \item Environmental requirements (utility is safety-relevant): \texttt{CR:H, IR:H, AR:H}.
-\end{itemize}
+\begin{solutionbox}{Step 3 -- CVSS environmental scoring}
+Values below were computed with the CVSS v3.1 specification formulas (same results as the FIRST calculator). The air-gapped modifiers are the lab's: \texttt{MAV:P/MAC:H/MPR:H/CR:L/IR:H/AR:M}; the single-firewall case sets only \texttt{MAV:A}.
 
-Modified vector:
-\begin{quote}
-\ttfamily\small CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H/\\MAV:A/MAC:H/MS:U/CR:H/IR:H/AR:H
-\end{quote}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{7.2cm}L{1.1cm}L{3.1cm}L{3.1cm}@{}}
+\toprule
+\textbf{Base vector} & \textbf{Base} & \textbf{Air-gapped DMZ} & \textbf{Single firewall} \\
+\midrule
+\texttt{AV:L/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H} (worked example) & 9.3 & \textbf{7.0} & \textbf{9.7} \\
+\texttt{AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H} (ICSA-23-103-10, sheet example) & 7.5 & \textbf{3.8} & \textbf{6.5} \\
+\texttt{AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N} (confidentiality-only 7.5) & 7.5 & \textbf{2.0} & \textbf{6.5} \\
+\texttt{AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H} (generic 9.8 RCE) & 9.8 & \textbf{6.1} & \textbf{8.8} \\
+\bottomrule
+\end{tabular}
+\end{center}
 
-Environmental score drops from \textbf{10.0 Critical} to roughly \textbf{7.0--7.5 High} (exact value depends on the calculator; accept anything in the \textbf{6.8--7.6} band with the justifications above). Teaching point: the vulnerability is just as dangerous \emph{if} the attacker gets on-segment -- the diode bought \emph{exposure} reduction, not \emph{impact} reduction.
-\end{solutionbox}
-
-\begin{solutionbox}{Part 2 -- safe nmap against the lab PLC}
-Exact command students run inside the student container:
-
+Worked modified vector for the example:
 \begin{lstlisting}[language=bash]
-$ docker compose exec student \
-    nmap -sT -Pn -n --max-rate 5 --scan-delay 200ms \
-         -p 502,8080 172.28.0.10
+CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H/MAV:P/MAC:H/MPR:H/CR:L/IR:H/AR:M
 \end{lstlisting}
 
-Flag-by-flag justification:
+\textbf{Teaching points.}
 \begin{itemize}[leftmargin=*, nosep]
-  \item \texttt{-sT} -- full TCP connect via the OS stack, \emph{not} raw SYN. Fragile PLC TCP stacks (legacy Schneider, older Siemens S7) have crashed on half-open SYN floods; a clean 3-way handshake plus RST is the safest probe.
-  \item \texttt{-Pn} -- skip host discovery. Many PLCs and ICS gateways drop or rate-limit ICMP; without \texttt{-Pn} nmap would mark the target ``down'' and never scan it.
-  \item \texttt{-n} -- no DNS resolution. Avoids leaking the target IP to a DNS resolver and removes a source of timing jitter.
-  \item \texttt{--max-rate 5} -- cap at 5 packets per second. Well below any documented denial-of-service threshold for ICS devices.
-  \item \texttt{--scan-delay 200ms} -- force at least 200\,ms between probes. Belt-and-braces with \texttt{--max-rate}; the two together guarantee a gentle scan even if nmap recalculates timing.
-  \item \texttt{-p 502,8080} -- only the two ports the lab actually uses (Modbus/TCP and the OpenPLC web UI). No port sweep, no UDP, no fingerprinting probes.
+  \item The sheet's hints (``below 4'' for the ICSA-23-103-10 vector, ``about 6'' for a 9.8 RCE) match the calculator: 3.8 and 6.1. Impact re-weighting matters as much as reachability: a confidentiality-only 7.5 drops to 2.0 because \texttt{CR:L} discounts its only impact, while the RCE stays at 6.1 because \texttt{IR:H} keeps integrity weighted up. Grade against the calculator.
+  \item The worked example has a \emph{local} base vector, so \texttt{MAV:A} in the single-firewall case \emph{raises} the score (9.3 to 9.7): the environment makes the device easier to reach than the vendor assumed. Good students notice this.
+  \item For network base vectors \texttt{MAV:A} trims about one point (9.8 to 8.8, 7.5 to 6.5): the lesson of the step stands, one firewall barely moves the number while a diode plus airlock moves it a lot.
 \end{itemize}
-
-Expected output (abridged):
-\begin{lstlisting}[language=bash]
-Starting Nmap 7.94 ( https://nmap.org ) at 2026-... CET
-Nmap scan report for 172.28.0.10
-Host is up (0.00050s latency).
-
-PORT     STATE SERVICE
-502/tcp  open  mbap
-8080/tcp open  http-proxy
-
-Nmap done: 1 IP address (1 host up, 2 ports scanned) in ~1.6s
-\end{lstlisting}
 \end{solutionbox}
 
-\begin{solutionbox}{Part 2 -- forbidden flags and why}
-Do \textbf{not} run any of the following against a real PLC (or this lab, which mimics one):
+\needspace{26\baselineskip}
+\section*{Part C --- SBOM and shared components}
+
+\begin{solutionbox}{Step 4 -- SBOM hunt}\raggedright
+\textbf{Stack check.} The stack ships no SBOM; students save one to \texttt{\_stack/captures/sbom.cdx.json} (seen as \texttt{/labs/captures/sbom.cdx.json} in \texttt{is-student}). If the file is missing, grep prints \texttt{No such file or directory} before each ``not found'': that is not a clean result (see below).
+
+\textbf{Keycloak example} (CycloneDX \texttt{bom-examples}, \texttt{SBOM/keycloak-10.0.2/bom.json}, 903 components, checked Dec 2026): Treck, VxWorks/IPnet and OpenSSL are not found. The log4j grep hits several components: \texttt{log4j:log4j 1.2.17}, \texttt{log4j-api 2.10.0}, \texttt{log4j-to-slf4j 2.10.0} and the slf4j bridges. None is \texttt{log4j-core}, the only artifact affected by CVE-2021-44228, so \emph{Log4Shell does not apply}; the name match is the lesson. The real finding is log4j 1.2.17: end-of-life, affected by CVE-2019-17571 (SocketServer deserialization, up to 1.2.17) and CVE-2021-4104 (JMSAppender, 1.2.x, needs write access to the config). Action: ask the vendor to drop log4j 1.x; confirm SocketServer and JMSAppender are unused.
+
+Reference facts for any hit, from NVD:
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{2.4cm}L{4.4cm}L{4.4cm}L{3.8cm}@{}}
+\toprule
+\textbf{Component} & \textbf{CVE range} & \textbf{Affected} & \textbf{Next action} \\
+\midrule
+Treck TCP/IP (Ripple20) & CVE-2020-11896 to -11914 & Treck stack before 6.0.1.66 & Ask the device vendor for a firmware with 6.0.1.66+; block IP-in-IP / tunnelling at the zone boundary \\
+VxWorks IPnet (URGENT/11) & CVE-2019-12255 to -12265 (eleven CVEs) & VxWorks 6.5 to 6.9.4 and Vx7, depending on the CVE & Vendor firmware update; IDS rules for malformed TCP urgent-pointer / IP options \\
+Apache log4j & CVE-2021-44228 (KEV-listed 10 Dec 2021) & \texttt{log4j-core} 2.0-beta9 to 2.15.0, except 2.3.1, 2.12.2, 2.12.3 & Treat as urgent: KEV listing; upgrade or remove the JNDI lookup class \\
+OpenSSL & No single CVE: compare the version with the OpenSSL support list & 1.0.2 and 1.1.1 are end-of-life & Record the version; ask the vendor for its patch policy \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A complete answer for each hit gives (a) whether a fixed version exists, (b) whether the hit is inside the affected range (a version string, not just a name match), (c) the asset-owner action. If the SBOM is clean, the sentence from the sheet (``clean for the four checks I ran; re-check quarterly'') is the full answer.
+
+{\footnotesize\emph{Sources:} NIST NVD entries for CVE-2020-11896, CVE-2020-11914, CVE-2019-12255 to CVE-2019-12265, CVE-2021-44228, CVE-2019-17571, CVE-2021-4104 \textbar{} CISA KEV catalog \textbar{} CycloneDX, \texttt{bom-examples} (GitHub).}
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\section*{Part D --- Scan your own PLC, carefully}
+
+\begin{solutionbox}{Step 5a -- banner, version, open services}
+Expected from the stack definition: \texttt{502/tcp open} (Modbus, opened by the \texttt{openplc-init} bootstrap that loads \texttt{conveyor.st} and starts the PLC) and \texttt{8080/tcp open} (the OpenPLC web UI, a Python/Flask application, so \texttt{-sV} usually reports a Werkzeug/Python HTTP server). Nothing else in the stack binds 80, 102, 443 or 4840 on \texttt{172.28.0.10} (OPC~UA lives on \texttt{.11}). Whether 20000 (DNP3) and 44818 (EtherNet/IP) show open depends on the OpenPLC runtime settings saved in the image (both servers exist in OpenPLC and can be enabled in \emph{Settings}); accept either result if it matches the student's own output.
+
+Note: Zeek shares the PLC's network namespace (\texttt{network\_mode: service:openplc}) but listens passively and opens no ports.
+\end{solutionbox}
+
+\needspace{6\baselineskip}
+\begin{solutionbox}{Step 5b -- protocol-specific scripts}
 \begin{itemize}[leftmargin=*, nosep]
-  \item \texttt{-sV} (version detection) -- sends protocol-specific probes (\texttt{NULL}, Modbus malformed PDUs, HTTP \texttt{OPTIONS}, etc.). Documented to lock ladder-logic memory regions on several controllers and to crash older Schneider Modicon Quantum CPUs during banner grabs.
-  \item \texttt{-O} (OS fingerprint) -- sends crafted TCP/IP packets (out-of-order flags, weird window sizes). Legacy ICS TCP stacks have rebooted under \texttt{-O}.
-  \item \texttt{--script} / \texttt{-sC} -- NSE scripts vary wildly in safety; \texttt{modbus-discover}, \texttt{s7-info}, etc.\ have all triggered comms faults on production PLCs.
-  \item \texttt{-A} -- shorthand for \texttt{-O -sV -sC --traceroute}: combines everything above. \textbf{Never} use it on OT.
+  \item \texttt{modbus-discover} on 502: the port answers Modbus; the script tries unit IDs and the Report Slave ID / device identification requests. OpenPLC typically answers with little or no identification text, so the useful output is ``a Modbus server answers on unit 1'' (unit 1 is what \texttt{modbus\_read.py} uses).
+  \item \texttt{s7-info} on 102: port closed, script does not run, no output.
+  \item \texttt{enip-info} on 44818: no output unless the EtherNet/IP server is enabled; even then OpenPLC's identity data is minimal.
 \end{itemize}
-
-{\footnotesize\emph{Sources:} Digital Bond / Project Basecamp, \emph{ICS Device Failure Modes During Active Scanning}, 2012 \textbar{} ICS-CERT, \emph{Recommended Practice: Updating Antivirus in an Industrial Control System}, 2011 -- both document the historical fragility.}
+Model sentence: ``Protocol scripts only fire where that protocol answers; silence from \texttt{s7-info} means \emph{no S7 here}, not \emph{S7 is safe}.''
 \end{solutionbox}
 
-\begin{solutionbox}{Part 2 -- post-scan survival check}
-After the nmap run, the student must re-run the Lab 02 read script:
-\begin{lstlisting}[language=bash]
-$ docker compose exec student python3 /labs/scripts/modbus_read.py
-Registers 0..9: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-\end{lstlisting}
-A successful read of \textbf{exactly 10 registers} proves the Modbus/TCP server is still responsive and the IEC task is still cycling. If the script throws \texttt{ConnectionRefusedError} or hangs past 5\,s, the PLC stack did not survive the scan -- collect the nmap command actually issued, the container logs (\texttt{docker compose logs openplc}), and stop further scanning until the runtime is restarted.
+\needspace{8\baselineskip}
+\begin{solutionbox}{Step 5c -- vuln scripts, triaged}
+The exact script list depends on the nmap version in \texttt{debian:bookworm-slim}, so grade the reasoning, not a fixed list. Typical findings on 8080 and how to tag them:
+
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{4.2cm}L{2.0cm}L{8.8cm}@{}}
+\toprule
+\textbf{Finding} & \textbf{Tag} & \textbf{Why} \\
+\midrule
+Web UI is plain HTTP on 8080 & Confirmed & The stack exposes \texttt{http://172.28.0.10:8080}; credentials cross the wire in clear text (visible in a capture) \\
+Default credentials \texttt{openplc/openplc} accepted & Confirmed & Not from nmap: \texttt{bootstrap-openplc.sh} logs in with exactly these defaults. Verify by logging in \\
+Cookie without \texttt{HttpOnly} / \texttt{Secure} & Plausible & Check the \texttt{Set-Cookie} header with \texttt{curl -i} before reporting \\
+CSRF (\texttt{http-csrf}) on login or settings forms & Plausible & Forms carry no anti-CSRF token in many OpenPLC builds; confirm by reading the form HTML \\
+\texttt{http-slowloris-check} ``LIKELY VULNERABLE'' & Plausible / Noise & Heuristic based on connection timing; on a lab-only port it has no impact, and the result is not reproducible evidence \\
+Generic CVE matched on a server banner & Noise & Unless the affected version range matches the banner from Step 0 / 5a, a name match is not a finding \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A good answer also notes that 502 produces nothing from the \texttt{vuln} category: the most serious weakness (unauthenticated Modbus writes, proven in Lab 04) has no NSE ``vuln'' script. A scanner's silence is not assurance.
 \end{solutionbox}
 
+\needspace{24\baselineskip}
+\section*{Part E --- Make the findings actionable}
+
+\begin{solutionbox}{Step 6 -- ATT\&CK for ICS mapping (model table)}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{3.6cm}L{1.2cm}L{3.5cm}L{6.7cm}@{}}
+\toprule
+\textbf{Finding} & \textbf{T-ID} & \textbf{Technique} & \textbf{Mitigation} \\
+\midrule
+Modbus write without auth (502) & T0855 & Unauthorized Command Message & Deny TCP/502 into the PLC zone except from the SCADA/HMI host; alert on Modbus FC 5/6/15/16 from any other source \\
+ & T0836 & Modify Parameter & Same filter; periodic read-back of setpoints against a golden copy \\
+Default web credentials & T0812 & Default Credentials & Change the \texttt{openplc} password; restrict 8080 to the engineering host \\
+ & T0859 & Valid Accounts & Named accounts, no shared logins; log web-UI logins \\
+S7 family key extractable (worked advisory) & T0859 & Valid Accounts (key material as a credential) & Firmware update plus ``Only allow PG/PC and HMI communication''; protect project files and memory cards \\
+Web UI discloses device details & T0888 & Remote System Information Discovery & Place the UI behind the engineering jump host only \\
+nmap reconnaissance & T0846 / T0840 & Remote System Discovery / Network Connection Enumeration & IDS alert on port sweeps into the PLC zone \\
+Firmware upload without auth (Modipwn class) & T0857 & System Firmware & Run-mode key / write-protect; allow-list engineering workstations \\
+\bottomrule
+\end{tabular}
+\end{center}
+Expected answer to ``which two techniques cover most findings'': \textbf{T0855} and \textbf{T0859} in most briefs (unauthenticated command channel and credentials). Accept another pair if the student's findings support it.
+\end{solutionbox}
+
+\needspace{8\baselineskip}
+\begin{solutionbox}{Step 7 -- this week, this quarter (model lists)}
+\textbf{This week (zero downtime):}
+\begin{enumerate}[leftmargin=*, nosep]
+  \item Firewall: allow TCP/502 to \texttt{172.28.0.10} only from the HMI host; deny from office VLANs.
+  \item Restrict the web UI (8080) to one engineering jump host; change the default password.
+  \item IDS: alert on Modbus write function codes from unexpected sources (Lab 08's Zeek notice does exactly this).
+  \item Disable unused PLC services (DNP3, EtherNet/IP) if the process does not use them.
+  \item Back up the PLC program and current setpoints as the golden reference.
+\end{enumerate}
+\textbf{This quarter (durable fix):}
+\begin{enumerate}[leftmargin=*, nosep]
+  \item Firmware/runtime update plan tied to the vendor advisory's fixed version.
+  \item Bench-test on an offline twin; agree a change window with operations.
+  \item Rollback plan: previous firmware image and program backup verified restorable.
+  \item Post-change re-assessment: repeat Step 5 and the Lab 04 write test.
+  \item Asset-owner patch cycle documented per IEC 62443-2-3.
+\end{enumerate}
+\textbf{Self-check answer.} Firewall rules, IDS signatures and network restrictions survive a firmware rollback; the firmware fix itself and any device-side setting introduced by the new firmware (e.g.\ TLS-only PG/PC communication) do not.
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\section*{Part F --- Stretch (optional)}
+
+\begin{solutionbox}{Step 8 -- one CVE in depth}
+Key facts a good paragraph contains:
+\begin{itemize}[leftmargin=*, nosep]
+  \item \textbf{URGENT/11} (Armis, July 2019): eleven bugs in the IPnet TCP/IP stack of Wind River VxWorks, six of them critical remote code execution; CVE-2019-12255 to -12265. IPnet also shipped in other RTOSes through earlier acquisitions, so a VxWorks-only patch view misses devices.
+  \item \textbf{Ripple20} (JSOF, June 2020): nineteen bugs in the Treck TCP/IP stack, CVE-2020-11896 to -11914, fixed in Treck 6.0.1.66. The stack was licensed, rebranded and embedded by many vendors, so owners often did not know it was there.
+  \item \textbf{CODESYS CoDe16} (Microsoft, Aug 2023): sixteen vulnerabilities in the CODESYS V3 SDK (CVE-2022-47378 to -47393, published May 2023), denial of service and in some cases code execution, reaching every vendor that OEMs the runtime.
+  \item \textbf{NAME:WRECK} (Forescout Research Labs and JSOF, 13 Apr 2021): nine DNS-parsing vulnerabilities in four TCP/IP stacks (FreeBSD, Nucleus NET, IPnet, NetX), ranging from denial of service to remote code execution (e.g.\ CVE-2020-15795 in Nucleus NET, CVE-2020-7461 in FreeBSD). Forescout's ``100 million devices'' figure is an extrapolation, not a count; CISA issued an alert on 15 Apr 2021.
+\end{itemize}
+For (b), accept the counts stated in the primary report the student cites, with the citation. For (d) and (e): the vulnerable code sits in a shared component; each downstream vendor must ship its own update, and an SBOM tells the asset owner which devices contain the component before the vendor advisories arrive.
+
+{\footnotesize\emph{Sources:} NIST NVD, CVE-2019-12255 to -12265, CVE-2020-11896 to -11914, CVE-2022-47378 to -47393 \textbar{} Forescout \& JSOF, \emph{NAME:WRECK}, Apr 2021 \textbar{} CISA alert ``NAME:WRECK DNS Vulnerabilities'', 15 Apr 2021.}
+\end{solutionbox}
+
+\needspace{8\baselineskip}
+\begin{solutionbox}{Self-check -- expected one-line answers}
+\begin{itemize}[leftmargin=*, nosep]
+  \item ICSA-ID = year, day-of-year, sequence. The vendor-to-CISA gap (two days for SSA-568427 / ICSA-22-286-04) is the window in which only readers of the vendor feed know; for Siemens, the SSA is also the only document that gets updated.
+  \item The score moves when modifiers change the exploitability path (\texttt{MAV}, \texttt{MAC}, \texttt{MPR}) or re-weight impact (\texttt{CR/IR/AR}); it barely moves when only one modifier changes.
+  \item A ten-second scan still finds the open ports and banners; it would not complete the slow \texttt{vuln} heuristics (slowloris-style checks, crawls), which are the least trustworthy anyway.
+  \item Rollback: see Step 7.
+  \item Two techniques: see Step 6.
+\end{itemize}
+\end{solutionbox}
+
+\needspace{8\baselineskip}
 \begin{solutionbox}{Common student mistakes}
 \begin{itemize}[leftmargin=*, nosep]
-  \item \textbf{\texttt{nmap -sS}} -- raw SYN scan; needs \texttt{root}/\texttt{CAP\_NET\_RAW} in the container and is exactly the half-open behaviour that has crashed legacy PLC stacks. Mark down even though the lab container ``survives'' it.
-  \item \textbf{Default scan with no rate cap} -- \texttt{nmap 172.28.0.10} alone fires $\sim$1000 probes at line rate; cite that pps figure when grading.
-  \item \textbf{Wrong target IP} -- scanning \texttt{127.0.0.1} from inside \texttt{is-student} hits the student container, not OpenPLC. Correct target is \texttt{172.28.0.10}.
-  \item \textbf{\texttt{-A} aggressive scan} -- collects everything (\texttt{-O -sV -sC --traceroute}). Auto-fail this part.
-  \item \textbf{Skipping the survival check} -- nmap completing successfully is not evidence the PLC is healthy; only the follow-up \texttt{modbus\_read.py} is.
-  \item \textbf{Citing the wrong vendor advisory} -- students sometimes paraphrase a news article instead of the CISA ICSA page; require the \texttt{ICSA-YY-NNN-NN} identifier and the vendor PSIRT number.
+  \item \textbf{Paraphrasing the affected-version field} (``older firmware'') instead of quoting the band. Without it the ``are we affected?'' question cannot be answered.
+  \item \textbf{Copying the vector without the \texttt{CVSS:3.1/} prefix or with fields missing}; the calculator then silently defaults.
+  \item \textbf{Quoting the sheet's rough hints} (``below 4'', ``about 6'') instead of the calculator output (Step 3 table).
+  \item \textbf{Reporting the SBOM as ``clean''} when the grep ran against a file that does not exist, or \textbf{reporting Log4Shell} on a log4j name match without \texttt{log4j-core} in range.
+  \item \textbf{Removing \texttt{--max-rate} / \texttt{--scan-delay}} or adding \texttt{-T4}, \texttt{-A}; or scanning \texttt{127.0.0.1} from inside \texttt{is-student} (that is the student container, not the PLC).
+  \item \textbf{Tagging every nmap line ``Confirmed''}, or justifying a tag with ``it is a CVE''.
+  \item \textbf{``Buy a product'' as a mitigation} in Step 6, or a this-week list that needs downtime.
 \end{itemize}
 \end{solutionbox}
 
+\needspace{10\baselineskip}
 \begin{rubricbox}
 \begin{itemize}[leftmargin=*, nosep]
-  \item \textbf{3 pts} -- advisory decomposition complete: ICSA ID, vendor, affected models + firmware band, CVE ID(s), CVSS v3.1 vector \emph{and} score, CWE, vendor mitigation, CISA mitigation.
-  \item \textbf{2 pts} -- environmental re-score: at least \texttt{MAV}, \texttt{MAC}, \texttt{MS} modifiers justified in writing; numerical result within $\pm$0.5 of the worked answer.
-  \item \textbf{2 pts} -- safe-nmap command run exactly as specified (\texttt{-sT -Pn -n --max-rate 5 --scan-delay 200ms -p 502,8080}) against \texttt{172.28.0.10}; output captured.
-  \item \textbf{1 pt} -- post-scan \texttt{modbus\_read.py} returns the expected 10-register vector.
-  \item \textbf{2 pts} -- short written paragraph (3--5 sentences) on \emph{why} \texttt{-sV}, \texttt{-O}, \texttt{-A}, \texttt{--script} are unsafe against real PLCs, with at least one concrete vendor/incident reference.
+  \item \textbf{2 pts} -- Step 2 table complete: ICSA-ID decoded, affected-version band quoted, CVE, CWE, full vector and score, vendor and CISA mitigations, PSIRT cross-reference with date gap, KEV status.
+  \item \textbf{2 pts} -- Step 3: both modified vectors (air-gapped DMZ, single firewall) with calculator scores within 0.1 of the FIRST calculator, plus one sentence on why they differ.
+  \item \textbf{1 pt} -- Step 4: component, version, CVE, action for each hit, or a justified ``clean'' (a name match outside the affected range is not a hit).
+  \item \textbf{2 pts} -- Step 5: open ports recorded from 5a; every 5c finding tagged \emph{Confirmed / Plausible / Noise} with a reason tied to evidence.
+  \item \textbf{1.5 pts} -- Step 6: one \texttt{Finding -- T-ID -- Technique -- Mitigation} line per finding, valid IDs, concrete mitigations.
+  \item \textbf{1.5 pts} -- Step 7: two lists of at most five lines; this-week items need no downtime.
+  \item \textbf{Bonus 1 pt} -- Step 8 paragraph covering (a) to (e) with a primary source.
 \end{itemize}
-Total: \textbf{10 pts}. Auto-deduct 2 pts for any forbidden flag in the submitted command history; auto-fail (0 pts on Part 2) if the student scanned an IP outside the lab subnet \texttt{172.28.0.0/24}.
+Total: \textbf{10 pts} (+1 bonus). Deduct 2 pts for any scan without the rate limits; 0 pts on Step 5 for any target outside \texttt{172.28.0.0/16}.
 \end{rubricbox}
 
 \end{document}

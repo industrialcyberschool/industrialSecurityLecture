@@ -4,9 +4,10 @@
 \def\labNumber{05}
 \def\labTitle{Secure-by-Design Architecture Workshop}
 \def\labSection{05}
-\def\labTime{4 hours, group of 3--4}
+\def\labTime{4 hours, group of 3\textendash{}4}
 
 \input{../../../template/lab-preamble.tex}
+\usepackage{needspace}
 
 \begin{document}
 \labheader
@@ -32,6 +33,7 @@ partially -- a greenfield design document is exactly the artefact an
 attacker most wants to steal. Keep the work to the supplied scenario.
 \end{warnbox}
 
+\needspace{12\baselineskip}
 \section*{Scenario -- the greenfield plant}
 
 You are the lead security architect on the FEED (Front-End Engineering
@@ -41,7 +43,7 @@ nothing: there is no legacy equipment, no installed base, no brownfield
 excuse. Whatever you specify now becomes contractually binding in the
 procurement packages, so design decisions made this week cost a few
 engineering hours; the same decisions made after commissioning cost an
-outage and 5--10$\times$ the money (INL CCE case studies).
+outage and 5--10\texttimes{} the money (INL CCE case studies).
 
 The process, top to bottom:
 \begin{itemize}\setlength{\itemsep}{1pt}
@@ -64,6 +66,7 @@ Drivers: the plant ships globally and is in scope for NIS2 (EU,
 statement; the corporate CISO wants a single brokered remote-access
 plane for the 14 OEM vendors who will support equipment for 20 years.
 
+\needspace{12\baselineskip}
 \section*{Pre-flight (optional, 10 min)}
 
 \begin{stepbox}{0 -- Tooling}
@@ -73,15 +76,17 @@ spreadsheet or markdown table for the matrices. If you want a reference
 topology to react against, the shared lab stack stands in for a single
 machine cell:
 \begin{lstlisting}[language=bash]
-cd master/labs/_stack 2>/dev/null || cd ../../bachelor/labs/_stack
+cd bachelor/labs/_stack        # from the repository root
 docker compose ps
 \end{lstlisting}
-Treat one running \texttt{openplc}+\texttt{opcua}+\texttt{historian}
-trio as \emph{one} of NorthCell's many machine cells -- it is the unit
+Treat one running \texttt{openplc}+\texttt{opcua}+\texttt{mqtt}
+trio (PLC, OPC~UA server, IIoT broker; the stack has no historian) as
+\emph{one} of NorthCell's many machine cells -- it is the unit
 you replicate across the floor, not the whole plant. Everything else
 in this lab is drawn and written, not typed.
 \end{stepbox}
 
+\needspace{12\baselineskip}
 \section*{Step 1 -- Zone \& conduit model + SL-T (IEC 62443-3-2)}
 
 \begin{stepbox}{1 -- Partition the plant and set a target SL per zone}
@@ -117,7 +122,7 @@ export, regulatory feeds).
 
 \medskip
 \noindent\textbf{Worked guidance.} SL-T scales with the SL-vector model
-of -3-2: estimate unmitigated risk per zone (likelihood $\times$
+of -3-2: estimate unmitigated risk per zone (likelihood \texttimes{}
 consequence), compare against the organisation's tolerable risk, and the
 gap sets the target. Z-SIS and the formation/dry-room areas are the only
 zones where an integrity attack moves \emph{atoms} into a hazard, so they
@@ -129,6 +134,7 @@ SL-T follows the highest zone it must protect, typically 3. Z-ENT is out
 of scope for the OT SL-T but still gets corporate IT controls.
 \end{stepbox}
 
+\needspace{12\baselineskip}
 \section*{Step 2 -- FR/SR specification per zone (IEC 62443-3-3)}
 
 \begin{stepbox}{2 -- Turn each SL-T into concrete system requirements}
@@ -168,6 +174,7 @@ the field): a documented, justified downgrade is good engineering; an
 undocumented one is a finding.
 \end{stepbox}
 
+\needspace{12\baselineskip}
 \section*{Step 3 -- Network design (Purdue, iDMZ, diodes, TSN)}
 
 \begin{stepbox}{3 -- Draw the reference network}
@@ -205,6 +212,7 @@ VLAN reachable only from a hardened jump host -- never in-band on the
 control VLAN.
 \end{stepbox}
 
+\needspace{12\baselineskip}
 \section*{Step 4 -- Component SL-C + procurement spec (IEC 62443-4-2)}
 
 \begin{stepbox}{4 -- Specify what you will buy, contractually}
@@ -239,6 +247,7 @@ not eligible for a 20-year capital line. Add a short acceptance hook:
 the component is rejected on arrival if any clause fails the on-site ATP.
 \end{stepbox}
 
+\needspace{12\baselineskip}
 \section*{Step 5 -- Secure remote-access pattern (PAM / jump host)}
 
 \begin{stepbox}{5 -- Design the one brokered access plane}
@@ -270,6 +279,7 @@ SL-T~3, its own monitoring, and is itself never reachable from the
 control zones inbound.
 \end{stepbox}
 
+\needspace{12\baselineskip}
 \section*{Step 6 -- Embed safety (IEC 61511 SIS) without coupling to BPCS}
 
 \begin{stepbox}{6 -- Keep safety independent of control and of attackers}
@@ -304,6 +314,7 @@ the entire point of an independent protection layer. Draw the SIS as a
 visibly separate stack with a single one-way arrow out.
 \end{stepbox}
 
+\needspace{12\baselineskip}
 \section*{Step 7 -- Secure-development \& patch-management lifecycle}
 
 \begin{stepbox}{7 -- Define how the design stays secure for 20 years}
@@ -337,6 +348,7 @@ the zone model from Step~1, signed off with operations and safety. Write
 the back-out plan \emph{before} you touch the running plant.
 \end{stepbox}
 
+\needspace{12\baselineskip}
 \section*{Troubleshooting -- common design anti-patterns}
 
 \begin{notebox}
@@ -365,6 +377,7 @@ before you submit:
 \end{itemize}
 \end{notebox}
 
+\needspace{12\baselineskip}
 \section*{Stretch -- threat-model the design (STRIDE / CCE)}
 
 \begin{stepbox}{8 -- Attack your own architecture (stretch)}
@@ -412,6 +425,7 @@ A reviewer should be able to read the dossier in fifteen minutes and
 reach the same SL-T assignments and zone boundaries you did.
 \end{deliverbox}
 
+\needspace{12\baselineskip}
 \section*{Further reading}
 
 \begin{notebox}

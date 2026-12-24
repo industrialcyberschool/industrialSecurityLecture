@@ -4,9 +4,10 @@
 \def\labNumber{06}
 \def\labTitle{Threat Intelligence for OT -- Build the Intel Product}
 \def\labSection{06}
-\def\labTime{3--4 hours}
+\def\labTime{3\textendash{}4 hours}
 
 \input{../../../template/lab-preamble.tex}
+\usepackage{needspace}
 
 \begin{document}
 \labheader
@@ -19,7 +20,7 @@ relationships), map your existing detections back to the techniques, run a
 Diamond Model analysis of one incident, and derive a consequence-driven set of
 prioritised intelligence requirements (PIRs) for a named sector. The
 deliverable is a 2-page threat assessment plus a machine-readable ATT\&CK layer
-JSON --- the kind of artefact a SOC and a plant security lead can both act on.
+JSON -- the kind of artefact a SOC and a plant security lead can both act on.
 \end{goalbox}
 
 \begin{warnbox}
@@ -39,7 +40,7 @@ assessed is \emph{analytic tradecraft}: can you turn a pile of public reporting
 into a structured, falsifiable, decision-useful intel product?
 
 Pick \textbf{one} threat group at Step 0 and carry it through the entire lab.
-Do not switch groups halfway --- consistency across artefacts is part of the grade.
+Do not switch groups halfway -- consistency across artefacts is part of the grade.
 
 \section*{Tooling / setup}
 
@@ -47,12 +48,12 @@ Do not switch groups halfway --- consistency across artefacts is part of the gra
 Choose one OT-relevant adversary and commit to it for the whole lab:
 
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{ELECTRUM / Sandworm} (Dragos / GRU Unit 74455) --- Industroyer,
+  \item \textbf{ELECTRUM / Sandworm} (Dragos / GRU Unit 74455) -- Industroyer,
         Industroyer2, the 2015/16 Ukraine grid attacks, CaddyWiper alongside.
-  \item \textbf{CHERNOVITE} (Dragos) --- author of the \textbf{PIPEDREAM /
+  \item \textbf{CHERNOVITE} (Dragos) -- author of the \textbf{PIPEDREAM /
         INCONTROLLER} cross-vendor ICS toolkit (CODESYS, OPC UA, Modbus,
         Omron, Schneider).
-  \item \textbf{VOLTZITE / Volt Typhoon} (Dragos / Microsoft) --- PRC
+  \item \textbf{VOLTZITE / Volt Typhoon} (Dragos / Microsoft) -- PRC
         living-off-the-land pre-positioning in US critical infrastructure
         (electric, water, comms).
 \end{itemize}
@@ -60,8 +61,8 @@ Choose one OT-relevant adversary and commit to it for the whole lab:
 Stand up the tools (all run locally; nothing here phones an attacker):
 \begin{lstlisting}[language=bash]
 # 1) ATT&CK Navigator -- run the official container locally
-docker run -d --rm -p 4200:4200 \
-  --name attack-navigator mitre/attack-navigator:latest
+docker run -d --rm -p 4200:80 --name attack-navigator \
+  ghcr.io/mitre-attack/attack-navigator:latest
 # open http://localhost:4200 and start a new "ICS" layer
 
 # 2) STIX 2.1 tooling -- the OASIS reference library
@@ -113,7 +114,7 @@ OT?
 Many real OT campaigns are \emph{dual-matrix}: enterprise techniques for the IT
 intrusion, ICS techniques for the OT impact. Split your profile into an
 \textbf{enterprise} sub-list and an \textbf{ICS} sub-list, and note the
-pivot point (the technique where the adversary crossed from IT into OT ---
+pivot point (the technique where the adversary crossed from IT into OT --
 typically a \texttt{T0883} Internet-Accessible Device or \texttt{T0822}
 External Remote Services hop).
 
@@ -129,7 +130,7 @@ one \texttt{intrusion-set} (or \texttt{threat-actor}), 2--3
 \texttt{attack-pattern} objects (each carrying an
 \texttt{external\_reference} to its ATT\&CK ICS \texttt{Txxxx} ID), 2--3
 \texttt{indicator} objects (use \emph{plausible, defanged} network or host
-indicators --- do not paste live C2 you cannot verify), and the
+indicators -- do not paste live C2 you cannot verify), and the
 \texttt{relationship} objects that wire them together
 (\texttt{uses}, \texttt{indicates}). Add TLP marking via the standard
 \texttt{marking-definition}.
@@ -165,8 +166,8 @@ stix2_validator campaign.json
 \end{lstlisting}
 
 \textbf{Expected output:} \texttt{campaign.json} that the validator accepts with
-no errors, containing $\geq$1 intrusion-set, $\geq$2 attack-patterns with
-ATT\&CK \texttt{external\_id}s, $\geq$2 indicators, and the relationships
+no errors, containing ≥\,1 intrusion-set, ≥\,2 attack-patterns with
+ATT\&CK \texttt{external\_id}s, ≥\,2 indicators, and the relationships
 linking them.
 \end{stepbox}
 
@@ -179,14 +180,14 @@ telemetry, and \emph{with what}. Inventory what detections you actually have:
 
 \begin{lstlisting}[language=bash]
 cd bachelor/labs/_stack && docker compose up -d
-ls zeek-logs/current/        # conn, modbus, notice logs available?
+ls zeek-logs/                # conn, modbus, notice logs available?
 docker compose exec student ls /labs/scripts/   # injectors to test against
 \end{lstlisting}
 
 Produce a coverage table: \texttt{Technique (Txxxx)} $\to$
 \texttt{Detection (Zeek notice / Sigma rule / none)} $\to$
 \texttt{Telemetry source} $\to$ \texttt{Coverage (full / partial / gap)}.
-Be honest about gaps --- naming a gap is worth more than overclaiming coverage.
+Be honest about gaps -- naming a gap is worth more than overclaiming coverage.
 
 \textbf{Expected output:} a coverage table where every Step 1 ICS technique has
 a row, with at least the \texttt{T0855}/\texttt{T0836} Modbus-write techniques
@@ -198,17 +199,17 @@ mapped to a real detection and at least two honest gaps identified.
 \begin{stepbox}{5 -- Diamond Model of one incident}
 Pick \emph{one} concrete incident attributed to your group and fill all four
 Diamond vertices plus the meta-features. Be specific: ``the adversary'' is not
-a fill --- \emph{which} sub-cluster, \emph{which} infrastructure, \emph{which}
+a fill -- \emph{which} sub-cluster, \emph{which} infrastructure, \emph{which}
 capability version.
 
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{Adversary} --- the named group and any sub-cluster / operator
+  \item \textbf{Adversary} -- the named group and any sub-cluster / operator
         tradecraft signature.
-  \item \textbf{Capability} --- the specific malware/tooling and its ATT\&CK
+  \item \textbf{Capability} -- the specific malware/tooling and its ATT\&CK
         techniques (cross-reference your Step 1 \texttt{Txxxx} IDs).
-  \item \textbf{Infrastructure} --- C2, staging, delivery (Type 1 adversary-owned
+  \item \textbf{Infrastructure} -- C2, staging, delivery (Type 1 adversary-owned
         vs.\ Type 2 hijacked).
-  \item \textbf{Victim} --- sector, asset class, the \emph{consequence} the
+  \item \textbf{Victim} -- sector, asset class, the \emph{consequence} the
         adversary was reaching for.
   \item \textbf{Meta:} timestamp, phase (kill-chain / ICS Cyber Kill Chain
         stage), result, confidence.
@@ -248,20 +249,19 @@ rule (for an IT/log-based TTP) or a Zeek script / notice (for an OT-protocol
 TTP). Tag it with the \texttt{Txxxx} ID it covers so the rule self-documents its
 ATT\&CK mapping.
 
+\needspace{8\baselineskip}
 \begin{lstlisting}[]
 title: OT Unauthorized Command - Modbus Write Burst
-id: 7c0f1e2a-ot06-4b3c-9d1e-modbuswrite001
+id: 5b0c9a3e-6f1d-4c2a-9e7b-3d8f2a1c4e60
 status: experimental
 description: Detects a burst of Modbus write-coil/write-register
   requests from a non-EWS host (ATT&CK ICS T0855 / T0836).
 logsource: { product: zeek, service: modbus }
 detection:
   writes:
-    func_code:
-      - 5    # Write Single Coil
-      - 6    # Write Single Register
-      - 15   # Write Multiple Coils
-      - 16   # Write Multiple Registers
+    pdu_type: REQ    # each write logs a REQ and a RESP line
+    func: [WRITE_SINGLE_COIL, WRITE_SINGLE_REGISTER,      # FC5/6, by name
+           WRITE_MULTIPLE_COILS, WRITE_MULTIPLE_REGISTERS] # FC15/16
   timeframe: 10s
   condition: writes | count() by id.orig_h > 20
 tags: [attack.t0855, attack.t0836, attack.impair_process_control]
@@ -277,20 +277,20 @@ its \texttt{Txxxx} tag, with a stated false-positive condition and a tuning note
 
 \begin{notebox}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{Navigator container will not start} --- port 4200 is often busy;
-        remap with \texttt{-p 4300:4200} and browse \texttt{localhost:4300}.
-  \item \textbf{Navigator shows enterprise techniques only} --- you created an
+  \item \textbf{Navigator container will not start} -- port 4200 is often busy;
+        remap with \texttt{-p 4300:80} and browse \texttt{localhost:4300}.
+  \item \textbf{Navigator shows enterprise techniques only} -- you created an
         enterprise layer. Start over and choose the \emph{ICS} domain at the
         ``create new layer'' prompt.
-  \item \texttt{stix2} \textbf{rejects your TLP marking} --- use the built-in
+  \item \texttt{stix2} \textbf{rejects your TLP marking} -- use the built-in
         \texttt{TLP\_AMBER} constant, not a hand-rolled marking-definition; the
         library ships the canonical UUIDs.
-  \item \textbf{Validator complains about timestamps} --- let the library set
+  \item \textbf{Validator complains about timestamps} -- let the library set
         \texttt{created}/\texttt{modified} automatically; do not pass strings.
-  \item \textbf{Indicator pattern errors} --- STIX patterning is strict; wrap in
+  \item \textbf{Indicator pattern errors} -- STIX patterning is strict; wrap in
         square brackets and quote string values
         (\texttt{[file:hashes.'SHA-256' = '...']}).
-  \item \textbf{No Zeek modbus.log} --- the Bachelor stack only writes it once
+  \item \textbf{No Zeek modbus.log} -- the Bachelor stack only writes it once
         Modbus traffic flows; run \texttt{modbus\_poll\_loop.py} first.
 \end{itemize}
 \end{notebox}

@@ -4,9 +4,10 @@
 \def\labNumber{08}
 \def\labTitle{Research Methods -- Solutions}
 \def\labSection{08}
-\def\labTime{4--5 hours}
+\def\labTime{4\textendash{}5 hours}
 
 \input{../../../template/lab-preamble.tex}
+\usepackage{needspace}
 
 \begin{document}
 \labheader
@@ -48,9 +49,9 @@ hypothesis that cannot be wrong.
 A model matrix; the load-bearing column is the rightmost (gap vs.\ the
 student's RQ). Accept 8--12 rows with logged search strings.
 
-\vspace{2pt}
+\smallskip
 {\footnotesize
-\begin{tabular}{@{}p{2.4cm}p{0.9cm}p{2.0cm}p{2.6cm}p{1.5cm}p{3.2cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{0.9cm}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{4.6cm}@{}}
 \toprule
 \textbf{Paper (key)} & \textbf{Year} & \textbf{Method} & \textbf{Testbed/data} & \textbf{Artefact} & \textbf{Gap vs.\ RQ} \\
 \midrule
@@ -62,7 +63,7 @@ student's RQ). Accept 8--12 rows with logged search strings.
 \bottomrule
 \end{tabular}}
 
-\vspace{1mm}
+\smallskip
 \emph{Grading:} reward correct method classification, presence of an
 ``artefact?'' column (reproducibility awareness), and a non-empty,
 specific gap column. Penalise a matrix that is just a bibliography with
@@ -72,12 +73,13 @@ and venues (S4, ACSAC, USENIX, IEEE S\&P, ESORICS, WOOT, ICS-CSR) must
 be logged.
 \end{solutionbox}
 
+\needspace{14\baselineskip}
 \begin{solutionbox}{Step 3--5 -- Worked experiment design + analysis}
 Model design for the RQ above:
 
 \vspace{1mm}
 {\footnotesize
-\begin{tabular}{@{}p{4.0cm}p{11.2cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{11.2cm}@{}}
 \toprule
 \textbf{Element} & \textbf{Model value} \\
 \midrule
@@ -93,7 +95,7 @@ Confounds + mitigation & noisy-neighbour $\to$ pin CPU; clock drift $\to$ NTP-sy
 \end{tabular}}
 
 \vspace{1mm}
-\textbf{Model outcome.} The control (rate 0) yields $\approx$0
+\textbf{Model outcome.} The control (rate 0) yields ≈\,0
 detections/min; detections rise with rate until the rule's window
 saturates. A defensible write-up rejects H0 with the figure from
 \texttt{plot\_results.py} regenerated from \texttt{results/run.csv}.
@@ -137,7 +139,7 @@ Total 100 pts; pass mark 50.
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item \textbf{Question clarity (15 pts):} one specific RQ (5), falsifiable H1 + H0 (5), explicit in/out scope and matched method (5).
   \item \textbf{Lit-review coverage (20 pts):} 8--12 paper citation matrix (8), correct method/artefact columns (4), logged search strings + named venues (4), non-empty specific gap column establishing novelty (4).
-  \item \textbf{Experimental rigour + reproducibility (35 pts):} variables + controls + metric defined (8), baseline run first (5), $\geq$5 reps + confound mitigation (5), script-generated figure from CSV (5), pinned environment -- stack commit + \texttt{requirements.txt} + CHECKSUMS (7), README that re-runs cold (5).
+  \item \textbf{Experimental rigour + reproducibility (35 pts):} variables + controls + metric defined (8), baseline run first (5), ≥\,5 reps + confound mitigation (5), script-generated figure from CSV (5), pinned environment -- stack commit + \texttt{requirements.txt} + CHECKSUMS (7), README that re-runs cold (5).
   \item \textbf{Ethics handling (20 pts):} scope-of-harm + Menlo beneficence (6), coordinated-disclosure plan with ICS-realistic timeline (7), dual-use statement with benefit-to-harm + what is withheld (7).
   \item \textbf{Writing quality (10 pts):} one-page abstract in venue structure (4), numbers-in-abstract + every claim cited (3), threats-to-validity named -- internal/external/construct (3).
 \end{itemize}

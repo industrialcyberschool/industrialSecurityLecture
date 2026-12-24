@@ -4,9 +4,12 @@
 \def\labNumber{06}
 \def\labTitle{Find, Score, and Triage a Real OT Vulnerability}
 \def\labSection{06}
-\def\labTime{75--105 min}
+\def\labTime{75\textendash{}105 min}
 
 \input{../../../template/lab-preamble.tex}
+\usepackage{needspace}
+\widowpenalty=10000
+\clubpenalty=10000
 
 \begin{document}
 \labheader
@@ -55,9 +58,9 @@ Write down the exact version string. You will need it when you check the CVE fee
 Open \url{https://www.cisa.gov/news-events/cybersecurity-advisories/ics-advisories} in a browser. Filter or scroll to one of the three reference advisories below (any of them will work for the rest of the lab), or pick any current advisory whose \emph{sector} matches a real plant you could imagine working at (water, energy, manufacturing, food, pharma, transport):
 
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{ICSA-23-103-10} -- Siemens SIMATIC CP communication modules (CVE-2022-46140, hard-coded credential, CWE-798). Published 13 Apr 2023.
-  \item \textbf{ICSA-22-228-01} -- Schneider Electric Modicon M340/M580 and related (Modipwn family, CVE-2021-22779). Published 16 Aug 2022.
-  \item \textbf{ICSA-23-026-03} -- Siemens SIMATIC S7-1500 hard-coded private key (CVE-2022-38465). Published 26 Jan 2023.
+  \item \textbf{ICSA-23-103-10} -- Siemens SIMATIC CP communication modules (CVE-2022-43716, -43767, -43768: web-server denial of service, CWE-416/833/770). Published 13 Apr 2023.
+  \item \textbf{ICSA-21-194-02} -- Schneider Electric Modicon M340/M580 controllers and software (Modipwn, CVE-2021-22779, authentication bypass, CWE-290). Published 13 Jul 2021.
+  \item \textbf{ICSA-22-286-04} -- Siemens SIMATIC S7-1200/S7-1500 CPU families, built-in global private key (CVE-2022-38465, CWE-522). Published 13 Oct 2022.
 \end{itemize}
 
 Open the advisory in the browser and keep that tab open --- you will quote from it in every step below.
@@ -100,11 +103,12 @@ Paste the vector from Step 2 into the calculator (use the \emph{Base} fields). T
   \item \textbf{Availability Requirement (AR) = Medium}.
 \end{itemize}
 
-Record the resulting \textbf{environmental score} and the full modified vector. For the ICSA-23-103-10 example (base 7.5, \texttt{AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N}) the modifiers above pull the score down into the 3--5 range; for a base 9.8 RCE it lands around 4.6. Note both the old and new numbers in your brief.
+Record the resulting \textbf{environmental score} and the full modified vector. For the ICSA-23-103-10 example (base 7.5, \texttt{AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H}) the modifiers above pull the score down below 4; a base 9.8 RCE only drops to about 6, because \texttt{IR:H} keeps its integrity impact weighted up. Note both the old and new numbers in your brief.
 
 \textbf{Reality check.} Re-do the calculation a second time for a different environment: the same device sitting on the cell network of a small water utility behind \emph{one} firewall with port 102 (or whatever the affected service is) reachable from the engineering VLAN. Most modifiers stay at \emph{Not Defined}; only \texttt{MAV} drops from \emph{Network} to \emph{Adjacent}. The environmental score barely moves. \textbf{This is the lesson:} CVSS-E rewards real defence-in-depth, not paper segmentation.
 \end{stepbox}
 
+\needspace{10\baselineskip}
 \section*{Part C --- SBOM and shared components}
 
 \begin{stepbox}{4 -- Hunt a known-bad library inside an SBOM}
@@ -114,17 +118,24 @@ Pick \emph{one} public SBOM:
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item CISA SBOM resources hub: \url{https://www.cisa.gov/sbom}.
   \item Any open-source firmware's release SBOM (e.g. the Linux kernel, a popular IoT vendor on GitHub).
-  \item For convenience the lab ships a small CycloneDX sample at \texttt{/labs/scripts/sboms/sample-firmware.cdx.json} inside the student container, with deliberately mixed-vintage libraries.
+  \item A ready-made public example: \url{https://github.com/CycloneDX/bom-examples}, e.g.\ \texttt{SBOM/\allowbreak keycloak-10.0.2/\allowbreak bom.json}.
 \end{itemize}
+
+The stack does not ship an SBOM. Save yours as \texttt{captures/sbom.cdx.json} under \texttt{\_stack} on the host; the student container sees that folder as \texttt{/labs/captures}. For the Keycloak example:
+\begin{lstlisting}[language=bash]
+BASE=https://raw.githubusercontent.com/CycloneDX/bom-examples
+curl -sL -o captures/sbom.cdx.json \
+  "$BASE/master/SBOM/keycloak-10.0.2/bom.json"
+\end{lstlisting}
 
 Search the SBOM for any of the well-known supply-chain bugs the lecture covered:
 
 \begin{lstlisting}[language=bash]
 docker compose exec student bash -lc '
-  SBOM=/labs/scripts/sboms/sample-firmware.cdx.json
+  SBOM=/labs/captures/sbom.cdx.json
   echo "--- Treck TCP/IP (Ripple20, CVE-2020-11896..11914) ---"
   grep -iE "treck" "$SBOM" || echo "not found"
-  echo "--- VxWorks (URGENT/11, CVE-2019-12255..12263) ---"
+  echo "--- VxWorks (URGENT/11, CVE-2019-12255..12265) ---"
   grep -iE "vxworks|wind river|ipnet" "$SBOM" || echo "not found"
   echo "--- log4j (CVE-2021-44228) ---"
   grep -iE "log4j" "$SBOM" || echo "not found"
@@ -138,6 +149,7 @@ Record exactly what you found: the component name, the version, and the affected
 \textbf{If your SBOM produces no hits}, that is also a finding: report it as ``SBOM clean for the four checks I ran; recommend re-checking quarterly because new CVEs are filed against old components every week.''
 \end{stepbox}
 
+\needspace{14\baselineskip}
 \section*{Part D --- Scan your own PLC, carefully}
 
 \begin{stepbox}{5 -- nmap against the OpenPLC in the lab}
@@ -152,6 +164,7 @@ docker compose exec student nmap -sT -Pn \
 \end{lstlisting}
 Record every open port, the service name nmap printed, and the banner. The OpenPLC stack should show 502/tcp and 8080/tcp at minimum.
 
+\par\noindent\begin{minipage}{\linewidth}
 \textbf{Step 5b -- Protocol-specific scripts.}
 \begin{lstlisting}[language=bash]
 docker compose exec student nmap -Pn -p 502  \
@@ -160,6 +173,7 @@ docker compose exec student nmap -Pn -p 502  \
 docker compose exec student nmap -Pn -p 102  --script s7-info  172.28.0.10
 docker compose exec student nmap -Pn -p 44818 --script enip-info 172.28.0.10
 \end{lstlisting}
+\end{minipage}\par
 Note: \texttt{s7-info} and \texttt{enip-info} will report nothing useful here (we do not run a Siemens PLC or an EtherNet/IP device), but the \emph{absence} of output is part of the lesson: protocol-specific scripts only fire on the protocol they target.
 
 \textbf{Step 5c -- The \texttt{vuln} category, with eyes open.}
@@ -191,7 +205,7 @@ Open \url{https://attack.mitre.org/matrices/ics/} and pick the techniques that b
 
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item \textbf{Modbus write without auth} on 502 (Lab 04 already proved this works) $\rightarrow$ \textbf{T0855} \emph{Unauthorized Command Message}, with \textbf{T0836} \emph{Modify Parameter} as the impact-level technique.
-  \item \textbf{Hard-coded credentials in firmware} (CWE-798 advisory) $\rightarrow$ \textbf{T0859} \emph{Valid Accounts}, supported by \textbf{T0812} \emph{Default Credentials}.
+  \item \textbf{Extractable credentials or key material} (CWE-522 advisory) $\rightarrow$ \textbf{T0859} \emph{Valid Accounts}, supported by \textbf{T0812} \emph{Default Credentials}.
   \item \textbf{Information disclosure via web UI} $\rightarrow$ \textbf{T0846} \emph{Remote System Discovery}, \textbf{T0888} \emph{Remote System Information Discovery}.
   \item \textbf{Unauthenticated firmware upload} (Modipwn-class) $\rightarrow$ \textbf{T0857} \emph{System Firmware} as the technique, \textbf{T0809} \emph{Data Destruction} or \textbf{T0816} \emph{Device Restart/Shutdown} as the impact.
   \item \textbf{Network reconnaissance} you just did with nmap $\rightarrow$ \textbf{T0840} \emph{Network Connection Enumeration}, \textbf{T0846} \emph{Remote System Discovery}.
@@ -218,14 +232,15 @@ Pick \emph{one} of the historic ICS / embedded supply-chain advisories below and
 
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item \textbf{URGENT/11} -- Armis, 2019. Eleven bugs in Wind River VxWorks' IPnet TCP/IP stack, six of them RCE. Most-cited reference: Armis, \emph{URGENT/11}, July 2019.
-  \item \textbf{Ripple20} -- JSOF / Forescout, 2020. Nineteen bugs in Treck Inc.'s TCP/IP stack, embedded in hundreds of vendors' firmware. CVE-2020-11896 through CVE-2020-11914.
+  \item \textbf{Ripple20} -- JSOF, 2020. Nineteen bugs in Treck Inc.'s TCP/IP stack, embedded in hundreds of vendors' firmware. CVE-2020-11896 through CVE-2020-11914.
   \item \textbf{CODESYS CoDe16} -- Microsoft \& CODESYS, 2023. Sixteen vulnerabilities in the CODESYS V3 runtime affecting many vendors who OEM the stack.
-  \item \textbf{CVE-2022-22094} -- VxWorks 6.9 and 7.0 IPnet, ICMPv6 information disclosure. A small bug that propagated through every device shipped on the affected stacks.
+  \item \textbf{NAME:WRECK} -- Forescout \& JSOF, 2021. Nine DNS-parsing bugs in four TCP/IP stacks (FreeBSD, Nucleus NET, IPnet, NetX), from denial of service to remote code execution.
 \end{itemize}
 
 In the paragraph, name: (a) the affected component, (b) the number of downstream products known to be affected, (c) the year of disclosure, (d) why a sole vendor patch was not enough, (e) what SBOM would have changed.
 \end{stepbox}
 
+\needspace{8\baselineskip}
 \section*{Deliverable}
 
 \begin{deliverbox}

@@ -4,9 +4,14 @@
 \def\labNumber{10}
 \def\labTitle{Incident Response -- Tabletop and First-Response Forensics}
 \def\labSection{10}
-\def\labTime{90--120 min}
+\def\labTime{90\textendash{}120 min}
 
 \input{../../../template/lab-preamble.tex}
+\usepackage{needspace}
+\widowpenalty=10000
+\clubpenalty=10000
+\brokenpenalty=10000
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 
 \begin{document}
 \labheader
@@ -32,16 +37,19 @@ Six students, one role each. If you are fewer, double up the SOC analyst and sec
   \item \textbf{Scribe / facilitator} -- runs the kitchen timer, writes every decision into a shared log with timestamps. Does not vote.
 \end{itemize}
 
+\needspace{12\baselineskip}
 \section*{Part A -- Pre-flight (10 min)}
 
 \begin{stepbox}{A1 -- Bring up the stack and confirm artefacts}
 From the repo's \texttt{bachelor/labs/\_stack} directory:
+\par\noindent\begin{minipage}{\linewidth}\vspace*{\medskipamount}
 \begin{lstlisting}[language=bash]
 cd bachelor/labs/_stack
 docker compose up -d
 sleep 10
 docker compose ps
 \end{lstlisting}
+\end{minipage}\par
 You need three artefact families on disk before the tabletop starts:
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item Lab 04/05 PCAPs in \texttt{./captures/} (the unauthenticated Modbus injection).
@@ -51,20 +59,23 @@ You need three artefact families on disk before the tabletop starts:
 \end{stepbox}
 
 \begin{stepbox}{A2 -- Generate fresh evidence if you skipped Lab 08}
-If \texttt{./zeek-logs/notice.log} is empty or missing, replay the attack so you have real artefacts to investigate:
+If \texttt{./zeek-logs/notice.log} is empty or missing, replay the attack so you have real artefacts to investigate. \textbf{First reset Zeek:} if \texttt{zeek/local.zeek} still holds your Lab 08 additions, the Step 9 hook suppresses this write; restore the original file and run \texttt{docker compose restart zeek}. The capture gives you a PCAP of the attack for Part C:
 \begin{lstlisting}[language=bash]
+docker compose exec -d student tcpdump -i eth0 \
+  -w /labs/captures/lab10-incident.pcap port 502
 docker compose exec -d student python3 /labs/scripts/modbus_poll_loop.py
 sleep 30
 docker compose exec student python3 /labs/scripts/modbus_inject.py
 sleep 5
 docker compose exec student pkill -f modbus_poll_loop
-ls -lh zeek-logs/
+docker compose exec student pkill -INT tcpdump
+ls -lh zeek-logs/ captures/
 \end{lstlisting}
 You should now see \texttt{notice.log} with at least one \texttt{ModbusWatch::Unsolicited\_Write} entry.
 \end{stepbox}
 
 \begin{stepbox}{A3 -- Set the clock}
-Open a shared text file or whiteboard titled \texttt{decision-log.txt}. The scribe writes every entry as: \texttt{HH:MM | role | decision | rationale}. Start the kitchen timer at \texttt{T+0\,min}. From here on, \emph{simulated} time runs at $5\times$ real time -- five minutes of wall-clock equals 25 minutes in the scenario, so the on-call rota and the NIS2 clock feel realistic.
+Open a shared text file or whiteboard titled \texttt{decision-log.txt}. The scribe writes every entry as: \texttt{HH:MM | role | decision | rationale}. Start the kitchen timer at \texttt{T+0\,min}. From here on, \emph{simulated} time runs at 5× real time -- five minutes of wall-clock equals 25 minutes in the scenario, so the on-call rota and the NIS2 clock feel realistic.
 \end{stepbox}
 
 \section*{Part B -- Tabletop (60--75 min)}
@@ -73,7 +84,7 @@ Open a shared text file or whiteboard titled \texttt{decision-log.txt}. The scri
 \textbf{Scenario brief.} \emph{The facilitator reads this once, then puts the page face down. Do not refer back to it.}
 
 \vspace{1mm}
-\emph{It is 02:14 local time on a Sunday. You operate a regional drinking-water utility serving 180{,}000 households across two cantons. The treatment plant is a single site with a chlorination stage controlled by a Triconex-class Safety Instrumented System (SIS) and a Modicon M580 PLC stack for the basic process control. Engineering workstations sit in a separate VLAN; remote access goes through a jump host with MFA.}
+\emph{It is 02:14 local time on a Sunday. You operate a regional drinking-water utility in Germany serving 180{,}000 households across two districts (\emph{Landkreise}), supervised under NIS2 by the BSI. The treatment plant is a single site with a chlorination stage controlled by a Triconex-class Safety Instrumented System (SIS) and a Modicon M580 PLC stack for the basic process control. Engineering workstations sit in a separate VLAN; remote access goes through a jump host with MFA.}
 
 \vspace{1mm}
 \emph{At 02:08 the SOC's Zeek sensor logged an unsolicited Modbus write from an IP inside the engineering VLAN that the asset inventory does not recognise. At 02:10 the customer hotline received a complaint of ``off-taste, smells faintly of bleach'' from a household three kilometres downstream of the treatment plant. At 02:14 the on-call engineer logs into the HMI from home: the residual-chlorine trend is nominal -- 0.45\,mg/L, exactly within the regulatory band. The SIS has not tripped. Nobody is on site.}
@@ -116,7 +127,7 @@ Decide and record: \emph{block, monitor with full capture, or split (block write
 \end{stepbox}
 
 \begin{stepbox}{B5 -- Decision point 4: the 24-hour clock starts now}
-\textbf{At T+35\,min:} the OT security manager realises that under NIS2 Article\,23(4a) the 24-hour early-warning clock starts at \emph{detection of a significant incident}, not at confirmation. Detection happened at 02:08 in the Zeek log. It is now 02:43 simulated time. You have 23\,h 25\,min to file.
+\textbf{At T+35\,min:} the OT security manager realises that under NIS2 Article\,23(4)(a) the 24-hour early-warning clock starts at \emph{detection of a significant incident}, not at confirmation. Detection happened at 02:08 in the Zeek log. It is now 02:43 simulated time. You have 23\,h 25\,min to file.
 
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item Who has the BSI Meldeportal login credentials? Is that person reachable on a Sunday at 02:43?
@@ -131,7 +142,7 @@ Decide and record: \emph{block, monitor with full capture, or split (block write
 Walk through the 6-step recovery sequence from the lecture and, for each step, state \emph{what evidence proves it succeeded}. Fill the table below:
 
 \vspace{1mm}
-\begin{tabular}{p{5cm}p{9cm}}
+\begin{tabular}{P{5cm}P{9cm}}
 \toprule
 \textbf{Step} & \textbf{Evidence of success} \\
 \midrule
@@ -163,36 +174,41 @@ Record how the team's existing decisions held up under the curveball.
 
 Now the paper exercise is over. The SOC analyst and on-call engineer move to a laptop with the lab stack running. The rest of the team observes and challenges every command.
 
+\needspace{9\baselineskip}
 \begin{stepbox}{C1 -- Identify the suspicious source}
-Open the Zeek connection log on the host and rank the talkers by byte volume:
+Open the Zeek connection log on the host and rank the talkers by number of connections:
+\par\noindent\begin{minipage}{\linewidth}\vspace*{\medskipamount}
 \begin{lstlisting}[language=bash]
 cd bachelor/labs/_stack
 ls -lh zeek-logs/
 zcat -f zeek-logs/conn.log | head -3
 \end{lstlisting}
-Because \texttt{LogAscii::use\_json = T} in our \texttt{local.zeek}, every line is a JSON object. Pull the source IPs and a small slice of metadata:
+\end{minipage}\par
+\par\noindent\begin{minipage}{\linewidth}
+Because \texttt{LogAscii::use\_json = T} in our \texttt{local.zeek}, every line is a JSON object. Count connections per (source, destination, port, protocol); the timestamp is left out, otherwise every line is unique:
 \begin{lstlisting}[language=bash]
-cat zeek-logs/conn.log \
-  | python3 -c 'import sys,json
+python3 -c 'import sys,json
 for l in sys.stdin:
-  r=json.loads(l)
-  print(r["ts"], r.get("id.orig_h"), r.get("id.resp_h"), r.get("id.resp_p"), r.get("proto"))' \
-  | sort | uniq -c | sort -rn | head
+  g=json.loads(l).get
+  print(g("id.orig_h"), g("id.resp_h"), g("id.resp_p"), g("proto"))' \
+  < zeek-logs/conn.log | sort | uniq -c | sort -rn | head
 \end{lstlisting}
+\end{minipage}\par
 Write down the suspicious source IP. In the lab, the attacker is the \texttt{student} container at \texttt{172.28.0.20}; in a real plant it would be the unfamiliar engineering-VLAN host the scenario brief mentioned.
 \end{stepbox}
 
-\begin{stepbox}{C2 -- Pin the function codes and target registers}
-Now look at \texttt{modbus.log} for the function codes used and the registers touched:
+\begin{stepbox}{C2 -- Pin the function codes and target coil}
+Now look at \texttt{modbus.log} for the function codes used:
 \begin{lstlisting}[language=bash]
 cat zeek-logs/modbus.log \
   | python3 -c 'import sys,json
 for l in sys.stdin:
   r=json.loads(l)
-  print(r["ts"], r.get("id.orig_h"), r.get("func"), r.get("exception",""))' \
+  print(r["ts"], r.get("id.orig_h"), r.get("func"),
+        r.get("pdu_type"), r.get("exception",""))' \
   | sort | tail -20
 \end{lstlisting}
-You are looking for any of function codes \texttt{WRITE\_SINGLE\_COIL} (5), \texttt{WRITE\_SINGLE\_REGISTER} (6), \texttt{WRITE\_MULTIPLE\_COILS} (15), \texttt{WRITE\_MULTIPLE\_REGISTERS} (16). The \texttt{modbus\_inject.py} script in this stack uses FC\,5 against coil 0 -- confirm you can see exactly that line.
+{\raggedright You are looking for any of function codes \texttt{WRITE\_SINGLE\_COIL} (5), \texttt{WRITE\_SINGLE\_REGISTER} (6), \texttt{WRITE\_MULTIPLE\_COILS} (15), \texttt{WRITE\_MULTIPLE\_REGISTERS} (16). The \texttt{modbus\_inject.py} script in this stack uses FC\,5 -- confirm you see its two lines (\texttt{REQ} and the PLC's echo \texttt{RESP}). \texttt{modbus.log} does not record the address: take ``coil 0'' from the script source or from the A2 PCAP (Step C3).\par}
 
 Cross-check by reading the matching ladder logic in \texttt{\_stack/scripts/ladder/conveyor.st} -- coil 0 is \texttt{\%QX0.0}, the conveyor motor. In a water utility the equivalent would be the chlorine dosing pump.
 \end{stepbox}
@@ -207,10 +223,11 @@ print(datetime.datetime.utcfromtimestamp(float(r["ts"])).isoformat()+"Z")' \
   < <(grep -h "ModbusWatch" zeek-logs/notice.log | head -1)
 sha256sum zeek-logs/conn.log zeek-logs/modbus.log zeek-logs/notice.log
 \end{lstlisting}
-\emph{If a PCAP is available} from Lab 04 (e.g.\ \texttt{captures/lab04-mb.pcap}), hash that too and cross-reference the timestamp:
+Hash the A2 PCAP too, then confirm the write and its coil address (tshark runs in the student container):
 \begin{lstlisting}[language=bash]
-sha256sum captures/lab04-mb.pcap 2>/dev/null || echo "(no Lab 04 PCAP -- skip)"
-tshark -r captures/lab04-mb.pcap -Y 'modbus.func_code==5' 2>/dev/null | head -3
+sha256sum captures/lab10-incident.pcap
+docker compose exec student tshark -r /labs/captures/lab10-incident.pcap \
+  -Y 'modbus.func_code==5' -V | grep -iE 'function code|reference'
 \end{lstlisting}
 \end{stepbox}
 
@@ -232,7 +249,7 @@ One page, A4, monospace. No speculation about attribution. No screenshots of the
 \section*{Part D -- NIS2 24-hour early-warning draft (10 min)}
 
 \begin{stepbox}{D1 -- Draft the early warning}
-NIS2 Article\,23(4a) requires essential entities to file an early warning within 24 hours of becoming aware of a \emph{significant} incident. The notice must indicate whether the incident is \emph{suspected to be caused by unlawful or malicious acts} and whether it has \emph{cross-border impact}. It is intentionally short -- regulators expect a fuller picture in the 72-hour notification.
+NIS2 Article\,23(4)(a) requires essential and important entities to file an early warning within 24 hours of becoming aware of a \emph{significant} incident. The notice must indicate whether the incident is \emph{suspected to be caused by unlawful or malicious acts} and whether it has \emph{cross-border impact}. It is intentionally short -- regulators expect a fuller picture in the 72-hour notification.
 
 Draft one paragraph (8--12 lines) that covers:
 \begin{itemize}\setlength{\itemsep}{1pt}
@@ -257,6 +274,7 @@ Read the draft back out loud to the team. Three questions:
 \end{enumerate}
 \end{stepbox}
 
+\needspace{12\baselineskip}
 \section*{Part E -- After-action review (15 min)}
 
 \begin{stepbox}{E1 -- Reconstruct the timeline}
@@ -270,7 +288,7 @@ For every \emph{missed} decision, write one concrete improvement that prevents t
 
 \vspace{1mm}
 {\setlength{\tabcolsep}{3pt}\footnotesize
-\begin{tabular}{p{3.0cm}p{4.0cm}p{2cm}p{2cm}p{1.6cm}}
+\begin{tabular}{P{3.0cm}P{4.0cm}P{2cm}P{2cm}P{1.6cm}}
 \toprule
 \textbf{Missed decision} & \textbf{Improvement} & \textbf{Owner} & \textbf{Due date} & \textbf{Tracking ID} \\
 \midrule

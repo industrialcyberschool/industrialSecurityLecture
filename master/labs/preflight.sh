@@ -105,7 +105,7 @@ if run_lab 03; then
         miss "Wireshark or tshark -- needed for GOOSE / SV / DLMS / S7comm-plus dissection"
     fi
     check_cmd python3       "Python 3"
-    check_py_module scapy   "scapy (incl. \`scapy.contrib.scada.goose\`)"
+    check_py_module scapy   "scapy (2.5; GOOSE is built from raw bytes in §03)"
     if python3 -c "import boofuzz" >/dev/null 2>&1; then
         ok "boofuzz (Python module, for the fuzzing stretch)"
     else

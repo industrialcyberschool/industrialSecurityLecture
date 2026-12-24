@@ -10,12 +10,17 @@
 #     docker compose exec master-extras bash
 #
 # Package coverage:
-#   Lab 01 firmware RE       -- binwalk, squashfs-tools, qemu-user-static,
-#                                binutils, file, strace
+#   Lab 01 firmware RE       -- binwalk (+ matplotlib for -E -J plots,
+#                                p7zip, mtd-utils), squashfs-tools,
+#                                qemu-user-static, binutils, file, strace,
+#                                hexdump (bsdextrautils); pip: jefferson,
+#                                ubi_reader
 #   Lab 02 PLC ladder RE     -- gdb (binutils already in; for the disassembly
 #                                step, the lab assumes Ghidra on the host --
 #                                radare2 is acceptable but not bundled)
-#   Lab 03 advanced protocols-- tshark; pip: scapy, boofuzz
+#   Lab 03 advanced protocols-- tshark, tcpreplay; pip: scapy, boofuzz
+#                                (stock scapy 2.5 has no scada.goose; the
+#                                lab builds GOOSE frames from raw bytes)
 #   Lab 04 offensive ICS     -- nmap, tcpdump, iproute2, iputils-ping;
 #                                pip: pymodbus, asyncua, paho-mqtt
 #   Lab 06 threat intel      -- pip: stix2
@@ -29,6 +34,11 @@ ENV DEBIAN_FRONTEND=noninteractive
 # would silence the rest of the apt-get install.
 RUN apt-get update && apt-get install -y --no-install-recommends \
       binwalk \
+      python3-matplotlib \
+      p7zip-full \
+      mtd-utils \
+      bsdextrautils \
+      tcpreplay \
       squashfs-tools \
       qemu-user-static \
       binutils \
@@ -60,7 +70,9 @@ RUN pip3 install --break-system-packages --no-cache-dir \
       "boofuzz==0.4.2" \
       "pymodbus[serial]==3.6.9" \
       asyncua \
-      paho-mqtt
+      paho-mqtt \
+      jefferson \
+      ubi_reader
 
 WORKDIR /labs
 

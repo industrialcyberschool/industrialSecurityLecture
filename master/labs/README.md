@@ -56,18 +56,18 @@ analysis tools themselves.
 - **Ghidra** is required for §01 and recommended for §02. Install from
   `https://github.com/NationalSecurityAgency/ghidra/releases`. The repo
   does not bundle Ghidra (Apache 2.0, but ~400 MB).
-- **Wireshark dissectors** — the GOOSE / Sampled Values / DLMS / S7comm /
-  S7comm-plus dissectors are all upstream in Wireshark ≥ 4.0. Make sure
-  IEC 61850 dissection is enabled in *Edit → Preferences → Protocols*.
+- **Wireshark dissectors** — GOOSE, Sampled Values, MMS and S7comm are
+  upstream in Wireshark ≥ 4.0. S7comm-plus is not: it needs the
+  third-party plugin by T. Wiens. Stock Wireshark 4.0 has no DLMS/COSEM
+  dissector either; §03 has you list your plugin's field names with
+  `tshark -G fields` instead of assuming them.
 - **PCAPs** — §03 uses a small set of public PCAPs from the
   `automayt/ICS-pcap` GitHub repository; clone it once and point the lab
   at the local path.
-- **`scapy.contrib.scada.goose`** — not shipped in stock scapy 2.5; the
-  §03 spoofing step needs either a vendored `goose.py` helper or the
-  community port (`load_contrib('scada.goose')` only works if you have
-  it installed separately). The shipped `is-master-extras` container
-  carries scapy and `scapy.contrib.scada.iec104`; the GOOSE spoof is the
-  one step you may have to hand-craft or fetch upstream.
+- **GOOSE frames in scapy** — stock scapy 2.5 has no `scada.goose`
+  contrib (only `scada.iec104` and `scada.pcom`). The §03 spoofing step
+  therefore edits the GOOSE PDU as raw BER bytes; no extra package is
+  needed. The `is-master-extras` container carries scapy 2.5.0.
 
 ## Want everything in a container instead of on the host?
 

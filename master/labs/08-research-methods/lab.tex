@@ -4,7 +4,7 @@
 \def\labNumber{08}
 \def\labTitle{Research Methods -- Proposal and Reproducible Artefact}
 \def\labSection{08}
-\def\labTime{4--5 hours}
+\def\labTime{4\textendash{}5 hours}
 
 \input{../../../template/lab-preamble.tex}
 
@@ -22,6 +22,7 @@ You are working on a lab testbed only. Every command you run targets the Bachelo
 \section*{Setup -- before Step 1}
 
 \begin{stepbox}{0 -- Toolchain, testbed, and the ethics gate}
+\raggedright
 Stand up the four things every reproducible study needs, in this order:
 \begin{enumerate}\setlength{\itemsep}{2pt}
   \item \textbf{Reference manager.} Install Zotero (or JabRef / a shared BibTeX file). Create a collection \texttt{ot-sec-lab08}. You will export it as \texttt{references.bib} into the artefact, so every claim in the abstract is a citation key, not a copy-pasted title.
@@ -36,17 +37,19 @@ git rev-parse HEAD       # record the stack commit you are pinning to
 \end{lstlisting}
   \item \textbf{Repository skeleton.} Create the artefact layout you will fill in across the lab:
 \begin{lstlisting}[language=bash]
+cd ../../..                # back to the repository root
 mkdir -p lab08-artefact/{data,scripts,results,figures,docs}
 cd lab08-artefact
 git init -q
-printf "data/raw/\nresults/*.csv\n*.pdf\n" > .gitignore   # keep raw data out of git; ship it separately
+# keep bulky raw captures out of git; results/run.csv IS committed
+printf "data/raw/\n*.pdf\n" > .gitignore
 \end{lstlisting}
   \item \textbf{Ethics gate.} Before any data collection, fill the four-line pre-flight below into \texttt{docs/ethics.md}. If you cannot answer all four \emph{yes/own-testbed}, stop and re-scope.
 \end{enumerate}
 
 \vspace{1mm}
 {\footnotesize
-\begin{tabular}{@{}p{6.6cm}p{9.0cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.6cm}>{\raggedright\arraybackslash}p{9.0cm}@{}}
 \toprule
 \textbf{Pre-flight question} & \textbf{Required answer to proceed} \\
 \midrule
@@ -100,7 +103,7 @@ Now build a \textbf{citation matrix}: rows are papers, columns are the dimension
 
 \vspace{1mm}
 {\footnotesize
-\begin{tabular}{@{}p{3.0cm}p{1.0cm}p{2.4cm}p{2.4cm}p{1.6cm}p{2.6cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{2.6cm}@{}}
 \toprule
 \textbf{Paper (cite key)} & \textbf{Year} & \textbf{Method} & \textbf{Testbed / data} & \textbf{Artefact?} & \textbf{Gap vs.\ my RQ} \\
 \midrule
@@ -121,7 +124,7 @@ Pin down the experiment on paper \emph{before} you touch the stack. Fill this de
 
 \vspace{1mm}
 {\footnotesize
-\begin{tabular}{@{}p{4.0cm}p{11.4cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{11.4cm}@{}}
 \toprule
 \textbf{Element} & \textbf{Your choice for this study} \\
 \midrule
@@ -130,7 +133,7 @@ Dependent variable (what you measure)  & e.g.\ Zeek-detected unsolicited-write c
 Controlled variables (held constant)   & stack commit, container CPU limit, network MTU, payload size \\
 Baseline / control condition           & no injection (idle poll loop only) \\
 Metric + unit                          & detections/min; jitter in ms; precision/recall \\
-Repetitions                            & $\geq$5 runs per condition (for a mean + spread) \\
+Repetitions                            & ≥\,5 runs per condition (for a mean + spread) \\
 Randomisation / order                  & randomise condition order to avoid warm-up bias \\
 Confounds + mitigation                 & Docker noisy-neighbour $\to$ pin CPU; clock drift $\to$ NTP-sync host \\
 \bottomrule
@@ -140,27 +143,33 @@ Confounds + mitigation                 & Docker noisy-neighbour $\to$ pin CPU; c
 \begin{stepbox}{4 -- Run it: baseline first, then the intervention}
 Always measure the \emph{control} before the \emph{treatment} -- a result with no baseline is uninterpretable. Drive the existing stack scripts and capture results as CSV (machine-readable, not screenshots).
 \begin{lstlisting}[language=bash]
-cd bachelor/labs/_stack
+cd ../bachelor/labs/_stack   # from lab08-artefact/
+count() { cat zeek-logs/notice.log 2>/dev/null | grep -c Unsolicited_Write; }
 # --- baseline: poll loop only, no injection ---
+before=$(count)
 docker compose exec -d student python3 /labs/scripts/modbus_poll_loop.py
 sleep 60
 docker compose exec student pkill -f modbus_poll_loop
-# count Zeek detections in the control window (your dependent variable)
-grep -hc "Unsolicited_Write" zeek-logs/notice.log
+# detections in the control window (your dependent variable)
+echo "baseline: $(( $(count) - before ))"
 # --- treatment: inject at your chosen rate, N repetitions ---
 for run in 1 2 3 4 5; do
+  before=$(count)
   docker compose exec student python3 /labs/scripts/modbus_inject.py
   sleep 5
+  echo "run $run: $(( $(count) - before ))"
 done
-grep -hc "Unsolicited_Write" zeek-logs/notice.log
 \end{lstlisting}
+\texttt{notice.log} is cumulative and only exists after Zeek's first
+notice, hence the \texttt{count} helper and the before/after deltas.
 Write each run's numbers to \texttt{results/run.csv} as \texttt{condition,run,metric,value} so a script -- not your eyes -- produces the figure. Log every command verbatim in the lab notebook with its timestamp.
 \end{stepbox}
 
 \begin{stepbox}{5 -- Analyse and plot from the data, not the screen}
 Produce one figure that answers the RQ, generated by a committed script so a third party can regenerate it from your CSV.
 \begin{lstlisting}[language=python]
-# scripts/plot_results.py -- regenerates figures/result.png from results/run.csv
+# scripts/plot_results.py
+# regenerates figures/result.png from results/run.csv
 import csv, statistics, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -224,6 +233,7 @@ git add -A && git commit -q -m "lab08 reproducibility package"
 \section*{Part F -- Stretch}
 
 \begin{stepbox}{9 -- (Stretch) Pre-register + threats-to-validity deep dive}
+\raggedright
 Optional but strongly recommended for the seminar grade:
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item \textbf{Pre-registration.} Write the Step-3 design table as a timestamped \texttt{docs/preregistration.md} \emph{committed before} you ran the experiment (check the git log proves the order). This is the single strongest defence against the reviewer accusation of HARKing (hypothesising after results are known).

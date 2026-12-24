@@ -4,9 +4,10 @@
 \def\labNumber{07}
 \def\labTitle{Safety / Security Co-Engineering on a SIL-rated SIS}
 \def\labSection{07}
-\def\labTime{4 hours, group of 4--6}
+\def\labTime{4 hours, group of 4\textendash{}6}
 
 \input{../../../template/lab-preamble.tex}
+\usepackage{needspace}
 
 \begin{document}
 \labheader
@@ -14,7 +15,7 @@
 \begin{goalbox}
 Run a complete Cyber-PHA / Cyber-HAZOP on a SIL-rated Safety Instrumented
 System (SIS) per ISA TR84.00.09, quantify the safety integrity it claims
-($\mathrm{PFD}_{avg}$, SIL band), and then \emph{break} that claim with a
+(PFD\textsubscript{avg}, SIL band), and then \emph{break} that claim with a
 TRITON/TRISIS-class cyber attack -- showing exactly which LOPA independence
 assumption collapses. You will then design security controls that protect
 the SIS \emph{without degrading the safety function}, reconcile the
@@ -23,6 +24,7 @@ safety+security assurance case (GSN sketch). Every artefact you produce is
 the form an HSE auditor and a NIS2 auditor would each accept.
 \end{goalbox}
 
+\needspace{12\baselineskip}
 \section*{Why this lab exists}
 
 In the Bachelor risk-management lab you ran a Cyber-PHA on a toy conveyor
@@ -39,10 +41,11 @@ most plants run as disconnected silos.
 \medskip\noindent
 \textbf{Master-level expectation.} No IT analogies, no scaffolded tables with
 worked first rows. You are expected to drive the Cyber-HAZOP yourself, to
-compute $\mathrm{PFD}_{avg}$ from first principles, and to argue the
+compute PFD\textsubscript{avg} from first principles, and to argue the
 independence-defeat formally. Worked artefacts in the solution sheet are the
 \emph{reference standard}, not a crutch.
 
+\needspace{12\baselineskip}
 \section*{The scenario -- ``Hydrogen Furnace HF-201''}
 
 \begin{notebox}
@@ -53,8 +56,8 @@ the safety application; a separate BPCS (DCS) runs normal combustion control.
 Two safety functions are in scope:
 
 \begin{itemize}[leftmargin=1.4em]\setlength{\itemsep}{1pt}
-  \item \textbf{SIF-1 (high pressure):} on $\mathrm{PT}$ high-high in the
-        H$_2$ header, close the double-block-and-bleed (DBB) fuel valves
+  \item \textbf{SIF-1 (high pressure):} on PT high-high in the
+        H\textsubscript{2} header, close the double-block-and-bleed (DBB) fuel valves
         within the process safety time. Demand mode. Target \textbf{SIL\,2}.
   \item \textbf{SIF-2 (flame failure):} on loss of flame detected by 2oo3
         flame scanners, isolate fuel. Demand mode. Target \textbf{SIL\,3}.
@@ -75,16 +78,17 @@ Architecture facts you will need:
 \end{notebox}
 
 \begin{warnbox}
-Fictional plant. SIL targets, $\mathrm{PFD}$ figures and component data in
+Fictional plant. SIL targets, PFD figures and component data in
 this lab are pedagogical. Do not transplant any number into a real safety
 calculation or a real client's safety case -- redact and discard if your
 worksheet ever resembles a real asset.
 \end{warnbox}
 
+\needspace{12\baselineskip}
 \section*{Part A -- Cyber-HAZOP on the SIS (ISA TR84.00.09)}
 
 \begin{stepbox}{1 -- Node decomposition and the security envelope}
-Decompose HF-201 into HAZOP nodes (H$_2$ header up to the DBB valves; the
+Decompose HF-201 into HAZOP nodes (H\textsubscript{2} header up to the DBB valves; the
 burner/firebox; the SIS logic solver + I/O; the SIS-EWS and its network
 path). For \emph{each} node record the conventional process intent
 \emph{and} its security envelope: who can reach it, over which protocol, with
@@ -94,7 +98,7 @@ lab on -- TR84.00.09 calls these the ``cyber-relevant'' nodes.
 \end{stepbox}
 
 \begin{stepbox}{2 -- Guide-word sweep with paired causes}
-For the H$_2$ header node and the SIS logic-solver node, walk the IEC~61882
+For the H\textsubscript{2} header node and the SIS logic-solver node, walk the IEC~61882
 guide words (No, More, Less, Reverse, As~well~as, Part~of, Other~than).
 For each \emph{credible} deviation record, in a single worksheet, a row with:
 guide word, parameter, deviation, \textbf{one random/systematic safety cause}
@@ -117,9 +121,10 @@ dangerous class: it defeats the safety function \emph{after} certification,
 so the SIL certificate on the wall is no longer evidence of anything.
 \end{stepbox}
 
+\needspace{12\baselineskip}
 \section*{Part B -- The SIL claim and how a compromise voids it}
 
-\begin{stepbox}{4 -- Compute $\mathrm{PFD}_{avg}$ and verify the SIL band}
+\begin{stepbox}{4 -- Compute PFD\textsubscript{avg} and verify the SIL band}
 Take SIF-1 (target SIL\,2) and verify its claimed integrity from component
 data. Use the simplified low-demand formula for each subsystem and sum:
 \[
@@ -133,17 +138,17 @@ $\mathrm{PFD}_{avg}\approx \tfrac{1}{3}\,(\lambda_{DU}\,T_I)^2 +
 \beta\,\lambda_{DU}\,\tfrac{T_I}{2}$ (the $\beta$ term is the common-cause
 contribution). Component data to use:
 \begin{itemize}[leftmargin=1.4em]\setlength{\itemsep}{1pt}
-  \item Pressure transmitters: 1oo2, $\lambda_{DU}=300\ \mathrm{FIT}$ each,
-        $\beta=10\%$.
-  \item TMR logic solver: vendor-certified $\mathrm{PFD}_{avg}=
-        2.0\times10^{-4}$.
+  \item Pressure transmitters: 1oo2, $\lambda_{DU}$\,=\,300\,FIT each,
+        $\beta$\,=\,10\,\%.
+  \item TMR logic solver: vendor-certified PFD\textsubscript{avg}\,=
+        2.0\,×\,10\textsuperscript{\textminus4}.
   \item Final element (DBB valve + solenoid): 1oo1,
-        $\lambda_{DU}=600\ \mathrm{FIT}$.
-  \item Proof-test interval $T_I = 1\ \mathrm{year} = 8760\ \mathrm{h}$;
-        $1\ \mathrm{FIT}=10^{-9}\ \mathrm{h}^{-1}$.
+        $\lambda_{DU}$\,=\,600\,FIT.
+  \item Proof-test interval $T_I$\,=\,1\,year\,=\,8760\,h;
+        1\,FIT\,=\,10\textsuperscript{\textminus9}\,h\textsuperscript{\textminus1}.
 \end{itemize}
 Compute each subsystem term, sum, and state the SIL band achieved (SIL\,2 is
-$10^{-3}\le \mathrm{PFD}_{avg} < 10^{-2}$, i.e.\ RRF $100$--$1000$). Record
+10\textsuperscript{\textminus3}\,≤\,PFD\textsubscript{avg}\,<\,10\textsuperscript{\textminus2}, i.e.\ RRF 100--1000). Record
 your numbers; the solution sheet gives the reference calculation.
 \end{stepbox}
 
@@ -163,7 +168,7 @@ relief valve. Now model a TRISIS-class adversary who has reached the SIS-EWS:
         BPCS, and the relief valve is the only layer outside the cyber blast
         radius).
   \item Recompute the credited risk reduction \emph{after} the compromise:
-        a layer the attacker controls gets a PFD of $1$ (no credit). State the
+        a layer the attacker controls gets a PFD of 1 (no credit). State the
         residual frequency before and after, and the order-of-magnitude loss
         of protection. This collapse -- not the malware payload -- is the real
         finding. Record the analysis as a short structured argument.
@@ -191,6 +196,7 @@ its safe state on a real demand after this payload? Justify. This is the
 analysis a regulator will ask for after any SIS-touching incident.
 \end{stepbox}
 
+\needspace{12\baselineskip}
 \section*{Part C -- Controls that protect safety without degrading it}
 
 \begin{stepbox}{7 -- Design non-interfering security controls}
@@ -198,7 +204,7 @@ The cardinal rule of co-engineering: \textbf{a security control must never
 degrade, delay, or inhibit the safety function.} For each gap from your
 Step-2 worksheet, propose a control and prove it is non-interfering. For each
 control state: (a) the threat it removes; (b) why it cannot increase
-$\mathrm{PFD}_{avg}$, add latency inside the process safety time, or create a
+PFD\textsubscript{avg}, add latency inside the process safety time, or create a
 new spurious-trip path; (c) whether it requires re-validation of the SIF
 under IEC~61511. Cover at minimum: key-switch returned to RUN under dual
 control; SIS network zoned off the BPCS per IEC~62443-3-2; removal of the
@@ -224,13 +230,14 @@ application is simultaneously a safety MOC \emph{and} a security change, and
 neither standard's change process may proceed without the other's sign-off.
 \end{stepbox}
 
+\needspace{12\baselineskip}
 \section*{Part D -- (Stretch) The combined assurance case}
 
 \begin{stepbox}{9 -- (Stretch) Build a GSN safety+security case fragment}
 Sketch a Goal Structuring Notation (GSN) assurance-case fragment whose top
 goal is \emph{``HF-201 SIF-1 achieves SIL\,2 and is not defeatable by a
 credible cyber adversary.''} Decompose into the two sub-goals (safety
-integrity demonstrated by $\mathrm{PFD}_{avg}$; integrity-of-the-safety-
+integrity demonstrated by PFD\textsubscript{avg}; integrity-of-the-safety-
 function preserved against the threat model), the strategy that links them,
 the context (threat model, proof-test regime), and the solutions/evidence
 (the Step-4 calculation, the Step-7 controls, the Step-8 lifecycle gates).
@@ -240,6 +247,7 @@ incomplete case. Draw it as an indented goal tree (G/S/C/Sn nodes); a TikZ
 diagram is welcome but not required.
 \end{stepbox}
 
+\needspace{12\baselineskip}
 \section*{Troubleshooting -- common safety/security conflicts}
 
 \begin{notebox}
@@ -270,9 +278,9 @@ diagram is welcome but not required.
 \begin{deliverbox}
 Hand in a single combined \textbf{safety--security case} pack:
 \begin{itemize}[leftmargin=1.4em]\setlength{\itemsep}{1pt}
-  \item the Cyber-HAZOP worksheet ($\geq 6$ rows, paired safety+cyber causes,
+  \item the Cyber-HAZOP worksheet (≥\,6 rows, paired safety+cyber causes,
         each cyber cause tagged to its lifecycle phase) -- Steps 2--3;
-  \item the SIF-1 $\mathrm{PFD}_{avg}$ calculation with the SIL band achieved
+  \item the SIF-1 PFD\textsubscript{avg} calculation with the SIL band achieved
         -- Step 4;
   \item the LOPA-independence-defeat analysis: which layers stop being
         independent, and the before/after residual frequency -- Step 5;
@@ -289,15 +297,16 @@ and, for each, the owner (safety / security / operations) and the next plant
 turnaround it is tied to.
 \end{deliverbox}
 
+\needspace{12\baselineskip}
 \section*{Further reading}
 
 \begin{notebox}
 \begin{itemize}[leftmargin=1.4em]\setlength{\itemsep}{1pt}
   \item IEC~61508 (ed.\,2.0, 2010). \emph{Functional safety of E/E/PE
-        safety-related systems} -- the $\mathrm{PFD}_{avg}$ / SIL framework.
+        safety-related systems} -- the PFD\textsubscript{avg} / SIL framework.
   \item IEC~61511 (ed.\,2.0, 2016/17). \emph{Functional safety -- SIS for the
         process industry sector} -- the safety lifecycle and MOC.
-  \item ISA~TR84.00.09. \emph{Cybersecurity Related to the Functional Safety
+  \item ISA-TR84.00.09-2024 Part~1. \emph{Cybersecurity Related to the Safety
         Lifecycle} -- the document this lab operationalises.
   \item IEC~62443-3-2:2020. \emph{Security risk assessment for system design}
         -- zones, conduits, SL-T allocation.

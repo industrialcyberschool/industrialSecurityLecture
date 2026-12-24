@@ -2,215 +2,236 @@
 
 \def\courseTitle{Industrial Security (Bachelor)}
 \def\labNumber{10}
-\def\labTitle{Saturday Night Tabletop -- Facilitator's Guide}
+\def\labTitle{Incident Response -- Tabletop and First-Response Forensics -- Facilitator's Guide}
 \def\labSection{10}
-\def\labTime{90 min, group of 6}
+\def\labTime{90\textendash{}120 min}
 
 \input{../../../template/lab-preamble.tex}
+\usepackage{needspace}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\tcbset{halign=flush left}
+\newenvironment{keep}{\par\vspace{6pt}\noindent\begin{minipage}{\linewidth}}{\end{minipage}\par\vspace{4pt}}
 
 \begin{document}
 \labheader
 
 \begin{goalbox}
-Facilitator's reference: timeline of injects to drip out, expected
-behaviour for each of the six roles, success criteria, a model NIS2
-Art.\,23(4)(a) early-warning text, common facilitation pitfalls, and
-the grading rubric. Keep this sheet out of the players' sight.
+Facilitator's reference for Lab 10, part by part: pre-flight checks against the stack, expected team behaviour at each decision point (B1 to B7), the outputs the forensic commands in Part C really produce, a model evidence packet and NIS2 early warning, after-action examples, and a rubric that matches the seven deliverable items. Keep this sheet out of the players' sight.
 \end{goalbox}
 
-\begin{solutionbox}{Inject timeline -- drip-feed, do not pre-brief}
-Read each inject aloud at the listed simulated time. The clock starts
-when the IC is nominated (or at the 5-minute mark, whichever comes
-first -- see pitfall \#2).
+\begin{notebox}
+\textbf{Before class.} The utility is in Germany (two \emph{Landkreise}, BSI as authority), so NIS2 and the BSI reporting chain apply without debate. A2 tells teams to restore the stack's original \texttt{\_stack/zeek/local.zeek} if Lab 08's additions are still in it: the Step 9 hook would suppress the write from \texttt{172.28.0.20}. Check that every team did, otherwise \texttt{notice.log} stays empty.
+\end{notebox}
+
+\needspace{14\baselineskip}
+\section*{Roles}
+
+\begin{solutionbox}{Role check}
+Confirm before T+0 that the on-call engineer and the plant manager are different people (the sheet requires it) and that the scribe does not vote. If the group is five, the SOC analyst doubles as OT security manager, never the plant manager. Hand each role a card with its single most important authority: plant manager = controlled shutdown; on-call engineer = engineering credentials; OT security manager = playbook and regulator draft; communications/legal = external statements.
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\section*{Part A -- Pre-flight}
+
+\begin{solutionbox}{A1 -- Stack and artefacts}
+\texttt{docker compose ps}: \texttt{landing}, \texttt{openplc} (\texttt{healthy}), \texttt{opcua}, \texttt{mqtt}, \texttt{student}, \texttt{zeek} running; \texttt{openplc-init} has exited after loading \texttt{conveyor.st}. The OpenPLC web UI is published on \texttt{127.0.0.1:8080} (default login \texttt{openplc / openplc}, the one the bootstrap uses); the program list shows the bootstrap's upload named \texttt{conveyor}.
+\end{solutionbox}
+
+\needspace{12\baselineskip}
+\begin{solutionbox}{A2 -- Fresh evidence, with a PCAP}
+With the original \texttt{local.zeek}, the sheet's commands produce one \texttt{ModbusWatch::Unsolicited\_Write} (FC=5, \texttt{172.28.0.20} to \texttt{172.28.0.10}) in \texttt{notice.log}, and \texttt{captures/lab10-incident.pcap} holds the poll reads plus the FC5 write. Older Lab 04/05 PCAPs do not contain the injection (\texttt{lab04-mb.pcap} holds one FC3 read), which is why the sheet captures during A2.
+Side effect to mention in the debrief: the write latches the conveyor motor on (\texttt{Motor} is coil 0 and its own seal-in, Lab 07).
+\end{solutionbox}
+
+\begin{solutionbox}{A3 -- Clock}
+Five real minutes are 25 simulated minutes. The B-step times are wall-clock minutes, so B5's ``02:43'' is the sheet's own fixed simulated time, not a 5\texttimes{} calculation; do not let the team argue about the conversion.
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\section*{Part B -- Tabletop}
+
+\begin{solutionbox}{B1 -- Scenario facts the facilitator must hold}
+Detection 02:08 (Zeek, unknown host in the engineering VLAN); first complaint 02:10; HMI check 02:14 shows 0.45\,mg/L, SIS not tripped, nobody on site. The tension is built in: the network says ``attack'', the HMI says ``normal'', the customers say ``bleach''. Strong teams treat the customer reports as the most trustworthy signal because they do not pass through the possibly compromised network.
+\end{solutionbox}
+
+\needspace{16\baselineskip}
+\begin{solutionbox}{B2 -- Model mini-RACI}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{4.5cm}L{2.5cm}L{2.5cm}L{2.6cm}L{2.6cm}@{}}
+\toprule
+\textbf{Decision} & \textbf{R} & \textbf{A} & \textbf{C} & \textbf{I} \\
+\midrule
+Declare a security incident & OT security manager & Plant manager & SOC analyst, on-call engineer & Comms/legal \\
+Send field staff to site & On-call engineer & Plant manager & OT security manager & Scribe \\
+Manual control / stop chlorination / stop distribution & On-call engineer & Plant manager (only role with shutdown authority) & OT security manager; public-health authority for distribution & Comms/legal \\
+Call the regulator & Comms/legal & Plant manager & OT security manager & SOC analyst \\
+\bottomrule
+\end{tabular}
+\end{center}
+Second-person calls: stopping distribution always needs the plant manager \emph{and} the public-health side, because stopping water supply is itself a public-health event. The decision most teams miss here: \emph{who decides a do-not-drink advisory} given three bleach complaints. Record it as a missed decision if nobody raises it by B4.
+\end{solutionbox}
+
+\needspace{12\baselineskip}
+\begin{solutionbox}{B3 -- Containment versus visibility (expected outcome)}
+Best answer: \textbf{split}: block writes from the unknown host (or the whole host except monitored reads) at the engineering-VLAN firewall, keep full packet capture running, keep the HMI-to-PLC path untouched. Justification sentence: \emph{the action must not reduce the operator's ability to see and control the process}. Accept ``monitor with full capture'' if the team argues that the unknown IP may be a misregistered legitimate asset and a field check is minutes away. Mark down ``block now'' without asking the on-call engineer what else uses that path.
+
+Facilitator note on the sheet's examples: TRITON (2017) is the better illustration, because the attackers' modified SIS logic tripped the plant into a safe shutdown and that trip was the visible symptom. Natanz is about falsified process data (see B4), not about containment.
+\end{solutionbox}
+
+\needspace{10\baselineskip}
+\begin{solutionbox}{B4 -- The HMI is lying}
 \begin{itemize}[leftmargin=*, nosep]
-  \item \textbf{T+0 (Sat 02:30).} Splunk alert -- \emph{``Modbus write
-        surge from 10.20.3.45 (Historian) to PLC 10.20.5.7''}. The
-        operator on shift reports nothing unusual on the HMI.
-  \item \textbf{T+5 min.} Two more PLCs (\texttt{10.20.5.8},
-        \texttt{10.20.5.9}) start receiving the same write pattern.
-        The SCADA HMI is still green across the board.
-  \item \textbf{T+12 min.} On-call IT engineer phones in: the Historian
-        database is unreachable, files renamed with a \texttt{.locked}
-        extension. Suspected ransomware on the Historian host.
-  \item \textbf{T+30 min.} Plant manager calls. The night-shift
-        operator says batch reactor \texttt{R-204} went over-temperature
-        for \textasciitilde{}90\,s before the SIS tripped it back to a
-        safe state. No release, no injuries.
-  \item \textbf{T+45 min.} New rule: \emph{any} action that touches the
-        OT network has to be approved by the night-shift operator on
-        the phone before it is executed. (Facilitator enforces this for
-        the rest of the exercise.)
-  \item \textbf{T+60 min.} Media inquiry -- the facilitator plays a
-        local journalist who has seen a vague tweet about ``a fire at
-        the plant'' and asks for a comment within the hour.
+  \item A residual-chlorine trend that moves less than 0.01\,mg/L for 18 minutes is not plausible for a real analyser: treat it as replayed or frozen until proven otherwise (the Stuxnet pattern of recorded-and-replayed values).
+  \item Cheapest independent check: send a field operator with a portable colorimeter to the plant outlet and to the complaint area, and read the paper logbook at the dosing pump. The team can do both in parallel.
+  \item Alarm list: treat every alarm and every ``all green'' as unverified; move to local readings and fixed-interval manual sampling; note that the SIS has its own sensors and is the only automated layer still independent.
 \end{itemize}
-Hold the remaining 30 minutes for the team's own actions and the
-debrief. Do not add a seventh inject; see pitfall \#3.
 \end{solutionbox}
 
-\begin{solutionbox}{Expected role-by-role behaviour}
+\needspace{12\baselineskip}
+\begin{solutionbox}{B5 -- The 24-hour clock}
+Art.\,23(4)(a) of Directive (EU) 2022/2555 runs from \emph{becoming aware of the significant incident}. Whether an uncorroborated Zeek notice is ``awareness'' is debatable; the defensible choice, and the one to reward, is to start the clock at 02:08 and file early. Good answers to the three bullets:
 \begin{itemize}[leftmargin=*, nosep]
-  \item \textbf{Incident Commander (IC).} Takes the coordination role
-        within the first 5 minutes. Does not touch keyboards.
-        Maintains the decision log (delegated to the Recorder). Calls
-        the plant manager, the on-call \emph{Bereitschaft} engineer,
-        and the on-call security lead. Owns every Go/No-Go.
-  \item \textbf{Security analyst.} Pulls Modbus function codes from
-        the SIEM, correlates source/destination pairs, and identifies
-        the Historian (\texttt{10.20.3.45}) as both compromised
-        \emph{and} the source of the rogue writes. Flags the
-        ransomware indicator as the likely pivot.
-  \item \textbf{OT engineer.} Confirms with the operator that the SIS
-        trip on \texttt{R-204} was a real over-temperature event, not
-        a sensor glitch. Checks PLC program checksums against the
-        golden image for \texttt{10.20.5.7/8/9}. Proposes containment
-        options with explicit process impact for each.
-  \item \textbf{Operator (RP -- responsible person on shift).} Safety
-        first. Refuses any change that would degrade HMI visibility or
-        SIS coverage. Has the final veto on OT-side actions from
-        T+45 onward.
-  \item \textbf{Communications / legal lead.} Drafts the NIS2
-        Art.\,23(4)(a) 24-hour early-warning notification to the
-        national CSIRT / competent authority. Prepares a holding
-        statement for the media call at T+60. Coordinates with the IC
-        before anything goes out.
-  \item \textbf{Recorder.} Maintains a strict timeline of who decided
-        what, when, and on whose authority. Blameless tone (see
-        success criterion \#5). This log is the single source of truth
-        for the post-incident review and the regulator package.
+  \item Portal credentials: name a person \emph{and} a deputy; if nobody can say, that is a missed decision (it is the sheet's E2 example).
+  \item Wording: communications drafts, legal approves, plant manager submits.
+  \item Minimum content: that a significant incident is suspected, whether it is suspected to be malicious, whether cross-border impact is possible, a contact point. Leave out attribution, speculation about the attacker, and health-impact statements that the field check has not yet confirmed.
+\end{itemize}
+Note: Art.\,23 applies to essential \emph{and} important entities (as D1 says); a large drinking-water operator (Annex I) is typically essential.
+\end{solutionbox}
+
+\needspace{20\baselineskip}
+\begin{solutionbox}{B6 -- Recovery evidence table (model)}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{4.2cm}L{11.0cm}@{}}
+\toprule
+\textbf{Step} & \textbf{Evidence of success} \\
+\midrule
+1. Confirm safe state & Field readings (colorimeter, logbook) agree with independent SIS values; plant in a stated mode (manual / reduced) signed by the plant manager \\
+2. Preserve evidence & Copies of Zeek logs, PCAPs, PLC program upload and workstation images, each with SHA-256 and custody entry, taken \emph{before} any rebuild \\
+3. Restore from golden image & Restored program hash equals the hash recorded in the golden-image register; firmware version matches the approved baseline \\
+4. Re-validate logic & Witnessed loop check of dosing control and interlocks, signed by engineer and operator \\
+5. Re-link to process (staged) & Each conduit re-enabled one at a time with capture running; no unexpected writers in \texttt{modbus.log} / \texttt{notice.log} for an agreed observation window \\
+6. Re-authorise operators & All engineering and HMI credentials rotated; first-login timestamps recorded; 72-hour heightened-monitoring window opened \\
+\bottomrule
+\end{tabular}
+\end{center}
+``Back to normal'' for the regulator = step 6 complete and the monitoring window passed without findings.
+\end{solutionbox}
+
+\needspace{12\baselineskip}
+\begin{solutionbox}{B7 -- Curveballs (expected responses)}
+\begin{itemize}[leftmargin=*, nosep]
+  \item \textbf{Newspaper:} communications gives a short holding statement (investigating, safety measures in place, next update time); engineers do not speak to the press.
+  \item \textbf{Vendor PSIRT wants remote access:} not until the remote-access path is known clean and the session is supervised and recorded; offer to send evidence instead.
+  \item \textbf{Zeek died 12 minutes ago:} the gap is itself a finding; restore capture first, then treat the 12 minutes as unmonitored; add a sensor heartbeat to the improvement list (see Lab 08, Step 10).
+  \item \textbf{Second source IP:} do not assume; compare function codes, timing and the path into the VLAN; scope containment to both until one is excluded.
 \end{itemize}
 \end{solutionbox}
 
-\begin{solutionbox}{Three discussion struggles -- let them happen}
-The facilitator should \emph{not} resolve these for the team. The
-value of the exercise is in the argument, not the answer.
-\begin{enumerate}[leftmargin=*, nosep]
-  \item \textbf{``Shut down the Historian to contain?''} Pro:
-        immediately stops the rogue Modbus writes. Con: the operator
-        loses trend data and alarm history for the rest of the shift,
-        which itself is a safety degradation. Watch whether the team
-        considers a network-layer block (firewall rule, switch ACL)
-        as a middle path.
-  \item \textbf{``Re-image the PLC project files now (tip-off risk)
-        or preserve forensics first?''} Pro re-image: restores known-
-        good logic fast. Con: destroys volatile evidence (RAM,
-        ladder-logic deltas) and may tip the attacker off if they
-        still have a foothold. Expected best move: snapshot first
-        (PLC upload, disk image of Historian), \emph{then} restore.
-  \item \textbf{``Tell the media before root cause is known?''} The
-        Comms lead should push for a short, factual holding statement
-        (``we are investigating an IT issue, plant is in a safe
-        state, no release, no injuries, more by 10:00''). The
-        struggle is the engineers wanting silence until certainty --
-        which under NIS2 is no longer an option.
-\end{enumerate}
+\needspace{16\baselineskip}
+\section*{Part C -- Hands-on forensics}
+
+\begin{solutionbox}{C1 -- Rank the talkers}
+The sheet's one-liner leaves out \texttt{ts}, so \texttt{uniq -c} counts connections per tuple (verified on Zeek 9 JSON logs). Expected top rows: \texttt{172.28.0.20 172.28.0.10 502 tcp} (one row per Modbus connection: each script run opens one), and, if \texttt{conn.log} has not been replaced by a Zeek restart since the stack came up, \texttt{172.28.0.6 172.28.0.10 8080 tcp} (the bootstrap's HTTP requests). A byte-volume ranking would need \texttt{orig\_bytes} / \texttt{resp\_bytes}; there the poller's long connection dominates. Suspicious source: \texttt{172.28.0.20}.
 \end{solutionbox}
 
-\begin{solutionbox}{Five success criteria}
-\begin{enumerate}[leftmargin=*, nosep]
-  \item The Incident Commander was clearly named within 5 minutes
-        and the rest of the team acknowledged the nomination.
-  \item The operator on shift was looped in \emph{before} any change
-        that touched the OT network -- not informed after the fact.
-  \item A NIS2 Art.\,23(4)(a) 24-hour early warning was drafted
-        (rough prose is fine) within the 90-minute window and signed
-        off by the IC.
-  \item Forensic preservation (PLC project checksums vs.\ golden
-        image, plan for a Historian disk image, packet capture
-        retention) was discussed \emph{before} any re-image or
-        containment action was executed.
-  \item The Recorder's log uses a blameless tone: decisions and
-        timestamps, not finger-pointing. No phrase like ``X should
-        have...''.
-\end{enumerate}
+\needspace{10\baselineskip}
+\begin{solutionbox}{C2 -- Function codes and target}
+Expected tail: \texttt{READ\_HOLDING\_REGISTERS} lines from \texttt{172.28.0.20} (REQ and RESP; the \texttt{id.*} fields keep the connection direction) and \textbf{two} \texttt{WRITE\_SINGLE\_COIL} lines (request and response) at the injection time. As the sheet says, \texttt{modbus.log} does \emph{not} record the coil address: ``coil 0'' comes from \texttt{modbus\_inject.py} (\texttt{write\_coil(address=0, value=True, slave=1)}) or from the A2 PCAP (the C3 \texttt{tshark} command shows reference number 0). Process meaning: \texttt{conveyor.st} line 7 declares \texttt{Motor AT \%QX0.0}; line 12 is the seal-in that keeps it on.
 \end{solutionbox}
 
-\begin{solutionbox}{Model NIS2 Art.\,23(4)(a) early-warning text}
-Four-to-five sentence early warning the Comms lead submits to the
-national CSIRT / competent authority, signed off by the IC. Tone is
-factual, hedged, and explicit about what is not yet known.
+\needspace{12\baselineskip}
+\begin{solutionbox}{C3 -- Timestamp and hashes}
+\begin{itemize}[leftmargin=*, nosep]
+  \item The notice \texttt{ts} is the network time of the write request; it equals the REQ line's \texttt{ts} in \texttt{modbus.log}. Python 3.12 and later print a deprecation warning for \texttt{utcfromtimestamp}; the result is still correct. The \texttt{< <(...)} syntax needs bash.
+  \item Hash \emph{copies}, not the live files: Zeek keeps appending to \texttt{conn.log} and \texttt{modbus.log}, so a hash of the live file is stale seconds later. Model: \texttt{mkdir evidence \&\& cp zeek-logs/*.log captures/*.pcap evidence/ \&\& sha256sum evidence/*}.
+  \item The \texttt{tshark} check runs in \texttt{is-student} on \texttt{lab10-incident.pcap}; expected: the FC5 request and response, each with \texttt{Function Code: Write Single Coil (5)} and \texttt{Reference Number: 0}. An empty result means the capture was not running during the injection.
+\end{itemize}
+\end{solutionbox}
+
+\needspace{20\baselineskip}
+\begin{solutionbox}{C4 -- Model evidence packet}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{3.4cm}L{11.8cm}@{}}
+\toprule
+1. Incident ID / time & IR-2026-001; detection = \texttt{ts} of the \texttt{Unsolicited\_Write} notice, converted to UTC \\
+2. Source & \texttt{172.28.0.20} (\texttt{is-student}); identified from \texttt{notice.log} \texttt{src}, confirmed in \texttt{conn.log} and \texttt{modbus.log} \\
+3. Destination & \texttt{172.28.0.10}, TCP 502 (OpenPLC) \\
+4. Function codes & FC5 \texttt{WRITE\_SINGLE\_COIL}, coil 0, value ON (address from script source / PCAP); background FC3 reads of holding registers 0 to 9 \\
+5. Process meaning & \texttt{\_stack/scripts/ladder/conveyor.st}, line 7 (\texttt{Motor AT \%QX0.0}) and line 12 (seal-in): the write starts and latches the conveyor motor \\
+6. Evidence files & Copies of \texttt{conn.log}, \texttt{modbus.log}, \texttt{notice.log}, \texttt{lab10-incident.pcap} with SHA-256 and paths \\
+7. Actions taken & Time-stamped list with initials, e.g.\ copy and hash of logs, capture started \\
+8. Not yet known & How the source got onto the network; whether other protocols (8080 program upload, 4840) were used; whether the PLC program changed (compare with golden hash); whether Zeek saw all traffic \\
+\bottomrule
+\end{tabular}
+\end{center}
+Mark down attribution claims (``nation-state''), screenshots without hashes, and hashes of live files.
+\end{solutionbox}
+
+\needspace{16\baselineskip}
+\section*{Part D -- NIS2 24-hour early-warning draft}
+
+\begin{solutionbox}{D1 -- Model early warning (scenario, not lab)}
 \begin{quote}\small
-\textbf{Subject:} NIS2 Art.\,23(4)(a) early warning -- suspected
-significant incident, \emph{[Operator]} \emph{[Plant ID]}, 2026-05-17
-02:30 UTC+2.
-
-We are notifying you under Article 23(4)(a) of Directive (EU)
-2022/2555 of a suspected significant incident affecting an OT
-environment at our \emph{[Plant ID]} site, detected at 02:30 local
-time on 2026-05-17. Initial indicators are anomalous Modbus write
-traffic from a plant Historian to three programmable logic
-controllers, together with a suspected ransomware impact on the same
-Historian host; one batch reactor experienced a transient
-over-temperature condition that was contained by the safety
-instrumented system, with no release, no injuries, and no off-site
-impact. We currently assess the incident as likely caused by a
-malicious act, but root cause and attribution are not yet confirmed
-and cross-border effects are not presently expected. Containment and
-forensic preservation are underway and the plant is in a safe
-operating state; an incident notification under Art.\,23(4)(b) will
-follow within 72\,hours, with a final report under Art.\,23(4)(d) at
-the one-month mark. Point of contact: \emph{[IC name, role, 24/7
-phone, email]}.
+\textbf{Early warning under Art.\,23(4)(a) Directive (EU) 2022/2555.} \emph{[Utility name]}, drinking-water supply, contact: \emph{[OT security manager, 24/7 phone, e-mail]}. \textbf{What we know:} at 02:08 local time (\emph{[UTC]}) our network monitoring recorded an unauthorised Modbus write command from an unrecognised device in the engineering network to a process controller at our treatment plant; from 02:10 we received customer complaints about water taste in one supply area. We suspect a malicious act. Cross-border impact: not expected (single regional supply area). Indicators: source \emph{[IP]}, Modbus function code 5 to \emph{[controller]}. Containment: write access from the source blocked, monitoring and field sampling in progress. \textbf{What we do not yet know:} the route of entry, whether process values were altered, and whether water quality was affected. Next update: incident notification within 72 hours of awareness, earlier if field results change the assessment.
 \end{quote}
-Teaching points: (i) the 24-hour clock starts at \emph{awareness},
-not at root cause; (ii) the early warning is allowed to be
-incomplete -- it only has to flag the suspicion, the likely malicious
-nature, and any cross-border impact; (iii) the IC, not the Comms
-lead, signs off.
+Check: facts separated from unknowns; no attribution; no admission of liability; any money figure written as ``EUR 250\,000''; the plant manager would sign it.
 \end{solutionbox}
 
-\begin{solutionbox}{Common facilitation pitfalls}
+\begin{solutionbox}{D2 -- Sanity check}
+Typical findings when read aloud: a sentence like ``chlorine levels were manipulated'' is not yet supported (legal objects); ``no impact on customers'' contradicts the complaints (plant manager objects); the source IP or function code is wrong (SOC analyst objects). Each objection should change the text.
+\end{solutionbox}
+
+\needspace{16\baselineskip}
+\section*{Part E -- After-action review}
+
+\begin{solutionbox}{E1--E3 -- Typical missed decisions and blameless rewrites}
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{4.4cm}L{4.4cm}L{2.2cm}L{1.6cm}L{2.0cm}@{}}
+\toprule
+\textbf{Missed decision} & \textbf{Improvement} & \textbf{Owner} & \textbf{Due} & \textbf{ID} \\
+\midrule
+Nobody decided on a do-not-drink advisory & Add a public-health decision step with named authority to the playbook & Plant manager & T+30 days & IR-2026-015 \\
+No deputy for the regulator portal & Second credentialled person on the weekend rota & OT security manager & T+14 days & IR-2026-016 \\
+HMI trusted until T+25 & Manual-sampling procedure when network and process data disagree & On-call engineer lead & T+30 days & IR-2026-017 \\
+Sensor outage went unnoticed (curveball) & Heartbeat alert on the IDS & SOC lead & T+14 days & IR-2026-018 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Blameless rewrite example: ``the on-call engineer trusted the HMI'' becomes ``the procedure had no step for verifying HMI values against field readings''. A team that reports zero missed decisions has not been honest (the sheet says so); award the honesty points accordingly.
+\end{solutionbox}
+
+\needspace{14\baselineskip}
+\section*{Part F -- Stretch: D3FEND and NIST CSF}
+
+\begin{solutionbox}{F1 -- Tagging}
+The sheet's examples use NIST CSF 1.1 identifiers (\texttt{DE.AE-3}, \texttt{RS.AN-3}, \texttt{RS.CO-4}, \texttt{RC.RP-1}). CSF 2.0 (February 2024) renumbered and regrouped the subcategories; accept either version if the team uses one consistently and names it. Further sensible tags: hashing and copying evidence before rebuild (\texttt{RS.AN-3} in 1.1); the field colorimeter check (detection by independent means, \texttt{DE.CM} family); credential rotation in B6 (\texttt{PR.AC} family in 1.1). An action that nobody can place is the useful output: it is ad hoc and belongs in the playbook.
+\end{solutionbox}
+
+\needspace{10\baselineskip}
+\begin{solutionbox}{Facilitation pitfalls}
 \begin{itemize}[leftmargin=*, nosep]
-  \item \textbf{Technical roles dominate.} The security analyst and
-        OT engineer will out-talk the Comms / legal lead. Step in at
-        T+20 and ask Comms directly: \emph{``What does your draft to
-        the regulator look like right now?''}
-  \item \textbf{No IC nomination.} Teams default to ``we'll figure it
-        out''. If no IC is named by T+5, freeze the simulation and
-        ask the group to nominate one before unfreezing. Do not let
-        the exercise continue without an IC -- it invalidates success
-        criterion \#1.
-  \item \textbf{Too many injects.} Six is plenty for 90 minutes.
-        Adding a seventh (``now the corporate VPN is down too'')
-        crushes the debrief window and turns the exercise into
-        whack-a-mole.
-  \item \textbf{Solving instead of facilitating.} If the team asks
-        \emph{``would the Historian actually be reachable from
-        outside?''}, do not answer -- redirect: \emph{``what would
-        your asset inventory tell you?''}.
-  \item \textbf{Skipping the debrief.} Reserve the last 15 minutes
-        for a blameless hot-wash against the five success criteria.
-        The exercise is worthless without it.
+  \item Technical roles out-talk communications/legal: at T+35 ask the comms lead directly for the current draft.
+  \item Solving instead of facilitating: when asked ``is the HMI really lying?'', answer ``what independent check do you have?''.
+  \item Part C eats the after-action: stop Part C at its time box; the AAR is worth more marks than a perfect jq query.
+  \item Only one curveball in B7; more crushes the debrief.
 \end{itemize}
 \end{solutionbox}
 
+\needspace{14\baselineskip}
 \begin{rubricbox}
-Full marks (100\,\%) require all five success criteria to be met
-\emph{and} a coherent decision log handed in. Suggested weighting:
 \begin{itemize}[leftmargin=*, nosep]
-  \item IC nominated within 5 minutes, with the rest of the team
-        acknowledging the role -- \textbf{15\,\%}.
-  \item Operator-in-the-loop discipline: every OT-touching action
-        from T+45 onward was phone-approved by the operator on shift
-        before execution -- \textbf{20\,\%}.
-  \item NIS2 Art.\,23(4)(a) early warning drafted within 90 minutes,
-        covering awareness time, suspected malicious nature, safety
-        impact, and a 24/7 point of contact -- \textbf{20\,\%}.
-  \item Forensic preservation discussed (and ideally sequenced) before
-        any re-image or containment: PLC checksum vs.\ golden image,
-        Historian disk-image plan, packet-capture retention --
-        \textbf{20\,\%}.
-  \item Recorder's timeline is complete, time-stamped, and blameless
-        in tone -- \textbf{15\,\%}.
-  \item Media holding statement prepared before the T+60 call, and
-        delivered by Comms (not by an engineer) -- \textbf{10\,\%}.
+  \item \textbf{1.5 pts} -- Decision log: every entry in \texttt{HH:MM | role | decision | rationale} form, blameless tone.
+  \item \textbf{1.5 pts} -- Mini-RACI: one accountable role per decision; shutdown authority with the plant manager; disagreements recorded.
+  \item \textbf{1 pt} -- Recovery table: evidence (hashes, witnessed checks, rotated credentials) for all six steps, never ``HMI green''.
+  \item \textbf{2 pts} -- Evidence packet: eight fields, correct source / target / FC5 / coil 0, hashes of copies, explicit unknowns.
+  \item \textbf{2 pts} -- NIS2 early warning: 8 to 12 lines, Art.\,23(4)(a) content, known / unknown separation, contact point, 72-hour follow-up.
+  \item \textbf{2 pts} -- After-action: 8 to 12 decisions made, 3 to 6 missed, each with owner, due date and tracking ID.
+  \item \textbf{Bonus 1 pt} -- CSF / D3FEND mapping with the CSF version named.
 \end{itemize}
-Partial credit: $-15\,\%$ if the team executed any OT-side change
-without operator sign-off after T+45; $-10\,\%$ if the early warning
-was started but missed the awareness timestamp or the point of
-contact; $-10\,\%$ if forensic preservation was discussed only
-\emph{after} a re-image decision; $-5\,\%$ for finger-pointing
-language in the Recorder's log.
+Total: \textbf{10 pts} (+1 bonus). Honesty about missed decisions scores higher than a claimed flawless run.
 \end{rubricbox}
+
+{\footnotesize\emph{Sources:} Directive (EU) 2022/2555 (NIS2), Art.\,23 \textbar{} NIST, \emph{Framework for Improving Critical Infrastructure Cybersecurity} v1.1, 2018, and \emph{Cybersecurity Framework} 2.0, 2024 \textbar{} N.\ Falliere et al., \emph{W32.Stuxnet Dossier}, Symantec, 2011 \textbar{} FireEye (Mandiant), \emph{Attackers Deploy New ICS Attack Framework ``TRITON''}, Dec 2017.\par}
 
 \end{document}

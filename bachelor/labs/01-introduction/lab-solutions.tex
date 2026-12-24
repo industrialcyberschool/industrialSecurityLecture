@@ -4,99 +4,292 @@
 \def\labNumber{01}
 \def\labTitle{Where Is the Industrial Security? -- Solutions}
 \def\labSection{01}
-\def\labTime{30 min}
+\def\labTime{60\textendash{}90 min}
 
 \input{../../../template/lab-preamble.tex}
+\usepackage{needspace}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+% Keep a part heading together with the first lines of its first box.
+\newcommand{\solsection}[1]{\needspace{9\baselineskip}\section*{#1}}
 
 \begin{document}
 \labheader
 
 \begin{goalbox}
-Lecturer / TA reference: sample completed deliverables, model answers
-to the open-ended questions, and a grading rubric for the paper-only
-observation lab.
+Lecturer / TA reference for Lab 01: expected terminal output for the
+pre-flight and Steps 1--3 (derived from \texttt{bachelor/labs/\_stack/}),
+model answers for the observation and stakeholder steps (4--6), the
+stretch goal, recurring mistakes, and a grading rubric that mirrors the
+deliverable list.
 \end{goalbox}
 
-\begin{solutionbox}{Step 1 -- Sample inventory table}
-Accept any eight devices the student can plausibly point to. The mix
-below shows the three classes the rubric expects to see.
+\solsection{Pre-flight -- what a healthy stack looks like}
 
-\vspace{2pt}
-\small
-\begin{tabular}{@{}p{2.7cm}p{1.1cm}p{4.6cm}p{4.4cm}@{}}
+\begin{solutionbox}{Pre-flight -- \texttt{docker compose ps} and the student address}
+\texttt{docker-compose.yml} defines seven default services (the
+\texttt{build-docs} and \texttt{master-extras} services sit behind
+profiles and do not start). Fixed addresses on the \texttt{is-lab}
+bridge (\texttt{172.28.0.0/16}):
+
+\smallskip
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{3.1cm}L{2.2cm}L{3.0cm}L{6.2cm}@{}}
 \toprule
-\textbf{System} & \textbf{Class} & \textbf{Worst-case consequence} & \textbf{Owner / maintainer} \\
+\textbf{Container} & \textbf{IP} & \textbf{Expected status} & \textbf{Host port forwards} \\
 \midrule
-Lecture-hall projector       & IT    & Lecture cancelled; image spoofing      & Faculty AV / IT services \\
-Wi-Fi access point           & IT    & Credential theft, lateral access       & University IT \\
-Badge reader at lab door     & IIoT  & Unauthorised physical entry            & Facility mgmt + integrator \\
-Elevator controller          & OT    & Trapped passengers; injury             & Building owner + OEM contract \\
-Building HVAC (AHU)          & OT    & Loss of conditioning; mould; downtime  & Facility mgmt \\
-Fire alarm panel             & OT    & Missed/false evacuation; life safety   & Facility mgmt (regulated) \\
-Smart electricity sub-meter  & IIoT  & Billing fraud; grid-side data leak     & DSO / utility \\
-Vending machine (telemetry)  & IIoT  & Cash loss; pivot into payment net      & Vendor (operator-owned hw) \\
+\texttt{is-landing}      & 172.28.0.5  & Up           & \texttt{127.0.0.1:8000->80} \\
+\texttt{is-openplc-init} & 172.28.0.6  & Exited (0)   & -- \\
+\texttt{is-openplc}      & 172.28.0.10 & Up (healthy) & \texttt{127.0.0.1:8080->8080}, \texttt{127.0.0.1:502->502} \\
+\texttt{is-opcua}        & 172.28.0.11 & Up           & \texttt{127.0.0.1:4840->4840} \\
+\texttt{is-mqtt}         & 172.28.0.12 & Up           & \texttt{127.0.0.1:1883->1883} \\
+\texttt{is-student}      & 172.28.0.20 & Up           & -- \\
+\texttt{is-zeek}         & -- & Up & -- \\
 \bottomrule
 \end{tabular}
-\normalsize
+\end{center}
+
+Zeek has no address of its own: \texttt{network\_mode: "service:openplc"}
+puts it inside OpenPLC's network namespace so it can sniff the PLC's
+\texttt{eth0}.
+Plain \texttt{docker compose ps} lists only running containers, so the
+exited \texttt{is-openplc-init} appears only with
+\texttt{docker compose ps -a}. Either output is acceptable.
+Inside the student container,
+\texttt{ip -4 addr show eth0 | grep inet} prints one line containing
+\texttt{inet 172.28.0.20/16}.
 \end{solutionbox}
 
-\begin{solutionbox}{Step 1 -- Model IT / OT / IIoT calls}
-\textbf{Decision rule to apply when grading:} \emph{IT} = handles data,
-no physical actuation; \emph{OT} = controls a physical process, often
-with safety/availability priority; \emph{IIoT} = network-connected
-device that bridges both (telemetry or remote control over IP).
+\needspace{18\baselineskip}
+\solsection{Steps 1--3 -- the hands-on part}
+
+\begin{solutionbox}{Step 1 -- Name resolution and port probes}
+\texttt{getent hosts openplc opcua mqtt landing} resolves through
+Docker's embedded DNS and should print four lines in this order:
+\begin{lstlisting}
+172.28.0.10     openplc
+172.28.0.11     opcua
+172.28.0.12     mqtt
+172.28.0.5      landing
+\end{lstlisting}
+The three probes should all succeed: \texttt{502} (Modbus TCP on
+OpenPLC), \texttt{4840} (OPC~UA binary on open62541) and \texttt{1883}
+(Mosquitto, configured with \texttt{listener 1883} and
+\texttt{allow\_anonymous true}). The student image ships
+\texttt{netcat-openbsd}, which prints one line per probe, for example
+\texttt{Connection to openplc (172.28.0.10) 502 port [tcp/*]
+succeeded!} If a student works from an older image without
+\texttt{nc}, accept \texttt{nmap -Pn -p 502,4840,1883 openplc opcua
+mqtt} as an equivalent.
+\end{solutionbox}
+
+\needspace{8\baselineskip}
+\begin{solutionbox}{Step 2 -- Monitoring page: inputs, outputs, state}
+The bootstrap sidecar (\texttt{bootstrap-openplc.sh}) logs in as
+\texttt{openplc}\,/\,\texttt{openplc}, uploads
+\texttt{scripts/ladder/conveyor.st} as program \texttt{conveyor} and
+starts the PLC. The Monitoring page lists the six located
+variables of \texttt{conveyor.st} with type, location and value.
+Model classification, derived from \texttt{conveyor.st}:
+
+\smallskip
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{2.0cm}L{1.9cm}L{2.4cm}L{8.6cm}@{}}
+\toprule
+\textbf{Variable} & \textbf{Address} & \textbf{Class} & \textbf{Default and meaning} \\
+\midrule
+\texttt{Start}  & \texttt{\%IX0.0} & input  & \texttt{FALSE}; push button \\
+\texttt{Stop}   & \texttt{\%IX0.1} & input  & \texttt{TRUE}; normally closed, so pressing it reads \texttt{FALSE} \\
+\texttt{Guard1} & \texttt{\%IX0.2} & input  & \texttt{TRUE}; guard closed \\
+\texttt{Guard2} & \texttt{\%IX0.3} & input  & \texttt{TRUE}; guard closed \\
+\texttt{Motor}  & \texttt{\%QX0.0} & output & \texttt{FALSE}; drives the conveyor motor \\
+\texttt{Lamp}   & \texttt{\%QX0.1} & output & \texttt{FALSE}; copy of \texttt{Motor} for the operator \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Internal state:} the program declares \emph{no} separate
+internal variable. Strong answers notice that \texttt{Motor} doubles as
+the state: the seal-in term \texttt{(Start OR Motor)} feeds the output
+back into its own equation, so the output bit \emph{is} the memory.
+The task interval is \texttt{T\#20ms} (the \texttt{TASK} line in the
+\texttt{CONFIGURATION} block). The Monitoring page shows no cycle
+time; its \emph{Refresh Rate} field (default 100\,ms) is the browser's
+polling interval, not the scan. Students who confuse the two should be
+pointed back to the \texttt{TASK} line.
+\end{solutionbox}
+
+\needspace{8\baselineskip}
+\begin{solutionbox}{Step 3 -- First Modbus read}
+Expected output on a freshly started PLC:
+\begin{lstlisting}
+Registers 0..9: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+\end{lstlisting}
+\textbf{Why all zeros?} \texttt{modbus\_read.py} issues function
+code~3 (Read Holding Registers) at offset~0, count~10, unit~1.
+\texttt{conveyor.st} only declares bit-sized I/O (\texttt{\%IX},
+\texttt{\%QX}) and no 16-bit word variables, so nothing in the program
+ever writes those registers. Non-zero values mean someone wrote them in
+an earlier session (for example during Lab~05).
+
+\end{solutionbox}
+
+\needspace{8\baselineskip}
+\begin{solutionbox}{Step 3 -- The four observations, model version}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{Projector / Wi-Fi AP -- IT.} Pure information assets; CIA priority C > I > A.
-  \item \textbf{Elevator, HVAC, fire panel -- OT.} Real-time control of a physical process; priority A > I > C; safety-relevant.
-  \item \textbf{Badge reader, smart meter, telemetry vending -- IIoT.} OT-style function (door release, metering) reachable over IP; both attack surfaces apply.
+  \item No authentication: the script holds no credential and the
+        connection is plain TCP to \texttt{172.28.0.10:502}.
+  \item \texttt{slave=1} is the 1-byte unit identifier inside the MBAP
+        header, relevant mainly behind serial gateways.
+  \item Registers are unsigned 16-bit; wider types span consecutive
+        registers and the layout (word order) is agreed out of band.
+        Nothing on the wire says what a value means.
+  \item The same protocol runs in production plants; the lab PLC is
+        not a simplified variant.
 \end{itemize}
-A defensible alternative classification with sound reasoning earns
-full marks -- this is a discussion lab, not a quiz.
 \end{solutionbox}
 
-\begin{solutionbox}{Step 2 -- Stakeholder map (example: elevator)}
-Expected nodes and the CIA priority each stakeholder pushes:
-\emph{Operator} (building manager) -- \textbf{Availability};
-\emph{Owner} (university) -- \textbf{Availability + Integrity} (liability);
-\emph{Integrator} (lift service company) -- \textbf{Integrity} (safe firmware, signed updates);
-\emph{Vendor / OEM} -- \textbf{Integrity + Confidentiality} (IP protection);
-\emph{Regulator} (TUV / national lift inspectorate) -- \textbf{Safety \& Integrity} via certified configuration.
-Award the point if the diagram shows at least four of these five roles with at least one CIA label per role.
+\solsection{Steps 4--6 -- observation and reflection}
+
+\needspace{10\baselineskip}
+\begin{solutionbox}{Step 4 -- Sample inventory table}
+Accept any eight systems the student can plausibly point to. The mix
+below shows the three classes the rubric expects to see.
+
+\smallskip
+\begin{center}\footnotesize
+\begin{tabular}{@{}L{3.3cm}L{1.1cm}L{5.4cm}L{4.8cm}@{}}
+\toprule
+\textbf{System} & \textbf{Class} & \textbf{Worst case} & \textbf{Owner / maintainer} \\
+\midrule
+Lecture-hall projector      & IT   & Lecture cancelled; image spoofing       & Faculty AV / IT services \\
+Networked printer           & IT   & Document leak; pivot into the LAN       & University IT \\
+Badge reader at lab door    & IIoT & Unauthorised physical entry             & Facilities + integrator \\
+Elevator controller         & OT   & Occupants stuck between floors; injury  & Building owner + OEM contract \\
+HVAC / chiller              & OT   & Loss of cooling; server room overheats  & Facilities \\
+Fire alarm panel            & OT   & Missed or false evacuation              & Facilities (regulated) \\
+Electricity sub-meter       & IIoT & Billing errors; load data leak          & Utility / facilities \\
+Parking barrier             & OT   & Blocked emergency access or exit        & Landlord / parking operator \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Grading rule for the class column:} IT handles data and moves
+nothing physical; OT controls a physical process (the lab's rule of
+thumb: an outage would be a safety event); IIoT is OT-style function
+reachable over IP or the cloud. A defensible alternative call with
+sound reasoning earns full credit -- this is a discussion step, not a
+quiz.
 \end{solutionbox}
 
-\begin{solutionbox}{Step 3 -- Reflection, model answer}
-Expected line of argument: the \emph{operator} (or facility manager)
-will push back hardest against a control that interrupts normal
-operation -- e.g.\ a forced reboot for patching, an MFA prompt on an
-HMI, or a network segmentation that blocks a vendor's remote-support
-tunnel. This is \emph{legitimate} because their KPI is uptime and
-safety of the running process; an unplanned stop on an elevator,
-boiler or production line can cause injury, regulatory breach, or
-six-figure losses far exceeding the residual cyber risk the control
-was meant to mitigate. Good answers note that the fix is not to
-overrule the operator but to schedule the control inside a maintenance
-window and to involve the integrator/vendor early.
-\end{solutionbox}
-
-\begin{solutionbox}{Discussion points to surface}
+\needspace{8\baselineskip}
+\begin{solutionbox}{Step 5 -- Stakeholder map (example: elevator)}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item CIA triad inverts between IT (C-I-A) and OT (A-I-C).
-  \item ``Smart'' anything is usually IIoT -- so the attack surface is doubled, not halved.
-  \item Ownership is rarely the same as operation: vendor remote access is the recurring blind spot.
-  \item Safety regulator > security policy when the two collide (fire panel, lift).
+  \item \textbf{Operator} (facility manager, caretaker):
+        \textbf{A} -- the lift must run every day.
+  \item \textbf{Owner} (university or landlord): \textbf{A}, then
+        \textbf{I} -- liability if it misbehaves and injures someone.
+  \item \textbf{Integrator} (lift service company): \textbf{I} -- safe
+        configuration, documented changes.
+  \item \textbf{Vendor / OEM}: \textbf{I}, some \textbf{C} -- firmware
+        integrity and protection of its own know-how.
+  \item \textbf{Regulator} (lift inspection authority): \textbf{I} in
+        the safety sense -- the certified configuration must not drift.
+\end{itemize}
+Expected conclusion: Availability dominates, Confidentiality comes last
+-- the inverse of the IT default the lab sheet asks students to notice.
+\end{solutionbox}
+
+\needspace{8\baselineskip}
+\begin{solutionbox}{Step 6 -- Reflection, model answer}
+The \emph{operator} (or the owner, if the student argues from cost)
+pushes back hardest against a mandatory monthly patch reboot. The
+pushback is legitimate:
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \textbf{Downtime cost:} lost output, missed service levels,
+        and restarts are themselves risky moments for a physical
+        process.
+  \item \textbf{Patch maturity:} the vendor rarely tests firmware on
+        the integrator's exact configuration, so the patch can break a
+        working system.
+  \item \textbf{Recourse:} if production breaks, someone has to pay
+        for the night call-out and the lost shift; contracts often
+        leave that open.
+\end{itemize}
+Good answers end with a constructive alternative: patch inside planned
+maintenance windows, test on a staging system first, and involve
+integrator and vendor early. ``They are lazy'' scores zero.
+\end{solutionbox}
+
+\needspace{8\baselineskip}
+\begin{solutionbox}{Stretch goal -- what students will see}
+Before the write, the loop prints \texttt{Motor, Lamp: [False, False]}.
+\texttt{modbus\_inject.py} prints
+\texttt{Write result: WriteCoilResponse(0) => True} (pymodbus 3.6.9);
+from then on the loop prints \texttt{[True, True]}: \texttt{Motor}
+holds the written value and the next 20\,ms scan copies it into
+\texttt{Lamp}. The Monitoring page agrees within its refresh interval,
+because OpenPLC's monitoring code reads the same coils through its own
+Modbus client on \texttt{127.0.0.1}. The bit stays \texttt{True} after
+the write: that is the seal-in (\texttt{Start OR Motor}) with
+\texttt{Stop} and both guards closed. The reset command writes
+coil~0 \texttt{False}; \texttt{Lamp} follows on the next scan.
+Award the bonus for a transcript plus one sentence on why the motor
+stays on.
+\end{solutionbox}
+
+\needspace{10\baselineskip}
+\begin{solutionbox}{Common student mistakes}
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item Running \texttt{docker compose} outside
+        \texttt{bachelor/labs/\_stack/}: Compose reports that no
+        configuration file was found.
+  \item Using \texttt{127.0.0.1:502} \emph{inside} the student
+        container (that is the student itself) or
+        \texttt{172.28.0.10} \emph{on the host} (the bridge subnet is
+        not routed from the host on Docker Desktop). Rule: host
+        uses \texttt{127.0.0.1}, containers use \texttt{172.28.0.10} or
+        \texttt{openplc}.
+  \item Reporting ``port 502 refused'' without checking
+        \texttt{docker compose logs openplc-init}; the last line of
+        a successful bootstrap is
+        \texttt{OpenPLC is running 'conveyor'. Modbus on 127.0.0.1:502 is open.}
+  \item Classifying \texttt{Stop} as an output because it ``stops''
+        something; it is an input (\texttt{\%IX}).
+  \item Treating zero registers as a failure; zeros are the correct
+        answer for this program.
+  \item Step 4 rows that are all IT (laptops, phones); ask for a
+        second walk.
 \end{itemize}
 \end{solutionbox}
 
+\needspace{12\baselineskip}
 \begin{rubricbox}
-Total 10 pts; pass mark 5.
+Total 20 pts; pass mark 10. One line per deliverable item.
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{Step 1 inventory (4 pts):} 8 distinct systems (2), correct class with one-line reasoning (1), worst-case + owner filled in (1).
-  \item \textbf{Step 2 stakeholder map (3 pts):} $\geq$4 stakeholder roles (1), CIA label per role (1), arrows/relationships shown (1).
-  \item \textbf{Step 3 reflection (2 pts):} identifies the right stakeholder (1), gives a legitimate operational reason, not just ``they are lazy'' (1).
-  \item \textbf{Hygiene (1 pt):} legible, no device names photographed/scanned (warnbox respected).
+  \item \textbf{Step 1 (3 pts):} \texttt{docker compose ps} output with
+        OpenPLC healthy (1); the three port probes succeed, with
+        \texttt{nc} or an equivalent (1); student IP
+        \texttt{172.28.0.20} shown (1).
+  \item \textbf{Step 2 (3 pts):} Monitoring screenshot with the six
+        variables (1); four inputs and two outputs correctly classified
+        (1); notes that there is no separate internal variable or that
+        \texttt{Motor} holds the state (1).
+  \item \textbf{Step 3 (3 pts):} output captured (1); four bullets
+        present (1); explains why the registers read zero (1).
+  \item \textbf{Step 4 (4 pts):} eight distinct systems (2); class with
+        reasoning (1); worst case and owner filled in (1).
+  \item \textbf{Step 5 (3 pts):} five roles (1); one C-I-A tag per role
+        (1); states that Availability dominates (1).
+  \item \textbf{Step 6 (4 pts):} plausible stakeholder (1); downtime,
+        patch maturity and recourse each addressed (2); constructive,
+        non-dismissive tone (1).
+  \item \textbf{Stretch (bonus, up to 2 pts):} observes the HMI and the
+        wire changing together (1); explains why \texttt{Motor} stays
+        on after the write (1).
 \end{itemize}
-\textbf{Auto-fail:} any evidence the student probed, photographed, or
-network-scanned a real device on campus -- re-issue the lab.
+\textbf{Auto-fail:} any evidence that a real device from Step~4, campus
+infrastructure, or an address outside \texttt{172.28.0.0/16} was
+probed. Re-issue the lab.
 \end{rubricbox}
 
 \end{document}

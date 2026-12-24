@@ -4,7 +4,7 @@
 \def\labNumber{03}
 \def\labTitle{Network Architecture -- Purdue, Zones, and Conduits}
 \def\labSection{03}
-\def\labTime{75--90 min}
+\def\labTime{75\textendash{}90 min}
 
 \input{../../../template/lab-preamble.tex}
 
@@ -98,16 +98,19 @@ nmap -Pn -sV -p 1-10000 172.28.0.5    # landing
 Roughly what you should see:
 
 \begin{lstlisting}
-172.28.0.10  502/tcp  open  modbus
-             8080/tcp open  http-proxy   (OpenPLC web UI)
-172.28.0.11  4840/tcp open  opcua-binary (open62541)
-172.28.0.12  1883/tcp open  mqtt         (Mosquitto)
-172.28.0.5   80/tcp   open  http         (nginx -- landing page)
+172.28.0.10  502/tcp  open  modbus     Modbus TCP
+             8080/tcp open  http       Werkzeug httpd (Python 2.7)
+172.28.0.11  4840/tcp open  opcua-tcp?
+172.28.0.12  1883/tcp open  mosquitto  version 2.x
+172.28.0.5   80/tcp   open  http       nginx 1.27.x
 \end{lstlisting}
 
 \texttt{-Pn} skips host discovery (treat host as up); useful because some
-containers may not respond to ICMP. If \texttt{-sV} guesses ``unknown''
-just record the raw port -- the OPC UA fingerprint is sometimes blank.
+containers may not respond to ICMP. A trailing \texttt{?} means nmap
+only guessed from the port number -- the OPC UA server returns no
+banner it recognises. Record the raw port and move on. Version strings
+change with the images; the OpenPLC web UI, for instance, is a
+Python~2.7 Flask application served by Werkzeug.
 \end{stepbox}
 
 \begin{stepbox}{3 -- Map each host to a Purdue level}
@@ -234,9 +237,9 @@ Expected output: \texttt{Registers 0..9: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}
 (values depend on the running ladder).
 
 Now stop tcpdump in the second shell with \texttt{Ctrl-C}. You should see
-something like \texttt{14 packets captured} -- the TCP handshake (3) plus
-the Modbus read request/response pair with their ACKs plus the FIN/ACK
-teardown (4).
+something like \texttt{10 packets captured} -- the TCP handshake (3), the
+Modbus request and response with their ACKs (4), and the FIN/ACK
+teardown (3). One or two ARP frames may add to the count.
 \end{stepbox}
 
 \begin{stepbox}{9 -- Count packets per direction with tshark}
@@ -389,11 +392,13 @@ iptables -A FORWARD -j DROP
 \end{itemize}
 \end{stepbox}
 
+\needspace{24\baselineskip}
 \section*{Stretch goal}
 
 \begin{stepbox}{S -- Policy audit from a fresh capture}
 Generate a slightly noisier capture and audit every flow against your
 own ruleset:
+\par\noindent\begin{minipage}{\linewidth}\vspace*{\medskipamount}
 \begin{lstlisting}[language=bash]
 # in one shell
 tcpdump -i eth0 -nn -w /labs/captures/lab03-audit.pcap \
@@ -409,6 +414,7 @@ tshark -r /labs/captures/lab03-audit.pcap \
        -T fields -e ip.src -e ip.dst -e tcp.dstport \
   | sort -u
 \end{lstlisting}
+\end{minipage}\par
 
 For each unique \texttt{(src, dst, dport)} triple decide: would my
 nftables rules from step 11 \textbf{accept} or \textbf{drop} this flow?

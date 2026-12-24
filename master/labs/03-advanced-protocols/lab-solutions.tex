@@ -4,7 +4,7 @@
 \def\labNumber{03}
 \def\labTitle{Advanced Industrial Protocols -- Solutions}
 \def\labSection{03}
-\def\labTime{3--4 hours}
+\def\labTime{3\textendash{}4 hours}
 
 \input{../../../template/lab-preamble.tex}
 
@@ -20,10 +20,13 @@ Accept any answer that matches the student's own cited capture.
 \end{goalbox}
 
 \begin{solutionbox}{Step 1 -- Tooling and data}
-Expected: \texttt{tshark -G protocols} lists \texttt{s7comm},
-\texttt{s7comm-plus}, \texttt{goose}, \texttt{mms} (and \texttt{dlms} on
-$\ge$3.6). Scapy GOOSE contrib imports via
-\texttt{load\_contrib("scada.goose")}. Every PCAP must come with a source
+Expected: stock \texttt{tshark -G protocols} lists \texttt{s7comm},
+\texttt{goose}, \texttt{r-goose} and \texttt{mms}; \texttt{s7comm-plus}
+appears only once the third-party S7comm-plus plugin is installed, and
+stock 4.0 builds have no DLMS dissector. Scapy imports (2.5.0 in
+\texttt{is-master-extras}) but has no GOOSE layer --
+\texttt{load\_contrib("scada.goose")} fails by design, so students edit
+GOOSE as raw bytes. Every PCAP must come with a source
 URL and a SHA-256 in \texttt{SHA256SUMS.txt}. \textbf{Common mistake:}
 no provenance recorded -- deduct hygiene points; the authorised-use
 framing requires citing the capture.
@@ -37,8 +40,9 @@ the reproducible-KDF variants, \texttt{0x03} is integrity-protected.
 The \emph{integrity part} is a trailer at the \textbf{end} of the S7P
 payload, after the data and the closing object byte (\texttt{0x00}).
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item Field: \texttt{s7comm-plus.integrity.digest}, preceded by a
-        \texttt{digestlen} byte. Typical digest length is
+  \item Field: the plugin's integrity digest (accept whatever name
+        \texttt{tshark -G fields} shows on the student's plugin build),
+        preceded by a digest-length byte. Typical digest length is
         \textbf{32~bytes} on the v3 protected variant (shorter or absent on
         v1/v2). Accept the length the student's capture actually shows.
   \item Anti-replay: a per-session monotonic counter
@@ -82,8 +86,10 @@ the ``spoof'' asserts the current state.
 \end{solutionbox}
 
 \begin{solutionbox}{Step 4 -- Craft and replay}
-\textbf{GOOSE path.} A correct \texttt{show2()} prints \texttt{stNum} one
-above the captured max and the inverted boolean; the destination MAC is in
+\textbf{GOOSE path.} \texttt{show2()} only shows Ethernet + \texttt{Raw};
+the evidence is the spoof frame written to a pcap and decoded by the
+Step-3.1 \texttt{tshark} command: \texttt{stNum} one above the captured
+max, \texttt{sqNum}~0, and the inverted boolean; the destination MAC is in
 the \texttt{01:0c:cd:01:xx:xx} range and \texttt{appid} matches the
 capture. After \texttt{sendp} on the isolated \texttt{lab0}, the
 libiec61850 subscriber logs the new state instantly -- that immediate
@@ -167,7 +173,8 @@ replay and whether the default profile protects it:
 Total 20 pts; pass mark 10.
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item \textbf{Provenance \& tooling (2):} PCAP source + SHA-256 recorded
-        (1); dissectors/Scapy contrib confirmed working (1).
+        (1); dissectors (incl.\ the S7comm-plus plugin) and Scapy
+        confirmed working (1).
   \item \textbf{S7commPlus (4):} integrity block located with offset+length
         (2); protocol-version byte read (1); integrity-vs-encryption
         argument stated (1).
