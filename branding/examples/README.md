@@ -32,9 +32,13 @@ cp branding/examples/<theme>/branding.tex branding.tex
 make
 ```
 
-The repo's default branding (navy + amber, generic hexagon logo) lives
-in `branding.tex` at the repo root; replacing that file is the entire
-rebrand surface.
+The repo's default branding (the Industrial Cyber School brand:
+graphite + amber, the ICS / 101 logo and mark) lives in `branding.tex` at
+the repo root; replacing that file is the entire rebrand surface. Each
+theme sets the logo (`\companyLogo`), the small marks for light and dark
+surfaces (`\companyMark`, `\companyMarkDark`) and its own series line
+(`\courseSeries`), so a rebranded course carries no Industrial Cyber
+School name or logo apart from the licence line.
 
 ## Adding your own theme
 

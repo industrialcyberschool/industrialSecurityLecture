@@ -1,0 +1,135 @@
+% =====================================================================
+% Industrial Cyber School -- shared brand layer.
+%
+% Loaded first by every preamble (slides, exercises, labs, handouts).
+% It sets the brand fonts, the HMI colour tokens and the series
+% identity macros. Compile with LuaLaTeX (the Makefiles do this): the
+% fonts are vendored in template/fonts/ (SIL OFL 1.1) and loaded with
+% fontspec, so no system font installation is needed.
+%
+% The caller may set \icsroot (path from the .tex file to the repo root,
+% with a trailing slash) BEFORE loading this file. Default: ../../../,
+% which is right for <course>/{sections,exercises,labs}/NN-topic/.
+%
+% The Industrial Cyber School name, logo and mark are NOT covered by
+% the CC BY-SA 4.0 licence of the course content (see LICENSE-CONTENT).
+% =====================================================================
+
+\providecommand{\icsroot}{../../../}
+
+\RequirePackage{iftex}
+\RequireLuaTeX
+
+% --- fonts -----------------------------------------------------------
+% Brand: Barlow for text, IBM Plex Mono for code, tags and labels.
+% Math stays in Latin Modern (lmodern is loaded first, fontspec then
+% replaces the text families only).
+\RequirePackage{lmodern}
+\RequirePackage{fontspec}
+% Absolute font directory. luaotfload caches fonts by file name together
+% with the path they were first found at, so a relative Path breaks as
+% soon as documents at different depths share one font cache.
+\edef\icsfontdir{\directlua{tex.sprint(-2, lfs.currentdir() .. "/" .. "\luaescapestring{\icsroot}" .. "template/fonts/")}}
+\defaultfontfeatures{Ligatures=TeX}
+\setmainfont{Barlow}[
+    Path           = \icsfontdir,
+    Extension      = .ttf,
+    UprightFont    = *-Regular,
+    BoldFont       = *-SemiBold,
+    ItalicFont     = *-Italic,
+    BoldItalicFont = *-SemiBoldItalic,
+]
+\setsansfont{Barlow}[
+    Path           = \icsfontdir,
+    Extension      = .ttf,
+    UprightFont    = *-Regular,
+    BoldFont       = *-SemiBold,
+    ItalicFont     = *-Italic,
+    BoldItalicFont = *-SemiBoldItalic,
+]
+\setmonofont{IBMPlexMono}[
+    Path           = \icsfontdir,
+    Extension      = .ttf,
+    UprightFont    = *-Regular,
+    BoldFont       = *-SemiBold,
+    ItalicFont     = *-Italic,
+    BoldItalicFont = *-SemiBold,
+    Scale          = MatchLowercase,
+    % No TeX ligatures in code: ' and -- must stay ASCII (paste-runnable).
+    Ligatures      = TeXOff,
+]
+\renewcommand{\familydefault}{\sfdefault}
+
+% Inline math symbols in running text: draw them from the text fonts, so a
+% "$\to$" or "$\approx$" in a Barlow sentence does not switch to Latin
+% Modern. Barlow has the relations and operators, Plex Mono the arrows.
+% Math spacing is kept (\mathrel / \mathbin); real equations are rare here.
+\newfontfamily\icssymbolfont{IBMPlexMono}[
+    Path = \icsfontdir, Extension = .ttf, UprightFont = *-Regular,
+    BoldFont = *-SemiBold, ItalicFont = *-Italic, BoldItalicFont = *-SemiBold,
+    Scale = 1.15]
+\AtBeginDocument{%
+  \renewcommand{\to}{\mathrel{\mbox{\icssymbolfont →}}}%
+  \renewcommand{\rightarrow}{\mathrel{\mbox{\icssymbolfont →}}}%
+  \renewcommand{\leftarrow}{\mathrel{\mbox{\icssymbolfont ←}}}%
+  \renewcommand{\leftrightarrow}{\mathrel{\mbox{\icssymbolfont ↔}}}%
+  \renewcommand{\uparrow}{\mathrel{\mbox{\icssymbolfont ↑}}}%
+  \renewcommand{\downarrow}{\mathrel{\mbox{\icssymbolfont ↓}}}%
+  \renewcommand{\times}{\mathbin{\mbox{×}}}%
+  \renewcommand{\approx}{\mathrel{\mbox{≈}}}%
+  \renewcommand{\leq}{\mathrel{\mbox{≤}}}\let\le\leq
+  \renewcommand{\geq}{\mathrel{\mbox{≥}}}\let\ge\geq
+  \renewcommand{\pm}{\mathbin{\mbox{±}}}%
+  \renewcommand{\sim}{\mathrel{\mbox{\textasciitilde}}}%
+  \renewcommand{\mu}{\mbox{μ}}%
+  \renewcommand{\Rightarrow}{\mathrel{\mbox{\icssymbolfont →}}}% no ⇒ in either face
+  \renewcommand{\neq}{\mathrel{\mbox{≠}}}\let\ne\neq
+  \renewcommand{\cdot}{\mathbin{\mbox{·}}}%
+  \renewcommand{\bullet}{\mathbin{\mbox{•}}}%
+}
+
+% Brand label style: IBM Plex Mono, UPPERCASE, 0.1em tracking.
+\newcommand{\icslabelfont}{\ttfamily\addfontfeatures{LetterSpace=10}}
+\newcommand{\icslabel}[1]{{\icslabelfont\MakeUppercase{#1}}}
+
+% --- colours: the Industrial Cyber School HMI palette ----------------
+% "Grey is normal. Colour means something." No other colours.
+% Amber is attention, at most one element per composition, and never
+% text on a light background (amber_dk is for graphics only).
+\RequirePackage{xcolor}
+\definecolor{icsgraphite}{HTML}{15191E}
+\definecolor{icsslate}{HTML}{262D35}
+\definecolor{icsline}{HTML}{333C46}
+\definecolor{icsgrid}{HTML}{1E242B}
+\definecolor{icssteel}{HTML}{8A96A3}
+\definecolor{icsmuted}{HTML}{5A6672}
+\definecolor{icspanel}{HTML}{CDD3DA}
+\definecolor{icspaper}{HTML}{F3F4F6}
+\definecolor{icsamber}{HTML}{FFB000}
+\definecolor{icsamberdk}{HTML}{A86F00}
+\definecolor{icsred}{HTML}{F05A5F}
+\definecolor{icsreddk}{HTML}{B3262B}
+\definecolor{icsteal}{HTML}{1FB5A0}
+\definecolor{icstealdk}{HTML}{0E7568}
+\definecolor{icstealbg}{HTML}{173A36}
+\definecolor{icsblue}{HTML}{5B9BF0}
+\definecolor{icsbluedk}{HTML}{2F64B5}
+
+% --- series identity ---------------------------------------------------
+% In running text always write the full name "Industrial Cyber School".
+\newcommand{\icsschool}{Industrial Cyber School}
+\newcommand{\icsproduct}{Industrial Security Lecture}
+\newcommand{\icsseries}{\icsschool\ \textperiodcentered\ \icsproduct}
+\newcommand{\icsrepo}{github.com/industrialcyberschool/industrialSecurityLecture}
+\newcommand{\icserrata}{industrialcyberschool.com/errata}
+% AI disclosure, adapted from the channel's canonical copy.
+\newcommand{\icsaishort}{Produced with AI (Claude) \textperiodcentered\ release approved by a human}
+\newcommand{\icsailong}{Produced with AI (Claude). Release approved by the maintainer.}
+\newcommand{\icssources}{Sources: \icsrepo\ \textperiodcentered\ Errata: \icserrata}
+\newcommand{\icslicence}{Content CC BY-SA 4.0. The Industrial Cyber School name and logo are not covered by that licence.}
+
+% Small mark on dark surfaces (\companyMarkDark, set in the preambles and
+% branding.tex; PDF or PNG). #1 = height. A missing file draws nothing.
+\newcommand{\icsdarkmark}[1]{%
+  \IfFileExists{\companyMarkDark.pdf}{\includegraphics[height=#1]{\companyMarkDark}}{%
+    \IfFileExists{\companyMarkDark.png}{\includegraphics[height=#1]{\companyMarkDark}}{}}}

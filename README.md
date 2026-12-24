@@ -1,16 +1,25 @@
 <div align="center">
 
-# Industrial Security Lecture Series
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme-header-dark.png">
+  <img alt="Industrial Cyber School" src=".github/assets/readme-header-light.png">
+</picture>
 
-**A complete, classroom-ready university course on Industrial Control System (ICS) and Operational Technology (OT) cybersecurity — slides, labs, exercises, and a one-command Docker lab stack.**
+# Industrial Security Lecture
 
-[![Build](https://github.com/mniedermaier/industrialSecurityLecture/actions/workflows/build.yml/badge.svg)](https://github.com/mniedermaier/industrialSecurityLecture/actions/workflows/build.yml)
-[![Lab stack](https://github.com/mniedermaier/industrialSecurityLecture/actions/workflows/lab-stack.yml/badge.svg)](https://github.com/mniedermaier/industrialSecurityLecture/actions/workflows/lab-stack.yml)
-[![Release](https://github.com/mniedermaier/industrialSecurityLecture/actions/workflows/release.yml/badge.svg)](https://github.com/mniedermaier/industrialSecurityLecture/actions/workflows/release.yml)
-[![Content CC BY-SA 4.0](https://img.shields.io/badge/content-CC--BY--SA--4.0-blue.svg)](LICENSE-CONTENT)
-[![Code MIT](https://img.shields.io/badge/code-MIT-green.svg)](LICENSE)
-[![LaTeX](https://img.shields.io/badge/built%20with-LaTeX-008080.svg)](https://www.latex-project.org/)
-[![Docker](https://img.shields.io/badge/labs-Docker%20Compose-2496ED.svg)](https://docs.docker.com/compose/)
+### Industrial Cyber School · a classroom-ready university course on ICS / OT security
+
+**Slides, speaker notes, exercises, labs and a one-command Docker lab stack, for a Bachelor and a Master course.**
+
+[![Build](https://github.com/industrialcyberschool/industrialSecurityLecture/actions/workflows/build.yml/badge.svg)](https://github.com/industrialcyberschool/industrialSecurityLecture/actions/workflows/build.yml)
+[![Lab stack](https://github.com/industrialcyberschool/industrialSecurityLecture/actions/workflows/lab-stack.yml/badge.svg)](https://github.com/industrialcyberschool/industrialSecurityLecture/actions/workflows/lab-stack.yml)
+[![Release](https://github.com/industrialcyberschool/industrialSecurityLecture/actions/workflows/release.yml/badge.svg)](https://github.com/industrialcyberschool/industrialSecurityLecture/actions/workflows/release.yml)
+[![License: CC BY-SA 4.0](https://img.shields.io/badge/License-CC%20BY--SA%204.0-5A6672.svg)](LICENSE-CONTENT)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-5A6672.svg)](LICENSE)
+[![Industrial Cyber School](https://img.shields.io/badge/Industrial%20Cyber%20School-15191E.svg)](https://industrialcyberschool.com/)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/mniedermaier)
+
+**[Download the PDFs from the latest release](https://github.com/industrialcyberschool/industrialSecurityLecture/releases/latest)** · or build them yourself with `make`
 
 </div>
 
@@ -32,6 +41,8 @@
 - [Contributing](#contributing)
 - [Roadmap](#roadmap)
 - [License](#license)
+- [How this course is made](#how-this-course-is-made)
+- [Support the project](#support-the-project)
 - [Acknowledgements](#acknowledgements)
 
 ---
@@ -43,7 +54,8 @@ OT cybersecurity sits awkwardly between two worlds. IT-trained students don't kn
 - **Heavily IT-flavoured.** Every ICS concept is introduced with an IT analogue so an SRE, web-app engineer, or pen-tester can follow without a primer on relay logic.
 - **Hands-on.** Ten labs, all running locally on a single `docker compose up -d`. OpenPLC, OPC UA, MQTT, Zeek, and a "student" container with everything pre-installed.
 - **Anchored to the standards practitioners actually cite.** IEC 62443 is the spine — every section ties back to specific parts (1-1 concepts, 2-1 program, 3-2 risk/zones, 3-3 FRs 1–7, 4-1 SDL, 4-2 components).
-- **Rebrandable in two minutes.** Drop your logo in `branding/`, edit two hex codes in `branding.tex`, re-run `make`. Done.
+- **Part of [Industrial Cyber School](https://industrialcyberschool.com/).** Same brand, palette and errata channel as the [OT Security Notes](https://industrialcyberschool.com/notes/): hands-on OT security, from PLC to policy.
+- **Rebrandable in two minutes.** Point `branding.tex` at your own logo, set two hex codes and a series line, re-run `make`. Done.
 - **Free.** Course material is CC BY-SA 4.0; code (Dockerfiles, Python helpers, Make rules) is MIT.
 
 ## What you get
@@ -110,8 +122,9 @@ Every non-trivial-fact slide carries a `\source{}` line; references frames aggre
 ### Build the PDFs
 
 ```bash
-# Prerequisites: TeX Live (any modern distro) + latexmk + GNU Make + Python 3
-git clone https://github.com/mniedermaier/industrialSecurityLecture.git
+# Prerequisites: TeX Live (any modern distro, with LuaLaTeX) + latexmk + GNU Make + Python 3
+# The brand fonts (Barlow, IBM Plex Mono) are vendored in template/fonts/.
+git clone https://github.com/industrialcyberschool/industrialSecurityLecture.git
 cd industrialSecurityLecture
 make verify          # builds every PDF; fails if any LaTeX log has 'Overfull'
 ```
@@ -232,15 +245,19 @@ bachelor/labs/preflight.sh --keep    # leave the stack running afterwards
 │   ├── ISSUE_TEMPLATE/
 │   └── PULL_REQUEST_TEMPLATE.md
 │
-├── branding.tex               ← user-editable: logo path + colours + author
+├── branding.tex               ← user-editable: logo, series line, colours, author
 ├── branding/
-│   └── logo.pdf               ← drop your logo here
+│   └── examples/              ← ready-made themes for rebranding
 │
 ├── template/                  ← shared LaTeX preamble + TikZ styles + Make rules
+│   ├── ics-brand.tex          ← Industrial Cyber School fonts, palette, identity
 │   ├── slides-preamble.tex
+│   ├── sheet-chrome.tex       ← A4 header / footer / title panel (sheets, labs)
 │   ├── exercise-preamble.tex
 │   ├── lab-preamble.tex
 │   ├── tikz-styles.tex
+│   ├── brand/                 ← Industrial Cyber School logo + marks (PDF)
+│   ├── fonts/                 ← Barlow + IBM Plex Mono (SIL OFL 1.1)
 │   └── *.mk
 │
 ├── bachelor/                  ← introductory course (~40 h, course-ready)
@@ -289,21 +306,24 @@ make -C bachelor/labs/04-protocols
 
 ## Customising / rebranding
 
-The course is designed to be **rebranded for your institution in two minutes** — no LaTeX surgery required.
+The PDFs ship in the **Industrial Cyber School** brand: Barlow and IBM Plex Mono, the HMI palette ("grey is normal, colour means something"), dark title cards with the ISA-5.1 tag bubble, and a light slide layout. The brand lives in [`template/ics-brand.tex`](template/ics-brand.tex) and [`branding.tex`](branding.tex).
 
-1. Drop your logo at `branding/logo.pdf` (or `.png` / `.jpg`).
-2. Edit `branding.tex` — four lines for the brand colours and the author/institute:
+The course is still designed to be **rebranded for your institution in two minutes** — no LaTeX surgery required. Edit `branding.tex`:
 
-   ```latex
-   \definecolor{slideAccent}{HTML}{00205B}      % primary
-   \definecolor{slideSecondary}{HTML}{00A0DC}   % accent
-   \renewcommand{\courseAuthor}{Lecture Notes}
-   \renewcommand{\courseInstitute}{Department of Computer Science}
-   ```
+```latex
+\renewcommand{\companyLogo}{../../../branding/my-logo}   % logo for the dark title / closing frames
+\renewcommand{\companyMark}{../../../branding/my-mark}   % small mark in the slide footer
+\renewcommand{\companyMarkDark}{../../../branding/my-mark-on-dark}   % small mark on dark surfaces
+\renewcommand{\courseSeries}{ACME Industrial Security Training}
+\definecolor{slideAccent}{HTML}{00205B}      % dark surfaces
+\definecolor{slideSecondary}{HTML}{00A0DC}   % accent on those surfaces
+\renewcommand{\courseAuthor}{Jane Doe}
+\renewcommand{\courseInstitute}{Department of Computer Science}
+```
 
-3. Re-run `make`. The new logo, colours, and footer roll out across every PDF.
+Re-run `make`. The new logo, colours and series line roll out across every PDF. Full instructions in [`BRANDING.md`](BRANDING.md); example themes live in `branding/examples/`.
 
-Full instructions in [`BRANDING.md`](BRANDING.md). Example brand themes live in `branding/examples/`.
+> The Industrial Cyber School name, logo and mark are **not** covered by the CC BY-SA 4.0 licence. If you redistribute a modified version, rebrand it and do not imply endorsement.
 
 ## Continuous integration
 
@@ -315,7 +335,7 @@ The repository ships three GitHub Actions workflows:
 | `release.yml`       | git tag `v*`                             | Build PDFs; attach them to a GitHub Release |
 | `lab-stack.yml`     | weekly + manual                          | `docker compose up -d`; run preflight; tear down |
 
-Workflow definitions live in `.github/workflows/`. They use the official [`xu-cheng/latex-action`](https://github.com/xu-cheng/latex-action) so contributors don't need TeX Live locally to verify their changes will pass CI.
+Workflow definitions live in `.github/workflows/`. They build inside the official `texlive/texlive` container image (LuaLaTeX), so contributors don't need TeX Live locally to verify their changes will pass CI.
 
 ## Contributing
 
@@ -351,7 +371,17 @@ Dual-licensed with a clean split between course content and code:
 - **Course material** (slides, speaker notes, exercises, solutions, lab sheets, schedule, acronyms, cheat-sheets, and the LaTeX templates that produce them) is licensed under **CC BY-SA 4.0**. See [`LICENSE-CONTENT`](LICENSE-CONTENT).
 - **Code and configuration** (lab Python helpers, Docker stack, shell scripts, Makefiles, landing-page HTML/CSS) is licensed under the **MIT License**. See [`LICENSE`](LICENSE).
 
+**The Industrial Cyber School name, logo and mark are not covered by either licence**: when you reuse the material, credit "Industrial Cyber School", but do not use the logo or imply endorsement.
+Bundled third-party files keep their own licences: Barlow and IBM Plex Mono (SIL Open Font License 1.1; `template/fonts/`, `bachelor/labs/_stack/landing/fonts/`).
 Third-party material quoted inside the slides (logos, screenshots, CISA advisories, vendor documentation) remains the property of its respective owners and is used under fair use for educational purposes.
+
+## How this course is made
+
+> Produced with AI (Claude). Release approved by the maintainer, Matthias Niedermaier. The material is provided on a best-effort basis without any guarantee of correctness or completeness: verify critical information against the cited standards and official sources before you apply it in production environments. Every non-trivial fact carries a `\source{}` line. Found a mistake? Corrections for all Industrial Cyber School material are collected in one place: [industrialcyberschool.com/errata](https://industrialcyberschool.com/errata/).
+
+## Support the project
+
+The course is free and stays free. If it saved you preparation time, you can [buy me a coffee](https://buymeacoffee.com/mniedermaier) — or drop a ⭐ and tell us how you use it.
 
 ## Acknowledgements
 
@@ -372,6 +402,6 @@ This course stands on the shoulders of the people, tools, and reports that built
 
 **Made for the next generation of OT defenders.**
 
-If this course helped you, drop a ⭐ and let us know how you use it.
+**[Latest release](https://github.com/industrialcyberschool/industrialSecurityLecture/releases/latest)** · **[Industrial Cyber School](https://industrialcyberschool.com/)** · **[OT Security Notes](https://industrialcyberschool.com/notes/)** · **[Errata](https://industrialcyberschool.com/errata/)** · **[Buy me a coffee](https://buymeacoffee.com/mniedermaier)**
 
 </div>

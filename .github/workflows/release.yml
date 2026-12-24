@@ -31,7 +31,7 @@ jobs:
 
       - name: Show toolchain versions
         run: |
-          pdflatex --version | head -1
+          lualatex --version | head -1
           latexmk --version | head -1
           make --version | head -1
 
@@ -72,9 +72,9 @@ jobs:
           set -eu
           PREV="$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo '')"
           {
-            echo "## Industrial Security Lecture Series — ${{ steps.stage.outputs.tag }}"
+            echo "## Industrial Cyber School · Industrial Security Lecture — ${{ steps.stage.outputs.tag }}"
             echo ""
-            echo "Built with $(pdflatex --version | head -1)."
+            echo "Built with $(lualatex --version | head -1)."
             echo ""
             if [ -n "$PREV" ]; then
               echo "### Changes since \`$PREV\`"

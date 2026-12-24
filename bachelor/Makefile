@@ -35,13 +35,13 @@ notes:
 handouts: handouts/delivery-schedule.pdf handouts/acronyms.pdf handouts/cheatsheets.pdf
 
 handouts/delivery-schedule.pdf: handouts/delivery-schedule.tex
-	cd $(@D) && latexmk -pdf -interaction=nonstopmode -halt-on-error $(<F)
+	cd $(@D) && latexmk -lualatex -interaction=nonstopmode -halt-on-error $(<F)
 
 handouts/acronyms.pdf: handouts/acronyms.tex
-	cd $(@D) && latexmk -pdf -interaction=nonstopmode -halt-on-error $(<F)
+	cd $(@D) && latexmk -lualatex -interaction=nonstopmode -halt-on-error $(<F)
 
 handouts/cheatsheets.pdf: handouts/cheatsheets.tex
-	cd $(@D) && latexmk -pdf -interaction=nonstopmode -halt-on-error $(<F)
+	cd $(@D) && latexmk -lualatex -interaction=nonstopmode -halt-on-error $(<F)
 
 exercises:
 	@for d in $(EXERCISE_DIRS); do $(MAKE) -C $$d exercises || exit 1; done

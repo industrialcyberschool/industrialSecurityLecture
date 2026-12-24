@@ -1,34 +1,47 @@
 % =====================================================================
-% Corporate / institutional branding -- single file to customise the
-% look of the entire course (slides, notes, exercises, labs).
+% Branding -- single file to customise the look of the entire course
+% (slides, notes, exercises, labs).
+%
+% The defaults below are the Industrial Cyber School brand. The
+% Industrial Cyber School name, logo and mark are NOT covered by the
+% CC BY-SA 4.0 licence of the content: if you redistribute a modified
+% version of the course, rebrand it (see BRANDING.md) and do not imply
+% endorsement.
 %
 % HOW TO REBRAND IN UNDER A MINUTE:
-%   1. Replace `branding/logo.pdf` with your own logo
-%      (PDF preferred; PNG and JPG also work -- name it `logo.<ext>`).
-%   2. (Optional) change the two colours below to your brand palette.
-%   3. (Optional) override the author/institute lines below.
-%   4. Re-run `make` at the repo root. That's it.
+%   1. Point \companyLogo at your own logo (PDF preferred; PNG and JPG
+%      also work; give the path WITHOUT extension). It is shown on the
+%      dark title and closing frames, so use a light-on-dark variant.
+%   2. Point \companyMark at a small mark for the light slide footer and
+%      \companyMarkDark at one for the dark surfaces (or at a file that
+%      does not exist to drop it).
+%   3. Set \courseSeries to your own series line.
+%   4. (Optional) change the two colours and the author/institute lines.
+%   5. Re-run `make` at the repo root. That's it.
 %
-% Everything in this file has sensible defaults; you can delete a line
-% to fall back to the built-in defaults, or comment it out.
+% Ready-made themes live in branding/examples/.
 %
 % This file is loaded automatically by the slides, exercise, and lab
-% preambles -- you never need to \input it manually.
+% preambles -- you never need to \input it manually. Paths are resolved
+% from each leaf build directory (<course>/<kind>/NN-topic/).
 % =====================================================================
 
-% --- Logo --------------------------------------------------------------
-% Path is resolved from each leaf-build directory; the default points at
-% the shared `branding/` folder at the repo root. If you put your logo
-% somewhere else, set the full or relative path here (without extension):
-\renewcommand{\companyLogo}{../../../branding/logo}
+% --- Logo and mark ------------------------------------------------------
+\renewcommand{\companyLogo}{../../../template/brand/logo-horizontal-dark}
+\renewcommand{\companyMark}{../../../template/brand/mark-small-light}
+\renewcommand{\companyMarkDark}{../../../template/brand/mark-small-dark}
 
-% --- Author / institute (appears on the title page footer) ------------
+% --- Series line (title page, closing frame, sheet headers) -------------
+\renewcommand{\courseSeries}{\icsseries}
+
+% --- Author / institute (title page; empty = not shown) ------------------
 \renewcommand{\courseAuthor}{}
 \renewcommand{\courseInstitute}{}
 
-% --- Brand colours ----------------------------------------------------
-% slideAccent      = primary brand colour (title bands, accent rule)
-% slideSecondary   = secondary brand colour (section badge, highlight)
-% Both use HTML hex codes. Keep enough contrast against white text.
-\definecolor{slideAccent}{HTML}{00205B}      % deep navy
-\definecolor{slideSecondary}{HTML}{00A0DC}   % light blue accent
+% --- Brand colours --------------------------------------------------------
+% slideAccent    = dark surfaces (title page, section dividers, closing
+%                  frame, sheet header bars). Keep it dark: light text
+%                  sits on it.
+% slideSecondary = the one attention element on those dark surfaces.
+\definecolor{slideAccent}{HTML}{15191E}      % graphite
+\definecolor{slideSecondary}{HTML}{FFB000}   % amber

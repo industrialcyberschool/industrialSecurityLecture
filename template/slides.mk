@@ -7,7 +7,7 @@
 
 SECTION_NAME := $(notdir $(CURDIR))
 LATEX        := latexmk
-LATEX_FLAGS  := -pdf -interaction=nonstopmode -halt-on-error -file-line-error
+LATEX_FLAGS  := -lualatex -interaction=nonstopmode -halt-on-error -file-line-error
 SLIDES_PDF   := $(SECTION_NAME)-slides.pdf
 NOTES_PDF    := $(SECTION_NAME)-notes.pdf
 

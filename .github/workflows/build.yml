@@ -23,7 +23,8 @@ jobs:
     timeout-minutes: 30
 
     # Use the upstream TeX Live image; it ships latexmk + every package we use
-    # (beamer, tcolorbox, microtype, fontawesome5, ibm-plex, listings, ...).
+    # (LuaLaTeX, fontspec, beamer, tcolorbox, microtype, fontawesome5, listings, ...).
+    # The brand fonts (Barlow, IBM Plex Mono) are vendored in template/fonts/.
     container:
       image: texlive/texlive:latest
 
@@ -33,7 +34,7 @@ jobs:
 
       - name: Show toolchain versions
         run: |
-          pdflatex --version | head -1
+          lualatex --version | head -1
           latexmk --version | head -1
           make --version | head -1
           python3 --version

@@ -1,5 +1,5 @@
 % =====================================================================
-% Industrial Security lecture series -- modern Beamer preamble.
+% Industrial Cyber School -- Industrial Security Lecture: Beamer preamble.
 %
 % Each slide deck must define the following BEFORE \input{}-ing this:
 %   \def\courseTitle{...}        e.g. Industrial Security (Bachelor)
@@ -7,10 +7,11 @@
 %   \def\sectionNumber{...}      e.g. 03
 %   \def\sectionTitle{...}       e.g. Industrial Network Architectures
 %
-% Optional:
-%   \def\courseAuthor{...}       defaults to "Lecture Notes"
-%   \def\courseInstitute{...}    defaults to "Department of Computer Science"
-%   \def\companyLogo{...}        path to a logo image (PDF/PNG/JPG).
+% Optional (usually set once in the repo-root branding.tex):
+%   \courseAuthor, \courseInstitute   empty by default
+%   \companyLogo    logo for the dark title / closing frames (no extension)
+%   \companyMark    small mark in the footer of light frames
+%   \courseSeries   series line, default "Industrial Cyber School · ..."
 %
 % Callout macros (use anywhere inside a frame):
 %   \begin{notebox}{title}      ... \end{notebox}
@@ -32,15 +33,13 @@
   \setbeamerfont{note page}{size=\small}
 \fi
 
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
 \usepackage[english]{babel}
-% Modern type pair: IBM Plex Sans for text, IBM Plex Mono for code.
-% Math stays in lmodern; Plex is the dominant family on every text frame.
-\usepackage{plex-sans}
-\usepackage{plex-mono}
-\renewcommand{\familydefault}{\sfdefault}
-\usepackage[activate={true,nocompatibility},final,tracking=true,kerning=true,spacing=true,factor=1100,stretch=10,shrink=10]{microtype}
+% Brand layer: Barlow + IBM Plex Mono (fontspec, LuaLaTeX), HMI colour
+% tokens, series identity. Math stays in Latin Modern.
+\input{../../../template/ics-brand.tex}
+% LuaTeX supports protrusion, expansion and tracking (not kerning/spacing,
+% which are pdfTeX-only).
+\usepackage[activate={true,nocompatibility},final,tracking=true,factor=1100,stretch=10,shrink=10]{microtype}
 \usepackage{graphicx}
 \usepackage{listings}
 \usepackage{xcolor}
@@ -52,62 +51,78 @@
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{tcolorbox}
-\tcbuselibrary{skins, breakable, raster}
+\tcbuselibrary{skins, breakable, raster, xparse}
 \usepackage{fontawesome5}
+\usepackage{etoolbox}
 
 \input{../../../template/tikz-styles.tex}
 
 \graphicspath{{.}{../../../template/}}
 
 % --- defaults --------------------------------------------------------
-\providecommand{\courseAuthor}{Lecture Notes}
-\providecommand{\courseInstitute}{Department of Computer Science}
-\providecommand{\companyLogo}{logo}
+\providecommand{\courseAuthor}{}
+\providecommand{\courseInstitute}{}
+% Logo shown on the dark title / closing frames, and the small mark in
+% the footer of every light frame.
+\providecommand{\companyLogo}{\icsroot template/brand/logo-horizontal-dark}
+\providecommand{\companyMark}{\icsroot template/brand/mark-small-light}
+% Series line on the title page and closing frame.
+\providecommand{\companyMarkDark}{\icsroot template/brand/mark-small-dark}
+\providecommand{\courseSeries}{\icsseries}
 
-% --- modern palette --------------------------------------------------
-\definecolor{slideAccent}{HTML}{00205B}       % deep navy
-\definecolor{slideSecondary}{HTML}{00A0DC}    % light blue accent
+% --- brand palette (Industrial Cyber School HMI tokens) ----------------
+% slideAccent    = dark surfaces: title page, section dividers, closing
+% slideSecondary = the one attention element on those dark surfaces
+\colorlet{slideAccent}{icsgraphite}
+\colorlet{slideSecondary}{icsamber}
 
 % --- Corporate branding overrides ------------------------------------
 % A user-editable `branding.tex` at the repo root can override the
-% logo path, author/institute lines, and brand colours. If the file is
-% missing the built-in defaults above stay in effect.
+% logo path, author/institute lines, series line and the two colours
+% above. If the file is missing the defaults above stay in effect.
 \IfFileExists{../../../branding.tex}{\input{../../../branding.tex}}{}
-\definecolor{slideTitle}{HTML}{0F2A44}        % near-black navy
-\definecolor{slideMuted}{HTML}{6B6B6B}
-\definecolor{slideBg}{HTML}{FFFFFF}
-\definecolor{slidePanel}{HTML}{F4F7FB}
-\definecolor{slideRule}{HTML}{D6DEE8}
+% Grid lines on the dark surfaces follow the (possibly rebranded) accent.
+\colorlet{slideGrid}{slideAccent!94!icspaper}
+\colorlet{slideTitle}{icsgraphite}       % body text and titles
+\colorlet{slideMuted}{icsmuted}          % secondary text on white
+\colorlet{slideBg}{white}
+\colorlet{slidePanel}{icspaper}          % panels, quote boxes
+\colorlet{slideRule}{icspanel}           % rules and dividers
 
-% Callout colours
-\definecolor{calNote}{HTML}{00205B}
-\definecolor{calImportant}{HTML}{B23A48}
-\definecolor{calWarning}{HTML}{C77700}
-\definecolor{calTip}{HTML}{2E7D32}
-\definecolor{calDef}{HTML}{6B46C1}
-\definecolor{calTake}{HTML}{0F2A44}
+% Callout colours: colour means something.
+\colorlet{calNote}{icsbluedk}            % information, standards
+\colorlet{calImportant}{icsreddk}        % critical, attack
+\colorlet{calWarning}{icsamberdk}        % attention (frames only, never text)
+\colorlet{calTip}{icstealdk}             % recommendation, defend
+\colorlet{calDef}{icsslate}              % definition (neutral)
+\colorlet{calTake}{icsgraphite}          % key takeaway
 
 % --- beamer theme ---------------------------------------------------
 \useinnertheme{rectangles}
 \usefonttheme{professionalfonts}
 
 \setbeamertemplate{navigation symbols}{}
-\setbeamertemplate{itemize items}[circle]
+% Brand lists: hanging en dash, muted.
+\setbeamertemplate{itemize item}{\textcolor{icsmuted}{\textendash}}
+\setbeamertemplate{itemize subitem}{\textcolor{icssteel}{\textendash}}
+\setbeamertemplate{itemize subsubitem}{\textcolor{icssteel}{\textperiodcentered}}
 \setbeamertemplate{enumerate items}[default]
 \setbeamertemplate{section in toc}[ball numbered]
 \setbeamercolor{section in toc}{fg=slideTitle}
 
 % Colours
 \setbeamercolor{normal text}{fg=slideTitle, bg=slideBg}
-\setbeamercolor{title}{fg=slideAccent}
+\setbeamercolor{title}{fg=slideTitle}
 \setbeamercolor{subtitle}{fg=slideMuted}
-\setbeamercolor{frametitle}{fg=slideAccent}
-\setbeamercolor{structure}{fg=slideAccent}
-\setbeamercolor{itemize item}{fg=slideAccent}
-\setbeamercolor{itemize subitem}{fg=slideSecondary}
-\setbeamercolor{block title}{fg=white, bg=slideAccent}
+\setbeamercolor{frametitle}{fg=slideTitle}
+\setbeamercolor{structure}{fg=slideTitle}
+\setbeamercolor{itemize item}{fg=icsmuted}
+\setbeamercolor{itemize subitem}{fg=icssteel}
+\setbeamercolor{block title}{fg=icspaper, bg=icsgraphite}
 \setbeamercolor{block body}{fg=slideTitle, bg=slidePanel}
-\setbeamercolor{alerted text}{fg=slideSecondary}
+% \alert: emphasis that matters. Amber is never text on white, so the
+% alert is the dark red (attack / critical) of the HMI palette.
+\setbeamercolor{alerted text}{fg=icsreddk}
 
 % Fonts
 \setbeamerfont{title}{series=\bfseries, size=\Large}
@@ -116,51 +131,73 @@
 \setbeamerfont{block title}{series=\bfseries, size=\normalsize}
 \setbeamerfont{footline}{size=\tiny}
 
-% --- frametitle: title bar + accent underline + section badge -------
-% The accent rules are wrapped in a zero-width box so they never
-% contribute to the surrounding hbox width (no Overfull warnings).
+% --- frametitle: brand light slide ------------------------------------
+% Graphite Barlow title, an ISA-5.1 control-room tag bubble on the right
+% (SEC / section number, the brand's tag device), a short graphite tick
+% and a panel rule underneath. Tag and rules are zero-size overlays, so
+% they never change the box widths (no Overfull warnings).
+\newcommand{\icssectiontag}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \begin{scope}[shift={([xshift=-1.2em-3.4mm, yshift=-4.6mm]current page.north east)}]
+      \draw[icsmuted, line width=0.7pt] (0,0) circle (3.4mm);
+      \draw[icsmuted, line width=0.5pt] (-3.4mm,0) -- (3.4mm,0);
+      \node[text=icsmuted, font=\ttfamily\bfseries\fontsize{4.2}{4.2}\selectfont, inner sep=0pt] at (0,1.55mm) {SEC};
+      \node[text=icsgraphite, font=\ttfamily\bfseries\fontsize{6.5}{6.5}\selectfont, inner sep=0pt] at (0,-1.6mm) {\sectionNumber};
+    \end{scope}
+  \end{tikzpicture}}
+% The right skip reserves the tag's corner (1.2em margin + 8.5 mm), so a
+% title that wraps never runs under the tag.
 \setbeamertemplate{frametitle}{%
   \nointerlineskip
-  \begin{beamercolorbox}[wd=\paperwidth, ht=2.8ex, dp=1.6ex, leftskip=1.2em, rightskip=1.2em]{frametitle}%
-    \usebeamerfont{frametitle}\insertframetitle%
-    \hfill
-    {\color{slideMuted}\small \sectionNumber}%
+  \begin{beamercolorbox}[wd=\paperwidth, ht=2.8ex, dp=1.6ex, leftskip=1.2em, rightskip=\dimexpr1.2em+8.5mm\relax]{frametitle}%
+    \icssectiontag\usebeamerfont{frametitle}\insertframetitle%
   \end{beamercolorbox}%
   \nointerlineskip
-  \makebox[0pt][l]{\hspace*{1.2em}\textcolor{slideSecondary}{\rule{2.5em}{1pt}}\textcolor{slideAccent}{\rule{\dimexpr\paperwidth-3.7em\relax}{1pt}}}%
+  \noindent\makebox[0pt][l]{\hspace*{1.2em}\textcolor{icsgraphite}{\rule{2.5em}{1pt}}\textcolor{slideRule}{\rule{\dimexpr\paperwidth-3.7em\relax}{1pt}}}%
   \par\vskip4pt
 }
 
-% --- footer ---------------------------------------------------------
+% --- footer -------------------------------------------------------------
+% \companyMark may be a PDF or PNG; a missing file drops the mark.
+\newcommand{\icsfootermark}{%
+  \IfFileExists{\companyMark.pdf}{\raisebox{-0.35ex}{\includegraphics[height=1.9ex]{\companyMark}}\hspace{1.2ex}}{%
+    \IfFileExists{\companyMark.png}{\raisebox{-0.35ex}{\includegraphics[height=1.9ex]{\companyMark}}\hspace{1.2ex}}{}}}
+% Panel rule, course and section on the left (Barlow), small mark and
+% the frame number (IBM Plex Mono) on the right.
 \defbeamertemplate*{footline}{is-footer}{%
   \leavevmode%
+  \makebox[0pt][l]{\hspace*{1em}\smash{\textcolor{slideRule}{\rule[3.6ex]{\dimexpr\paperwidth-2em\relax}{0.4pt}}}}%
   \hbox{%
-    \begin{beamercolorbox}[wd=.55\paperwidth, ht=2.4ex, dp=1ex, leftskip=1em]{author in head/foot}%
-      {\color{slideMuted}\tiny \courseTitle{} \;\; $\bullet$ \;\; Section \sectionNumber{} -- \sectionTitle}%
+    \begin{beamercolorbox}[wd=.62\paperwidth, ht=2.4ex, dp=1ex, leftskip=1em]{author in head/foot}%
+      {\color{slideMuted}\tiny \courseTitle{} \;\textperiodcentered\; Section \sectionNumber{} -- \sectionTitle}%
     \end{beamercolorbox}%
-    \begin{beamercolorbox}[wd=.45\paperwidth, ht=2.4ex, dp=1ex, rightskip=1em]{title in head/foot}%
-      \hfill {\color{slideMuted}\tiny \insertframenumber{} / \inserttotalframenumber}%
+    \begin{beamercolorbox}[wd=.38\paperwidth, ht=2.4ex, dp=1ex, rightskip=1em]{title in head/foot}%
+      \hfill\icsfootermark%
+      {\color{slideMuted}\ttfamily\tiny \insertframenumber{} / \inserttotalframenumber}%
     \end{beamercolorbox}%
   }%
   \vskip2pt
 }
 
-% --- listings -------------------------------------------------------
-\definecolor{codebg}{HTML}{F4F7FB}
-\definecolor{codekw}{HTML}{0F2A44}
-\definecolor{codestr}{HTML}{8B3A3A}
-\definecolor{codecom}{HTML}{5A7D54}
+% --- listings -----------------------------------------------------------
+% Dark code box (brand dark/code slide): paper on graphite, keywords blue,
+% strings teal, comments steel.
+\colorlet{codebg}{icsgraphite}
+\colorlet{codetext}{icspaper}
+\colorlet{codekw}{icsblue}
+\colorlet{codestr}{icsteal}
+\colorlet{codecom}{icssteel}
 
 \lstset{
     backgroundcolor=\color{codebg},
-    basicstyle=\ttfamily\scriptsize\color{slideTitle},
+    basicstyle=\ttfamily\scriptsize\color{codetext},
     keywordstyle=\color{codekw}\bfseries,
     stringstyle=\color{codestr},
     commentstyle=\color{codecom}\itshape,
     breaklines=true,
     frame=leftline,
     framerule=2pt,
-    rulecolor=\color{slideAccent},
+    rulecolor=\color{icsmuted},
     numbers=left,
     numberstyle=\tiny\color{slideMuted},
     numbersep=8pt,
@@ -170,19 +207,43 @@
     xleftmargin=0.6em
 }
 
+% Code text colour is set outside basicstyle, so listings that override
+% basicstyle (e.g. for a smaller size) still get paper text on graphite.
+\AtBeginEnvironment{lstlisting}{\color{icspaper}}
+% Re-assert it on every line: after a page break inside a listing the
+% colour set at the start is not restored, so continued code would be
+% dark on dark.
+\makeatletter
+\lst@AddToHook{EveryPar}{\color{icspaper}}
+\makeatother
+% Breathing room above the first and below the last line of code.
+% Line numbers sit inside the dark box, in a gutter on its left, so
+% nothing hangs into the page margin.
+\lstset{frame=tlb, framerule=0pt, framesep=0pt, framextopmargin=2pt, framexbottommargin=2pt,
+  xleftmargin=1.9em, framexleftmargin=1.6em, numbersep=0.55em, numberstyle=\tiny\color{icssteel}}
+
 % --- callout boxes --------------------------------------------------
-% Shared base style for all callout boxes.
+% Shared base style for all callout boxes. Title plates carry paper text
+% on the role colour; the warning plate is amber with graphite text
+% (amber is never text, but graphite on amber is the brand's alarm plate).
 % Subtle drop shadow gives the boxes a hint of elevation without distraction.
+% Slide text is ragged right with hyphenation strongly discouraged:
+% justified lines open wide word gaps in narrow boxes, and a hyphenated
+% word is harder to read from the back of the room.
+\usepackage{ragged2e}
+\newcommand{\icsslidetext}{\RaggedRight\hyphenpenalty=5000\exhyphenpenalty=5000\relax}
+\AtBeginDocument{\icsslidetext}
 \tcbset{
   isCallout/.style={
     enhanced, breakable, sharp corners=northeast,
     arc=2pt, boxrule=0pt,
     leftrule=3pt,
     fonttitle=\bfseries\small,
-    coltitle=white,
+    coltitle=icspaper,
     fontupper=\small,
     left=2mm, right=2mm, top=1.5mm, bottom=1.5mm,
-    drop fuzzy shadow=black!30,
+    drop fuzzy shadow=icsgraphite!30,
+    before upper={\icsslidetext},
     title={#1}
   }
 }
@@ -204,16 +265,17 @@
 \newtcolorbox{warningbox}[1]{
   isCallout={#1},
   colback=calWarning!10, colframe=calWarning, leftrule=4pt,
-  colbacktitle=calWarning, attach boxed title to top left={xshift=2mm, yshift=-1.2mm},
-  boxed title style={colback=calWarning, arc=1pt, boxrule=0pt, left=2mm, right=2mm, top=0.5mm, bottom=0.5mm}
+  colbacktitle=icsamber, coltitle=icsgraphite, attach boxed title to top left={xshift=2mm, yshift=-1.2mm},
+  boxed title style={colback=icsamber, arc=1pt, boxrule=0pt, left=2mm, right=2mm, top=0.5mm, bottom=0.5mm}
 }
 
-% Alias warnbox = warningbox, with an optional title (default = "Caution")
-\newtcolorbox{warnbox}[1][Caution]{
-  isCallout={#1},
+% Alias warnbox = warningbox. The title may be given as [..] or {..}
+% (both forms are used in the decks) or left out (default "Caution").
+\DeclareTColorBox{warnbox}{ o g }{
+  isCallout={\IfValueTF{#2}{#2}{\IfValueTF{#1}{#1}{Caution}}},
   colback=calWarning!10, colframe=calWarning, leftrule=4pt,
-  colbacktitle=calWarning, attach boxed title to top left={xshift=2mm, yshift=-1.2mm},
-  boxed title style={colback=calWarning, arc=1pt, boxrule=0pt, left=2mm, right=2mm, top=0.5mm, bottom=0.5mm}
+  colbacktitle=icsamber, coltitle=icsgraphite, attach boxed title to top left={xshift=2mm, yshift=-1.2mm},
+  boxed title style={colback=icsamber, arc=1pt, boxrule=0pt, left=2mm, right=2mm, top=0.5mm, bottom=0.5mm}
 }
 
 \newtcolorbox{tipbox}[1]{
@@ -234,7 +296,7 @@
   enhanced, breakable, arc=3pt, boxrule=0pt,
   colback=calTake!7, colframe=calTake,
   toptitle=2mm, bottomtitle=2mm,
-  fonttitle=\bfseries\normalsize, coltitle=white,
+  fonttitle=\bfseries\normalsize, coltitle=icspaper,
   colbacktitle=calTake,
   fontupper=\small,
   title={\faStar~Key Takeaway: #1},
@@ -243,20 +305,20 @@
 
 \newtcolorbox{quotebox}{
   enhanced, breakable, arc=2pt, boxrule=0pt,
-  colback=slidePanel, colframe=slideMuted,
+  colback=slidePanel, colframe=icssteel,
   leftrule=3pt, top=2mm, bottom=2mm, left=3mm, right=3mm,
   fontupper=\itshape\small,
 }
 
 % Convenience: inline highlight badge
-\newcommand{\remembertag}{\tikz[baseline=-0.7ex]\node[fill=calImportant, text=white, font=\scriptsize\bfseries, rounded corners=2pt, inner sep=2pt]{REMEMBER};}
-\newcommand{\tldr}{\tikz[baseline=-0.7ex]\node[fill=calTake, text=white, font=\scriptsize\bfseries, rounded corners=2pt, inner sep=2pt]{TL;DR};}
+\newcommand{\remembertag}{\tikz[baseline=-0.7ex]\node[fill=calImportant, text=icspaper, font=\scriptsize\bfseries, rounded corners=2pt, inner sep=2pt]{REMEMBER};}
+\newcommand{\tldr}{\tikz[baseline=-0.7ex]\node[fill=calTake, text=icspaper, font=\scriptsize\bfseries, rounded corners=2pt, inner sep=2pt]{TL;DR};}
 
 % Source attribution: tiny grey line, anchored bottom-left of the content area
 % Usage:  \source{Symantec, \emph{W32.Stuxnet Dossier} v1.4, 2011.}
 % Multiple sources:  \source{X.\ Y., 2018; Z, 2020.}
 \newcommand{\source}[1]{%
-  \par\nointerlineskip\vspace{0.4mm}%
+  \par\vspace{0.6mm}%
   {\color{slideMuted}\fontsize{5.5}{6.5}\selectfont\textit{Source:} #1\par}%
 }
 
@@ -277,42 +339,70 @@
   \end{frame}%
 }
 
-% --- title page -----------------------------------------------------
+% --- title page ---------------------------------------------------------
 \title[\courseTitle]{\courseTitle}
 \subtitle{\courseSubtitle}
 \author{\courseAuthor}
 \institute{\courseInstitute}
 \date{}
 
-% Logo lookup: try the section directory, then the shared template/.
-\newcommand{\showlogo}[1][2cm]{%
-  \IfFileExists{\companyLogo.pdf}{\includegraphics[width=#1]{\companyLogo}}{%
-    \IfFileExists{\companyLogo.png}{\includegraphics[width=#1]{\companyLogo}}{%
-      \IfFileExists{\companyLogo.jpg}{\includegraphics[width=#1]{\companyLogo}}{%
-        \IfFileExists{../../../template/\companyLogo.pdf}{\includegraphics[width=#1]{../../../template/\companyLogo}}{%
-          \rule{0pt}{0pt}}}}}}
+% Logo lookup: \companyLogo with .pdf/.png/.jpg, fitted into a #1 x #2 box
+% (keeps the aspect ratio, so wide lockups and square logos both work).
+\newcommand{\showlogo}[2][3.4cm]{%
+  \IfFileExists{\companyLogo.pdf}{\includegraphics[width=#1,height=#2,keepaspectratio]{\companyLogo}}{%
+    \IfFileExists{\companyLogo.png}{\includegraphics[width=#1,height=#2,keepaspectratio]{\companyLogo}}{%
+      \IfFileExists{\companyLogo.jpg}{\includegraphics[width=#1,height=#2,keepaspectratio]{\companyLogo}}{%
+        \rule{0pt}{0pt}}}}}
 
+% Dark brand surface: slideAccent fill with the brand's 64 px grid
+% (64/1920 of the 16 cm canvas = 0.533 cm).
+\newcommand{\icsdarkbackground}{%
+  \fill[slideAccent] (current page.north west) rectangle (current page.south east);
+  \begin{scope}
+    \clip (current page.north west) rectangle (current page.south east);
+    \draw[slideGrid, line width=0.4pt, step=0.5333cm, shift={(current page.south west)}]
+      (0,0) grid ([xshift=0.6cm, yshift=0.6cm]current page.north east);
+  \end{scope}}
+
+% Big ISA-5.1 control-room bubble: SEC over the section number.
+% #1 = centre coordinate, #2 = radius.
+\newcommand{\icsbigtag}[2]{%
+  \begin{scope}[shift={#1}]
+    \draw[icssteel, line width=1.6pt] (0,0) circle (#2);
+    \draw[icssteel, line width=1.2pt] (-#2,0) -- (#2,0);
+    \node[text=icssteel, font=\ttfamily\bfseries\fontsize{11}{11}\selectfont, inner sep=0pt] at (0,0.42*#2) {SEC};
+    \node[text=icspaper, font=\ttfamily\bfseries\fontsize{21}{21}\selectfont, inner sep=0pt] at (0,-0.44*#2) {\sectionNumber};
+  \end{scope}}
+
+% Title page, after the brand title card: grid surface, lockup top left,
+% tag bubble, course label, section title, AI disclosure footer.
 \setbeamertemplate{title page}{%
   \begin{tikzpicture}[remember picture, overlay]
-    % accent band (taller to fit wrapped titles)
-    \fill[slideAccent] (current page.north west) rectangle ([yshift=-3.4cm]current page.north east);
-    \fill[slideSecondary] ([yshift=-3.4cm]current page.north west) rectangle ([yshift=-3.55cm]current page.north east);
-    % section badge
-    \node[fill=slideSecondary, text=white, font=\bfseries\normalsize, rounded corners=3pt, inner sep=4pt, anchor=north west]
-      at ([xshift=1.2cm, yshift=-0.7cm]current page.north west) {Section \sectionNumber};
-    % Course title (wraps if long)
-    \node[anchor=north west, text=white, font=\bfseries\Large, align=left, text width=11cm]
-      at ([xshift=1.2cm, yshift=-1.5cm]current page.north west) {\courseTitle};
-    % Subtitle (wraps; smaller, separated)
-    \node[anchor=north west, text=white, font=\mdseries\small, align=left, text width=11cm]
-      at ([xshift=1.2cm, yshift=-2.7cm]current page.north west) {\courseSubtitle};
-    \node[anchor=north east] at ([xshift=-1.2cm, yshift=-1.0cm]current page.north east)
-      {\showlogo[2cm]};
-    \node[anchor=south west, text=slideMuted, font=\small, align=left, text width=11cm]
-      at ([xshift=1.2cm, yshift=1.0cm]current page.south west)
-      {\textbf{\sectionTitle}%
-        \ifx\courseAuthor\empty\else\\[2pt]\textit{\courseAuthor}\fi
-        \ifx\courseInstitute\empty\else\\{\scriptsize\courseInstitute}\fi};
+    \icsdarkbackground
+    % logo, top left
+    \node[anchor=north west, inner sep=0pt] at ([xshift=1.2cm, yshift=-0.75cm]current page.north west)
+      {\showlogo[3.4cm]{0.85cm}};
+    % tag bubble
+    \icsbigtag{([xshift=2.55cm, yshift=0.15cm]current page.west)}{1.15cm}
+    % course label (Plex Mono, tracked caps)
+    \node[anchor=south west, text=icssteel, font=\scriptsize, inner sep=0pt]
+      at ([xshift=4.35cm, yshift=0.95cm]current page.west) {\icslabel{\courseTitle}};
+    % section title (wraps)
+    \node[anchor=north west, text=icspaper, font=\bfseries\fontsize{19}{22}\selectfont, align=left, text width=10.6cm, inner sep=0pt]
+      at ([xshift=4.35cm, yshift=0.7cm]current page.west) {\lefthyphenmin=62 \righthyphenmin=62 \sectionTitle};
+    % author / institute (optional)
+    \node[anchor=north west, text=icssteel, font=\small, align=left, text width=10.6cm, inner sep=0pt]
+      at ([xshift=4.35cm, yshift=-1.05cm]current page.west)
+      {\courseSeries%
+        \ifdefempty{\courseAuthor}{}{\\[2pt]\courseAuthor}%
+        \ifdefempty{\courseInstitute}{}{\\[1pt]{\scriptsize\courseInstitute}}};
+    % bottom rule + disclosure
+    \draw[icsline, line width=0.6pt] ([xshift=1.2cm, yshift=1.25cm]current page.south west) -- ([xshift=-1.2cm, yshift=1.25cm]current page.south east);
+    \node[anchor=north west, text=icssteel, font=\fontsize{5.5}{7}\selectfont, align=left, text width=11.6cm, inner sep=0pt]
+      at ([xshift=1.2cm, yshift=1.05cm]current page.south west)
+      {\icsailong\\\icssources\\\icslicence};
+    \node[anchor=south east, inner sep=0pt] at ([xshift=-1.2cm, yshift=0.4cm]current page.south east)
+      {\icsdarkmark{0.62cm}};
   \end{tikzpicture}
 }
 
@@ -335,32 +425,41 @@
 \AtBeginSection[]{%
   \begin{frame}[plain,noframenumbering]
     \begin{tikzpicture}[remember picture, overlay]
-      \fill[slideAccent] (current page.north west) rectangle (current page.south east);
-      \fill[slideSecondary] ([yshift=-1pt]current page.center -| current page.west)
-                            rectangle ([yshift=1pt]current page.center -| current page.east);
-      \node[text=white, font=\scriptsize, anchor=south west]
-        at ([xshift=1.2cm, yshift=1.0cm]current page.south west)
-        {Section \sectionNumber{} -- \sectionTitle};
-      \node[text=slideSecondary, font=\bfseries\Huge, anchor=south]
-        at ([yshift=0.4cm]current page.center)
-        {\thesection};
-      \node[text=white, font=\bfseries\LARGE, align=center, anchor=north, text width=12cm]
-        at ([yshift=-0.6cm]current page.center)
+      \icsdarkbackground
+      % section number: the one attention element
+      \node[text=slideSecondary, font=\ttfamily\bfseries\fontsize{30}{30}\selectfont, anchor=south west, inner sep=0pt]
+        at ([xshift=1.2cm, yshift=0.55cm]current page.west) {\sectionNumber.\thesection};
+      \fill[icssteel] ([xshift=1.2cm, yshift=0.25cm]current page.west) rectangle ([xshift=2.6cm, yshift=0.3cm]current page.west);
+      \node[text=icspaper, font=\bfseries\LARGE, align=left, anchor=north west, text width=13.2cm, inner sep=0pt]
+        at ([xshift=1.2cm, yshift=-0.05cm]current page.west)
         {\insertsection};
+      \node[text=icssteel, font=\scriptsize, anchor=south west, inner sep=0pt]
+        at ([xshift=1.2cm, yshift=0.6cm]current page.south west)
+        {\icslabel{Section \sectionNumber}\quad\sectionTitle};
+      \node[anchor=south east, inner sep=0pt] at ([xshift=-1.2cm, yshift=0.5cm]current page.south east)
+        {\icsdarkmark{0.55cm}};
     \end{tikzpicture}
   \end{frame}}
 
 \newcommand{\closingframe}{%
   \begin{frame}[plain,noframenumbering]
     \begin{tikzpicture}[remember picture, overlay]
-      \fill[slideAccent] (current page.north west) rectangle (current page.south east);
-      \node[text=white, font=\bfseries\Huge, anchor=center, align=center, text width=14cm]
-        at ([yshift=8mm]current page.center) {End of Section \sectionNumber};
-      \fill[slideSecondary] ([xshift=-1.5cm, yshift=-4mm]current page.center)
-                            rectangle ([xshift=1.5cm, yshift=-6mm]current page.center);
-      \node[text=white, font=\large, anchor=north, align=center, text width=14cm]
-        at ([yshift=-1.2cm]current page.center) {\sectionTitle};
-      \node[text=slideSecondary, font=\normalsize, anchor=south] at ([yshift=1.2cm]current page.south) {Questions and discussion};
-      \node[anchor=south east] at ([xshift=-1cm, yshift=1cm]current page.south east) {\showlogo[1.5cm]};
+      \icsdarkbackground
+      \node[text=icssteel, font=\scriptsize, anchor=south west, inner sep=0pt]
+        at ([xshift=1.2cm, yshift=1.15cm]current page.west) {\icslabel{\courseTitle}};
+      \node[text=icspaper, font=\bfseries\fontsize{24}{28}\selectfont, anchor=north west, align=left, text width=13cm, inner sep=0pt]
+        at ([xshift=1.2cm, yshift=0.95cm]current page.west) {End of Section \sectionNumber};
+      \fill[slideSecondary] ([xshift=1.2cm, yshift=-0.2cm]current page.west)
+                            rectangle ([xshift=2.6cm, yshift=-0.27cm]current page.west);
+      \node[text=icspaper, font=\large, anchor=north west, align=left, text width=13cm, inner sep=0pt]
+        at ([xshift=1.2cm, yshift=-0.55cm]current page.west) {\sectionTitle};
+      \node[text=icssteel, font=\normalsize, anchor=north west, inner sep=0pt]
+        at ([xshift=1.2cm, yshift=-1.35cm]current page.west) {Questions and discussion};
+      \draw[icsline, line width=0.6pt] ([xshift=1.2cm, yshift=1.25cm]current page.south west) -- ([xshift=-1.2cm, yshift=1.25cm]current page.south east);
+      \node[anchor=north west, text=icssteel, font=\fontsize{5.5}{7}\selectfont, align=left, text width=9.5cm, inner sep=0pt]
+        at ([xshift=1.2cm, yshift=1.05cm]current page.south west)
+        {\courseSeries\\\icssources};
+      \node[anchor=south east, inner sep=0pt] at ([xshift=-1.2cm, yshift=0.45cm]current page.south east)
+        {\showlogo[3.4cm]{0.75cm}};
     \end{tikzpicture}
   \end{frame}}

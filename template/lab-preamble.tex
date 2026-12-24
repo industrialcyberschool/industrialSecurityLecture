@@ -1,5 +1,5 @@
 % =====================================================================
-% Shared preamble for lab sheets.
+% Industrial Cyber School -- shared preamble for lab sheets.
 %
 % Caller must \documentclass{article} first, then define:
 %   \def\courseTitle{...}
@@ -10,9 +10,9 @@
 % Then \input{../../template/lab-preamble.tex}
 % =====================================================================
 
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
 \usepackage[english]{babel}
+\input{../../../template/ics-brand.tex}
+\usepackage[protrusion=true,expansion=true,tracking=true]{microtype}
 \usepackage[a4paper, margin=2cm]{geometry}
 \usepackage{graphicx}
 \usepackage{listings}
@@ -23,8 +23,11 @@
 \usepackage{amssymb}
 \usepackage{booktabs}
 \usepackage{enumitem}
+\usepackage{needspace}   % \needspace{N\baselineskip} before short listings / headings
+\widowpenalty=10000 \clubpenalty=10000 \brokenpenalty=10000
 \usepackage{titlesec}
 \usepackage{fancyhdr}
+\usepackage{xurl}  % URLs may break anywhere: no overflow from long links
 \usepackage{hyperref}
 \usepackage{tcolorbox}
 \tcbuselibrary{skins, breakable}
@@ -32,33 +35,24 @@
 
 \input{../../../template/tikz-styles.tex}
 
-\providecommand{\courseAuthor}{Industrial Security Lecture Series}
-\providecommand{\courseInstitute}{Department of Computer Science}
-\providecommand{\companyLogo}{logo}
-
-\definecolor{slideAccent}{HTML}{00205B}
-\definecolor{slideSecondary}{HTML}{00A0DC}
+\providecommand{\courseAuthor}{}
+\providecommand{\courseInstitute}{}
+\providecommand{\companyLogo}{\icsroot template/brand/logo-horizontal-dark}
+\providecommand{\companyMark}{\icsroot template/brand/mark-small-light}
+\providecommand{\companyMarkDark}{\icsroot template/brand/mark-small-dark}
+\providecommand{\courseSeries}{\icsseries}
+\colorlet{slideAccent}{icsgraphite}
+\colorlet{slideSecondary}{icsamber}
 
 % --- Corporate branding overrides ------------------------------------
 \IfFileExists{../../../branding.tex}{\input{../../../branding.tex}}{}
 
-\colorlet{labAccent}{slideAccent}
-\colorlet{labSec}{slideSecondary}
-\definecolor{labCheck}{HTML}{2E7D32}
-\definecolor{labWarn}{HTML}{B23A48}
-
-\lstset{
-  backgroundcolor=\color{black!4},
-  basicstyle=\ttfamily\footnotesize,
-  breaklines=true,
-  frame=leftline,
-  framerule=2pt,
-  rulecolor=\color{labAccent},
-  numbers=left,
-  numberstyle=\tiny\color{black!50},
-  showstringspaces=false,
-  tabsize=2
-}
+% Box roles on the HMI palette: steps neutral (slate), checks teal,
+% cautions red, notes and deliverables blue.
+\colorlet{labAccent}{icsslate}
+\colorlet{labSec}{icsbluedk}
+\colorlet{labCheck}{icstealdk}
+\colorlet{labWarn}{icsreddk}
 
 \setlength{\tabcolsep}{4pt}
 
@@ -68,17 +62,14 @@
 % line that already fits. Keeps prose/itemize within the margin.
 \setlength{\emergencystretch}{3em}
 
-\pagestyle{fancy}
-\fancyhf{}
-\renewcommand{\headrulewidth}{0.4pt}
-\lhead{\small \courseTitle{} -- Lab \labNumber}
-\rhead{\small Maps to Section \labSection}
-\cfoot{\thepage}
+% --- page chrome: header bar, footer band, title panel, headings, code --
+\newcommand{\icsheadtext}{\courseTitle\ \textperiodcentered\ Lab \labNumber\ \textperiodcentered\ maps to Section \labSection}
+\input{../../../template/sheet-chrome.tex}
 
 \newtcolorbox{stepbox}[1]{
   enhanced, breakable, arc=2pt, boxrule=0pt,
   colback=labAccent!7, colframe=labAccent, leftrule=3pt,
-  fonttitle=\bfseries\small, coltitle=white,
+  fonttitle=\bfseries\small, coltitle=icspaper,
   colbacktitle=labAccent,
   title={\faTools\ Step #1}
 }
@@ -86,28 +77,28 @@
 \newtcolorbox{warnbox}{
   enhanced, breakable, arc=2pt, boxrule=0pt,
   colback=labWarn!7, colframe=labWarn, leftrule=4pt,
-  fonttitle=\bfseries\small, coltitle=white, colbacktitle=labWarn,
+  fonttitle=\bfseries\small, coltitle=icspaper, colbacktitle=labWarn,
   title={\faExclamationTriangle\ Caution}
 }
 
 \newtcolorbox{notebox}{
   enhanced, breakable, arc=2pt, boxrule=0pt,
   colback=labAccent!4, colframe=labAccent, leftrule=2pt,
-  fonttitle=\bfseries\small, coltitle=white, colbacktitle=labAccent,
+  fonttitle=\bfseries\small, coltitle=icspaper, colbacktitle=labAccent,
   title={\faInfoCircle\ Note}
 }
 
 \newtcolorbox{goalbox}{
   enhanced, breakable, arc=2pt, boxrule=0pt,
   colback=labCheck!7, colframe=labCheck, leftrule=3pt,
-  fonttitle=\bfseries\small, coltitle=white, colbacktitle=labCheck,
+  fonttitle=\bfseries\small, coltitle=icspaper, colbacktitle=labCheck,
   title={\faBullseye\ Goal}
 }
 
 \newtcolorbox{deliverbox}{
   enhanced, breakable, arc=2pt, boxrule=0pt,
   colback=labSec!10, colframe=labSec, leftrule=3pt,
-  fonttitle=\bfseries\small, coltitle=white, colbacktitle=labSec,
+  fonttitle=\bfseries\small, coltitle=icspaper, colbacktitle=labSec,
   title={\faClipboardList\ Deliverable}
 }
 
@@ -115,27 +106,16 @@
 \newtcolorbox{solutionbox}[1]{
   enhanced, breakable, arc=2pt, boxrule=0pt,
   colback=labCheck!7, colframe=labCheck, leftrule=3pt,
-  fonttitle=\bfseries\small, coltitle=white, colbacktitle=labCheck,
+  fonttitle=\bfseries\small, coltitle=icspaper, colbacktitle=labCheck,
   title={\faCheckCircle\ #1}
 }
 
 \newtcolorbox{rubricbox}{
   enhanced, breakable, arc=2pt, boxrule=0pt,
   colback=labSec!7, colframe=labSec, leftrule=3pt,
-  fonttitle=\bfseries\small, coltitle=white, colbacktitle=labSec,
+  fonttitle=\bfseries\small, coltitle=icspaper, colbacktitle=labSec,
   title={\faBalanceScale\ Grading rubric}
 }
 
-\titleformat{\section}{\large\bfseries\color{labAccent}}{\thesection}{0.5em}{}
-
 \newcommand{\labheader}{%
-  \noindent
-  \begin{tikzpicture}
-    \fill[labAccent] (0,0) rectangle (\textwidth, -1.6cm);
-    \node[anchor=north west, text=white, font=\bfseries\large] at (0.6cm, -0.4cm) {Lab \labNumber{} -- \labTitle};
-    \node[anchor=south west, text=white, font=\small] at (0.6cm, -1.3cm) {\courseTitle{} \quad $\bullet$ \quad Maps to Section \labSection{} \quad $\bullet$ \quad \labTime};
-    \node[anchor=north east, fill=labSec, text=white, font=\bfseries, inner sep=4pt, rounded corners=2pt]
-      at ([xshift=-0.4cm, yshift=-0.4cm]\textwidth,0) {LAB \labNumber};
-  \end{tikzpicture}
-  \vspace{4mm}
-}
+  \icssheettitle{Lab \labNumber\ \textperiodcentered\ maps to Section \labSection\ \textperiodcentered\ \labTime}{\labTitle}{\courseTitle\ \textperiodcentered\ \courseSeries}}

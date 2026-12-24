@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Report a mistake in the course material
+    url: https://github.com/industrialcyberschool/errata/issues/new?template=error-report.yml
+    about: Corrections to all Industrial Cyber School material (episodes, notes and this lecture) go to one errata form. Give the course, section and slide or page number.
   - name: Discussion / question
-    url: https://github.com/mniedermaier/industrialSecurityLecture/discussions
+    url: https://github.com/industrialcyberschool/industrialSecurityLecture/discussions
     about: For open-ended questions about the course, request for new labs, or general feedback.

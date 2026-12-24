@@ -58,7 +58,7 @@ This CC BY-SA 4.0 license applies to the course content in this repository:
   * Acronym handout            (bachelor/handouts/acronyms.tex)
   * Cheat-sheet handout        (bachelor/handouts/cheatsheets.tex)
   * LaTeX templates and styles that produce the artefacts above
-                               (template/*.tex except logo-source.tex)
+                               (template/*.tex)
   * Compiled PDFs derived from any of the above
                                (*.pdf in sections/, exercises/, labs/, bachelor/)
 
@@ -72,6 +72,21 @@ The code and configuration in this repository (Docker, shell scripts,
 Makefiles, lab Python helpers, landing page HTML/CSS) is licensed
 separately under the MIT License -- see LICENSE.
 
-The placeholder logo at branding/logo.pdf and template/logo.pdf, and
-its source template/logo-source.tex, are public domain -- replace them
-freely.
+Industrial Cyber School name, logo and mark
+-------------------------------------------
+The name "Industrial Cyber School", its logo and its mark (the files in
+template/brand/, the README header images in .github/assets/ and the
+landing-page favicon) are NOT licensed under CC BY-SA 4.0 or MIT. When
+you reuse the material, credit "Industrial Cyber School", but do not use
+the logo or mark and do not imply endorsement. A redistributed, modified
+version should be rebranded (see BRANDING.md); CC BY-SA 4.0 grants
+no trademark rights (section 2(b)(2)).
+
+Fonts
+-----
+Barlow and IBM Plex Mono are bundled under the SIL Open Font License 1.1
+(template/fonts/, bachelor/labs/_stack/landing/fonts/; licence texts
+alongside the font files).
+
+The placeholder logos in branding/examples/*/ and their logo-source.tex
+files are public domain -- replace them freely.

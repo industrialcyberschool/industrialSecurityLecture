@@ -1,5 +1,5 @@
 % =====================================================================
-% Shared TikZ styles for the Industrial Security lecture series.
+% Shared TikZ styles for the Industrial Cyber School Industrial Security Lecture.
 % Loaded by every slide deck and exercise sheet that uses TikZ.
 % =====================================================================
 
@@ -22,17 +22,22 @@
 }
 
 % --- colour palette --------------------------------------------------
-\definecolor{isOT}{HTML}{1F4E79}     % OT (deep blue)
-\definecolor{isIT}{HTML}{6F2DA8}     % IT (purple)
-\definecolor{isSafety}{HTML}{C00000} % safety red
-\definecolor{isNet}{HTML}{2E7D32}    % network green
-\definecolor{isAttack}{HTML}{B23A48} % attack red
-\definecolor{isAccent}{HTML}{E08E0B} % amber
-\definecolor{isMute}{HTML}{6B6B6B}   % grey
-\definecolor{isLight}{HTML}{EDF2F8}  % light background
-\definecolor{isPLC}{HTML}{2C5282}
-\definecolor{isHMI}{HTML}{2F855A}
-\definecolor{isSCADA}{HTML}{6B46C1}
+% Diagram roles mapped onto the Industrial Cyber School HMI palette
+% (template/ics-brand.tex). OT layers are a grey ramp ("grey is normal"),
+% the DMZ / attention is amber, IT and standards blue, attack red,
+% detect / defend / healthy teal. On white paper the *_dk variants carry
+% the colour. Keep using these role names in diagrams, never raw hex.
+\colorlet{isOT}{icsslate}        % OT / process
+\colorlet{isPLC}{icsline}        % controllers (L1)
+\colorlet{isSCADA}{icsmuted}     % supervisory (L2)
+\colorlet{isHMI}{icstealdk}      % operator view / healthy state
+\colorlet{isIT}{icsbluedk}       % enterprise IT, standards
+\colorlet{isNet}{icstealdk}      % network, conduits, detect / defend
+\colorlet{isSafety}{icsreddk}    % safety function
+\colorlet{isAttack}{icsreddk}    % attack, always paired with a defence
+\colorlet{isAccent}{icsamberdk}  % attention: graphics only, never text
+\colorlet{isMute}{icsmuted}      % secondary, neutral
+\colorlet{isLight}{icspaper}     % light panel background
 
 % --- generic node styles --------------------------------------------
 \tikzset{
@@ -46,22 +51,22 @@
   scada/.style={isnode, fill=isSCADA!15, draw=isSCADA, thick},
   sensor/.style={isnode, fill=isNet!10, draw=isNet, minimum height=6mm, minimum width=14mm, font=\scriptsize},
   actuator/.style={isnode, fill=isAccent!15, draw=isAccent, minimum height=6mm, minimum width=14mm, font=\scriptsize},
-  firewall/.style={isnode, fill=isAttack!15, draw=isAttack, thick},
+  firewall/.style={isnode, fill=isNet!15, draw=isNet, thick},  % a control: defend role (teal)
   server/.style={isnode, fill=isMute!15, draw=isMute!80, thick},
-  switch/.style={isnode, fill=isLight, draw=black!60, minimum height=6mm, minimum width=14mm, font=\scriptsize},
-  workstation/.style={isnode, fill=white, draw=isOT, thick},
+  switch/.style={isnode, fill=isLight, draw=icsmuted, minimum height=6mm, minimum width=14mm, font=\scriptsize},
+  workstation/.style={isnode, fill=slideBg, draw=isOT, thick},
   attacker/.style={isnode, fill=isAttack!20, draw=isAttack, thick, font=\small\bfseries},
   inetnode/.style={draw, ellipse, minimum width=24mm, minimum height=10mm, font=\scriptsize, fill=isLight, thick},
   process/.style={isnode, fill=isOT!15, draw=isOT, thick, minimum width=24mm},
   zone/.style={
     draw, rounded corners=4pt, thick, dashed, inner sep=4mm
   },
-  conduit/.style={-{Stealth[length=2.5mm]}, thick, isNet!80!black},
+  conduit/.style={-{Stealth[length=2.5mm]}, thick, isNet!80!icsgraphite},
   attack/.style={-{Stealth[length=2.5mm]}, thick, isAttack, dashed},
-  flow/.style={-{Stealth[length=2.5mm]}, thick, isOT!70!black},
-  netline/.style={thick, black!60},
-  axisline/.style={-{Stealth[length=2mm]}, thick, black!70},
-  tag/.style={font=\scriptsize\itshape, fill=white, inner sep=1pt},
+  flow/.style={-{Stealth[length=2.5mm]}, thick, isOT!70!icsgraphite},
+  netline/.style={thick, icsmuted},
+  axisline/.style={-{Stealth[length=2mm]}, thick, icsslate},
+  tag/.style={font=\scriptsize\itshape, fill=slideBg, inner sep=1pt},
   level/.style={
     draw, fill=isLight, minimum width=0.85\linewidth, minimum height=8mm,
     font=\small, anchor=west
@@ -75,3 +80,12 @@
 \newcommand{\plcicon}[1][PLC]{\tikz[baseline=-0.6ex]{\node[plc, minimum width=10mm, minimum height=5mm, font=\scriptsize, inner sep=1pt]{#1};}}
 \newcommand{\hmiicon}[1][HMI]{\tikz[baseline=-0.6ex]{\node[hmi, minimum width=10mm, minimum height=5mm, font=\scriptsize, inner sep=1pt]{#1};}}
 \newcommand{\fwicon}[1][FW]{\tikz[baseline=-0.6ex]{\node[firewall, minimum width=10mm, minimum height=5mm, font=\scriptsize, inner sep=1pt]{#1};}}
+
+% TikZ's align=left/center/right keep some interword stretch, which opens
+% visible gaps in narrow boxes. Map them to the flush variants (pure ragged
+% setting, no hyphenation), consistent with the ragged-right slide text.
+\tikzset{
+  align/left/.code={\pgfkeysalso{/tikz/align=flush left}},
+  align/center/.code={\pgfkeysalso{/tikz/align=flush center}},
+  align/right/.code={\pgfkeysalso{/tikz/align=flush right}},
+}
