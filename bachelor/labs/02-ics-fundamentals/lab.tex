@@ -49,7 +49,7 @@ docker compose up -d
 docker compose ps
 \end{lstlisting}
 Wait $\sim$20\,s for the \texttt{openplc-init} sidecar to upload \texttt{conveyor.st}
-and click \emph{Start PLC} for you. All services should report \texttt{Up}
+and click \emph{Start PLC} for you (it also turns on \emph{Start OpenPLC in RUN mode}, so the PLC survives a container restart). All services should report \texttt{Up}
 (or \texttt{Exited (0)} for the one-shot \texttt{openplc-init}).
 
 \smallskip
@@ -376,7 +376,7 @@ We dig into both in Lab~04. For now, the takeaway is that ``industrial protocol'
 \begin{stepbox}{T -- When something refuses to work}
 \begin{itemize}\setlength{\itemsep}{2pt}
   \item \textbf{\texttt{nc -zv 172.28.0.10 502} fails.} The init sidecar has not finished. \texttt{docker compose logs openplc-init} should end with \texttt{OpenPLC is running 'conveyor'. Modbus on 127.0.0.1:502 is open.}; if it ended with an error, re-run \texttt{docker compose up -d openplc openplc-init}.
-  \item \textbf{A Modbus call fails with \texttt{Modbus Error: [Connection] Failed to connect}.} The web UI is up but the PLC is not running a program, so port 502 is closed (this happens after every restart of the \texttt{openplc} container). Re-run the bootstrap with \texttt{docker compose up -d openplc-init}, or open the web UI and click \emph{Start PLC}.
+  \item \textbf{A Modbus call fails with \texttt{Modbus Error: [Connection] Failed to connect}.} The web UI is up but the PLC is not running a program, so port 502 is closed (for example after \texttt{docker compose down}, or if \texttt{openplc-init} failed; check \texttt{docker compose logs openplc-init}). Re-run the bootstrap with \texttt{docker compose up -d openplc-init}, or open the web UI and click \emph{Start PLC}.
   \item \textbf{The web UI rejects \texttt{openplc/openplc}.} Somebody changed the password (possibly the init sidecar in an earlier run). Re-create the volume with \texttt{docker compose down -v \&\& docker compose up -d}.
   \item \textbf{Step~7 numbers look identical to Step~5.} First check that the noise loop is still running (\texttt{ps -ef | grep python}) while you measure. If it is, the result is genuine: one client is not enough load on your host (see Step~7).
   \item \textbf{Browser cannot reach \texttt{127.0.0.1:8080}.} Confirm the port forward exists with \texttt{docker compose port openplc 8080}; on macOS / WSL you may need to use the published host port reported there.

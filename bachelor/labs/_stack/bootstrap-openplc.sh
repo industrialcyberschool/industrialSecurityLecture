@@ -10,7 +10,9 @@
 #   1. log in with the default credentials,
 #   2. upload bachelor/labs/_stack/scripts/ladder/conveyor.st,
 #   3. save and compile the program,
-#   4. start the PLC.
+#   4. switch on "Start OpenPLC in RUN mode" so a container restart
+#      resumes the program,
+#   5. start the PLC.
 #
 # Idempotent: re-running it just overwrites the previously-uploaded
 # program. Safe to call from CI or from `preflight.sh`.
@@ -125,12 +127,38 @@ for i in $(seq 1 120); do
   fi
 done
 
-# ---- 6. start the PLC -----------------------------------------------
+# ---- 6. enable "Start OpenPLC in RUN mode" --------------------------
+# OpenPLC only resumes the program after a container restart when this
+# setting is on. The settings form posts every field at once, so read
+# the current values back and resubmit them unchanged; a protocol whose
+# checkbox is off is left out, which is how the web UI disables it.
+say "Enabling start in RUN mode ..."
+curl -s -b "${COOKIES}" "${URL}/settings" -o "${TMP_HTML}" \
+  || die "GET /settings failed"
+field () {  # field <input id>  ->  its value='...'
+  grep -oE "id='$1' name='$1' value='[^']*'" "${TMP_HTML}" | head -1 | sed -E "s/.*value='([^']*)'/\1/"
+}
+enabled () {  # enabled <checkbox id>  ->  0 if the checkbox is checked
+  grep -qE "id=\"$1\" type=\"checkbox\" checked" "${TMP_HTML}"
+}
+SETTINGS=(--data-urlencode "auto_run_text=true"
+          --data-urlencode "slave_polling_period=$(field slave_polling_period)"
+          --data-urlencode "slave_timeout=$(field slave_timeout)")
+enabled modbus_server   && SETTINGS+=(--data-urlencode "modbus_server_port=$(field modbus_server_port)")
+enabled dnp3_server     && SETTINGS+=(--data-urlencode "dnp3_server_port=$(field dnp3_server_port)")
+enabled enip_server     && SETTINGS+=(--data-urlencode "enip_server_port=$(field enip_server_port)")
+enabled pstorage_thread && SETTINGS+=(--data-urlencode "pstorage_thread_poll=$(field pstorage_thread_poll)")
+curl -s -b "${COOKIES}" -X POST "${SETTINGS[@]}" "${URL}/settings" -o /dev/null \
+  || die "POST /settings failed"
+curl -s -b "${COOKIES}" "${URL}/settings" | grep -qE 'id="auto_run" type="checkbox" checked' \
+  || die "could not enable 'Start OpenPLC in RUN mode'"
+
+# ---- 7. start the PLC -----------------------------------------------
 say "Starting PLC ..."
 curl -s -b "${COOKIES}" "${URL}/start_plc" -o /dev/null \
   || die "start_plc failed"
 
-# ---- 7. verify ------------------------------------------------------
+# ---- 8. verify ------------------------------------------------------
 sleep 3
 if curl -s -b "${COOKIES}" "${URL}/dashboard" | grep -q "Status: <i>Running</i>"; then
   say "OpenPLC is running '${PROG_NAME}'. Modbus on 127.0.0.1:502 is open."

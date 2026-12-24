@@ -222,8 +222,9 @@ one line.
 
 \textbf{If a student stopped OpenPLC anyway:} Zeek runs in OpenPLC's network namespace and loses its
 interface, so run \texttt{docker compose restart zeek} after
-\texttt{docker compose start openplc}. OpenPLC does not restart its
-program on container start, so port 502 stays closed until
+\texttt{docker compose start openplc}. The bootstrap switched on
+\emph{Start OpenPLC in RUN mode}, so the runtime resumes
+\texttt{conveyor} by itself; if port 502 stays closed,
 \texttt{docker compose up -d openplc-init} re-runs the bootstrap.
 \end{solutionbox}
 
