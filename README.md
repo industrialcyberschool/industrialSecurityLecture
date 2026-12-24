@@ -219,7 +219,7 @@ All 10 Bachelor labs run on **one** Docker Compose stack — no cloud account, n
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-Auto-bootstrap: the one-shot `openplc-init` sidecar waits for OpenPLC to report healthy, then uploads `scripts/ladder/conveyor.st` and starts the PLC. By the time `docker compose up -d` returns, Modbus on port 502 is live — no manual web-UI clicking required.
+Auto-bootstrap: the one-shot `openplc-init` sidecar waits for OpenPLC to report healthy, then uploads and compiles `scripts/ladder/conveyor.st` (it stops with the compiler error if that fails), switches on *Start OpenPLC in RUN mode* so the program survives a container restart, and starts the PLC. By the time `docker compose up -d` returns, Modbus on port 502 is live — no manual web-UI clicking required.
 
 **Before Day 1**, run `bachelor/labs/preflight.sh` to verify every service starts and the smoke tests pass:
 
