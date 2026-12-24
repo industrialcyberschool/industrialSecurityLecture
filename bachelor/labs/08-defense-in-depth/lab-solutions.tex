@@ -158,7 +158,7 @@ hook Notice::policy(n: Notice::Info)
 }
 \end{lstlisting}
 \end{keep}
-(\texttt{break;} in place of the \texttt{delete} line also works: it stops the notice from being processed. Older material uses \texttt{Notice::ACTION\_IGNORE}, which does not exist: Zeek exits with \texttt{unknown identifier}.) Zeek starts cleanly; after the attack \texttt{wc -l} prints \texttt{0 zeek-logs/notice.log}, and \texttt{modbus.log} still shows the two \texttt{WRITE\_SINGLE\_COIL} lines: the evidence is kept, only the alert is dropped.
+(\texttt{break;} in place of the \texttt{delete} line also works: it stops the notice from being processed. Older material uses \texttt{Notice::ACTION\_IGNORE}, which does not exist: Zeek exits with \texttt{unknown identifier}.) Zeek runs as root, so on a Linux host the files in \texttt{zeek-logs/} are root-owned and a host-side \texttt{> zeek-logs/notice.log} fails with \texttt{permission denied}; that is why the sheet truncates from inside the container. Zeek starts cleanly; after the attack \texttt{wc -l} prints \texttt{0 zeek-logs/notice.log}, and \texttt{modbus.log} still shows the two \texttt{WRITE\_SINGLE\_COIL} lines: the evidence is kept, only the alert is dropped.
 
 \textbf{Required check.} The sheet's \texttt{docker compose ps zeek} line must show \texttt{Up}; if in doubt, \texttt{docker compose logs --tail=5 zeek}. A student whose hook has a typo gets ``0'' from a dead sensor: that is the most important lesson of the step.
 \end{solutionbox}

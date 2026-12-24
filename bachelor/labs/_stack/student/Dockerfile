@@ -12,7 +12,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
  && pip3 install --break-system-packages --no-cache-dir \
       "pymodbus[serial]==3.6.9" \
       asyncua \
-      paho-mqtt
+      paho-mqtt \
+      scapy
 
 WORKDIR /labs
 CMD ["bash"]

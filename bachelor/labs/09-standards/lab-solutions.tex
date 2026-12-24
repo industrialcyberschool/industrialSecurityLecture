@@ -68,7 +68,7 @@ The sheet's three default zones are the model answer: Z-FIELD (\texttt{openplc},
 \section*{ZCR 3 -- Identify the conduits}
 
 \begin{solutionbox}{Step 3 -- Expected scan and capture results}
-\textbf{nmap} (\texttt{-sT -p- --open} on \texttt{.5,.10,.11,.12}): \texttt{172.28.0.5} 80/tcp (nginx); \texttt{172.28.0.10} 502/tcp and 8080/tcp, plus any further OpenPLC runtime listeners the image enables (DNP3 20000, EtherNet/IP 44818 are configurable in OpenPLC's settings; record what the scan shows); \texttt{172.28.0.11} 4840/tcp; \texttt{172.28.0.12} 1883/tcp. Note \texttt{-T4} is acceptable against containers only; Lab 06's rate limits apply to anything real.
+\textbf{nmap} (\texttt{-sT -p- --open} on \texttt{.5,.10,.11,.12}): \texttt{172.28.0.5} 80/tcp (nginx); \texttt{172.28.0.10} 502/tcp and 8080/tcp, plus any further OpenPLC runtime listeners the image enables (DNP3 20000, EtherNet/IP 44818 are configurable in OpenPLC's settings; both are open in the image tested in Dec 2026, so expect two extra C1-style rows; record what the scan shows); \texttt{172.28.0.11} 4840/tcp; \texttt{172.28.0.12} 1883/tcp. Note \texttt{-T4} is acceptable against containers only; Lab 06's rate limits apply to anything real.
 
 \textbf{tcpdump / tshark.} The student container's \texttt{eth0} is an endpoint on a bridge, not a SPAN port: it sees only its own traffic. A 30-second idle capture is therefore nearly empty and \texttt{conv,tcp} shows few or no conversations. Model reaction: generate the flows during the capture (\texttt{modbus\_read.py}, \texttt{opcua\_browse.py}, \texttt{mqtt\_publish.py}, a \texttt{curl} to 8080 and to the landing page) and say in the report that the evidence was provoked, not observed. Reusing Lab 03/04 PCAPs is equally valid.
 \end{solutionbox}

@@ -294,7 +294,9 @@ Reload and verify the noise is gone:
 \begin{lstlisting}[language=bash]
 docker compose restart zeek
 sleep 3
-> zeek-logs/notice.log            # truncate for a clean before/after
+# empty notice.log for a clean before/after (the file is root-owned,
+# so truncate it from inside the Zeek container)
+docker compose exec zeek truncate -s 0 notice.log
 docker compose exec -d student python3 /labs/scripts/modbus_poll_loop.py
 sleep 5
 docker compose exec student python3 /labs/scripts/modbus_inject.py

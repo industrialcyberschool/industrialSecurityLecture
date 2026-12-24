@@ -152,7 +152,8 @@ networking and the OpenPLC build. Check the \emph{shape}:
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item 200 reads complete in well under a few seconds; min, mean,
         p95 and max are all printed.
-  \item Values increase in the order min, mean, p95, max.
+  \item min, p95 and max rise in that order; the mean may sit above the p95
+        (see below).
 \end{itemize}
 Model interpretation: min is close to one container-to-container round
 trip plus request handling. The tail (p95, max) is where scan-cycle and

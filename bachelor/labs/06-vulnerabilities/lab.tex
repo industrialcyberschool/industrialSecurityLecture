@@ -44,12 +44,17 @@ docker compose ps
 \end{lstlisting}
 You should see \texttt{is-openplc}, \texttt{is-opcua}, \texttt{is-mqtt} and \texttt{is-student} all healthy. The OpenPLC IP on the lab network is \texttt{172.28.0.10}.
 
-Confirm the OpenPLC web UI is reachable and grab the running version. The OpenPLC \texttt{/login} page prints the build banner in the page footer:
+Confirm the OpenPLC web UI is reachable and look for a version banner on the \texttt{/login} page:
 \begin{lstlisting}[language=bash]
 docker compose exec student curl -s http://172.28.0.10:8080/login \
   | grep -iE 'openplc|version|build' | head -5
 \end{lstlisting}
-Write down the exact version string. You will need it when you check the CVE feed for OpenPLC-relevant entries in Step 5.
+The build in this stack prints only the product name (\texttt{OpenPLC Webserver}), no version. Record that as a finding and use the image digest as the version instead (on the host):
+\begin{lstlisting}[language=bash]
+docker image inspect atripathy86/openplc-runtime:latest \
+  --format '{{index .RepoDigests 0}}'
+\end{lstlisting}
+You will need it when you check the CVE feed for OpenPLC-relevant entries in Step 5.
 \end{stepbox}
 
 \section*{Part A --- Find and decompose a real advisory}
@@ -174,7 +179,7 @@ docker compose exec student nmap -Pn -p 102  --script s7-info  172.28.0.10
 docker compose exec student nmap -Pn -p 44818 --script enip-info 172.28.0.10
 \end{lstlisting}
 \end{minipage}\par
-Note: \texttt{s7-info} and \texttt{enip-info} will report nothing useful here (we do not run a Siemens PLC or an EtherNet/IP device), but the \emph{absence} of output is part of the lesson: protocol-specific scripts only fire on the protocol they target.
+With \texttt{aggressive=true}, \texttt{modbus-discover} walks every unit ID (1--246); OpenPLC answers \texttt{ILLEGAL FUNCTION} for each one, so expect a few minutes and a long, repetitive list. Note: \texttt{s7-info} and \texttt{enip-info} will report nothing useful here (we do not run a Siemens PLC or an EtherNet/IP device), but the \emph{absence} of output is part of the lesson: protocol-specific scripts only fire on the protocol they target.
 
 \textbf{Step 5c -- The \texttt{vuln} category, with eyes open.}
 \begin{lstlisting}[language=bash]
@@ -183,7 +188,7 @@ docker compose exec student nmap -sT -Pn \
   --script vuln -p 80,502,8080 172.28.0.10 \
   | tee /tmp/lab06-nmap-vuln.txt
 \end{lstlisting}
-\texttt{nmap --script vuln} runs every NSE script tagged \texttt{vuln}. Expect a long output and a mix of:
+\texttt{nmap --script vuln} runs every NSE script tagged \texttt{vuln}. With the rate limits it takes several minutes (about nine on a laptop), and on this stack the output is short: \texttt{http-slowloris-check} on 8080 is the only script that reports anything. Triage that result, and anything else you noticed about the web UI, as one of:
 
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item Genuine findings (the OpenPLC web UI is HTTP-only, has weak session handling, and accepts default credentials in some versions --- valid concerns).

@@ -252,6 +252,9 @@ privileges before it writes the file.
   \item Subscribing \emph{after} publishing; QoS~0 messages without the
         retain flag are not stored.
   \item Running the fake PLC and reading \texttt{172.28.0.10} (see 6.3).
+  \item Dropping the \texttt{sleep 1} before \texttt{kill -INT}: tcpdump
+        then exits before writing its buffer and the pcap holds only
+        the 24-byte file header (\texttt{0 packets captured}).
 \end{itemize}
 \end{solutionbox}
 

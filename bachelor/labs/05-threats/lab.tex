@@ -289,8 +289,6 @@ for i, pdu in enumerate(mbap_pdus):
 s.close()
 print("done")
 PY
-pip3 install --break-system-packages --quiet scapy \
-    >/dev/null 2>&1 || true
 python3 /tmp/replay.py'
 \end{lstlisting}
 \textit{Expected output (abridged):}
@@ -368,8 +366,8 @@ page at \url{http://127.0.0.1:8080}: the \texttt{Motor (\%QX0.0)} and
 once and stays there. \texttt{Lamp} is \texttt{FALSE} only in the
 few milliseconds between one of your writes and the next scan, and
 the page samples the PLC only twice a second -- so it shows
-\texttt{TRUE} nearly all the time, with at best an occasional
-flicker. The script then prints \texttt{wrote N pairs in 30 s};
+\texttt{TRUE} most of the time and flickers to \texttt{FALSE} in
+roughly one refresh out of four. The script then prints \texttt{wrote N pairs in 30 s};
 N depends on your round-trip time and cannot exceed 600 (the 50\,ms
 sleep alone caps it).
 
@@ -583,7 +581,7 @@ Hand in a single PDF / markdown file containing:
         (Part~3) -- annotate the function code.
   \item One screenshot of the OpenPLC \emph{Monitoring} page during
         the spoofing run (Step~4.1) and a short explanation of why the
-        \texttt{Lamp} lie rarely shows up on an HMI that samples twice
+        \texttt{Lamp} lie only flickers on an HMI that samples twice
         a second, and what an attacker would have to change to make
         it stick.
   \item The \texttt{notice.log} excerpt from Step~5.2 with the

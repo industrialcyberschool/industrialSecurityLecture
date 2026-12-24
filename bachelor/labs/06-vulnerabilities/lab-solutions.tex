@@ -123,7 +123,7 @@ A complete answer for each hit gives (a) whether a fixed version exists, (b) whe
 \section*{Part D --- Scan your own PLC, carefully}
 
 \begin{solutionbox}{Step 5a -- banner, version, open services}
-Expected from the stack definition: \texttt{502/tcp open} (Modbus, opened by the \texttt{openplc-init} bootstrap that loads \texttt{conveyor.st} and starts the PLC) and \texttt{8080/tcp open} (the OpenPLC web UI, a Python/Flask application, so \texttt{-sV} usually reports a Werkzeug/Python HTTP server). Nothing else in the stack binds 80, 102, 443 or 4840 on \texttt{172.28.0.10} (OPC~UA lives on \texttt{.11}). Whether 20000 (DNP3) and 44818 (EtherNet/IP) show open depends on the OpenPLC runtime settings saved in the image (both servers exist in OpenPLC and can be enabled in \emph{Settings}); accept either result if it matches the student's own output.
+Expected from the stack definition: \texttt{502/tcp open} (Modbus, opened by the \texttt{openplc-init} bootstrap that loads \texttt{conveyor.st} and starts the PLC) and \texttt{8080/tcp open} (the OpenPLC web UI, a Python/Flask application, so \texttt{-sV} usually reports a Werkzeug/Python HTTP server). Nothing else in the stack binds 80, 102, 443 or 4840 on \texttt{172.28.0.10} (OPC~UA lives on \texttt{.11}). Whether 20000 (DNP3) and 44818 (EtherNet/IP) show open depends on the OpenPLC runtime settings saved in the image (both servers exist in OpenPLC and can be enabled in \emph{Settings}); accept either result if it matches the student's own output. In the image tested (Dec 2026) both are open: \texttt{20000/tcp open dnp?} and \texttt{44818/tcp open EtherNetIP-2?}.
 
 Note: Zeek shares the PLC's network namespace (\texttt{network\_mode: service:openplc}) but listens passively and opens no ports.
 \end{solutionbox}
@@ -131,16 +131,16 @@ Note: Zeek shares the PLC's network namespace (\texttt{network\_mode: service:op
 \needspace{6\baselineskip}
 \begin{solutionbox}{Step 5b -- protocol-specific scripts}
 \begin{itemize}[leftmargin=*, nosep]
-  \item \texttt{modbus-discover} on 502: the port answers Modbus; the script tries unit IDs and the Report Slave ID / device identification requests. OpenPLC typically answers with little or no identification text, so the useful output is ``a Modbus server answers on unit 1'' (unit 1 is what \texttt{modbus\_read.py} uses).
+  \item \texttt{modbus-discover} on 502: the port answers Modbus; the script tries unit IDs and the Report Slave ID / device identification requests. OpenPLC typically answers with little or no identification text, so the useful output is ``a Modbus server answers on unit 1'' (unit 1 is what \texttt{modbus\_read.py} uses). With \texttt{aggressive=true} the script lists \texttt{sid 0x1} to \texttt{sid 0xf6}, each with \texttt{error: ILLEGAL FUNCTION} (FC17 is not implemented): OpenPLC answers every unit ID, so the unit ID is not an access control.
   \item \texttt{s7-info} on 102: port closed, script does not run, no output.
-  \item \texttt{enip-info} on 44818: no output unless the EtherNet/IP server is enabled; even then OpenPLC's identity data is minimal.
+  \item \texttt{enip-info} on 44818: the port is open (EtherNet/IP server enabled in this image), but the script prints no identity data.
 \end{itemize}
 Model sentence: ``Protocol scripts only fire where that protocol answers; silence from \texttt{s7-info} means \emph{no S7 here}, not \emph{S7 is safe}.''
 \end{solutionbox}
 
 \needspace{8\baselineskip}
 \begin{solutionbox}{Step 5c -- vuln scripts, triaged}
-The exact script list depends on the nmap version in \texttt{debian:bookworm-slim}, so grade the reasoning, not a fixed list. Typical findings on 8080 and how to tag them:
+The exact script list depends on the nmap version in \texttt{debian:bookworm-slim}, so grade the reasoning, not a fixed list. Verified run (nmap 7.93, Dec 2026, 547\,s): only \texttt{http-slowloris-check} on 8080 reports (\texttt{LIKELY VULNERABLE}, CVE-2007-6750), plus a pre-scan \texttt{broadcast-avahi-dos} line that concerns the multicast group, not the PLC. The other rows below come from manual checks. Typical findings on 8080 and how to tag them:
 
 \begin{center}\footnotesize
 \begin{tabular}{@{}L{4.2cm}L{2.0cm}L{8.8cm}@{}}

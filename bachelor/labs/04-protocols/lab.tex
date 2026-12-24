@@ -107,11 +107,14 @@ tcpdump -i eth0 -w /labs/captures/lab04-mb.pcap port 502 &
 TCPDUMP_PID=$!
 sleep 1
 python3 /labs/scripts/modbus_read.py
+sleep 1                   # let tcpdump flush its buffer
 kill -INT $TCPDUMP_PID
 wait $TCPDUMP_PID 2>/dev/null
 ls -lh /labs/captures/lab04-mb.pcap
 \end{lstlisting}
-\emph{Expected:} a non-empty pcap file, typically 1--3\,KB.
+\emph{Expected:} a non-empty pcap file of about 1\,KB (10 packets).
+Without the second \texttt{sleep 1}, tcpdump is killed before it
+hands the buffered packets over and the file stays empty (24-byte header).
 \end{stepbox}
 
 \begin{stepbox}{2.3 -- Decode the MBAP header byte by byte}
@@ -224,6 +227,7 @@ tcpdump -i eth0 -w /labs/captures/lab04-ua.pcap port 4840 &
 TCPDUMP_PID=$!
 sleep 1
 python3 /labs/scripts/opcua_browse.py
+sleep 1                   # let tcpdump flush its buffer
 kill -INT $TCPDUMP_PID
 wait $TCPDUMP_PID 2>/dev/null
 ls -lh /labs/captures/lab04-ua.pcap
@@ -316,6 +320,7 @@ tcpdump -i eth0 -w /labs/captures/lab04-mq.pcap port 1883 &
 TCPDUMP_PID=$!
 sleep 1
 python3 /labs/scripts/mqtt_publish.py
+sleep 1                   # let tcpdump flush its buffer
 kill -INT $TCPDUMP_PID
 wait $TCPDUMP_PID 2>/dev/null
 tshark -r /labs/captures/lab04-mq.pcap -Y mqtt -O mqtt | head -40

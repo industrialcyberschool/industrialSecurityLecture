@@ -137,7 +137,7 @@ The sheet's one-liner leaves out \texttt{ts}, so \texttt{uniq -c} counts connect
 
 \needspace{10\baselineskip}
 \begin{solutionbox}{C2 -- Function codes and target}
-Expected tail: \texttt{READ\_HOLDING\_REGISTERS} lines from \texttt{172.28.0.20} (REQ and RESP; the \texttt{id.*} fields keep the connection direction) and \textbf{two} \texttt{WRITE\_SINGLE\_COIL} lines (request and response) at the injection time. As the sheet says, \texttt{modbus.log} does \emph{not} record the coil address: ``coil 0'' comes from \texttt{modbus\_inject.py} (\texttt{write\_coil(address=0, value=True, slave=1)}) or from the A2 PCAP (the C3 \texttt{tshark} command shows reference number 0). Process meaning: \texttt{conveyor.st} line 7 declares \texttt{Motor AT \%QX0.0}; line 12 is the seal-in that keeps it on.
+Expected tail: \texttt{READ\_HOLDING\_REGISTERS} lines from \texttt{172.28.0.20} (REQ and RESP; the \texttt{id.*} fields keep the connection direction) and \textbf{two} \texttt{WRITE\_SINGLE\_COIL} lines (request and response) at the injection time. As the sheet says, \texttt{modbus.log} does \emph{not} record the coil address: ``coil 0'' comes from \texttt{modbus\_inject.py} (\texttt{write\_coil(address=0, value=True, slave=1)}) or from the A2 PCAP (the C3 \texttt{tshark} command shows reference number 0). Process meaning: \texttt{conveyor.st} line 7 declares \texttt{Motor AT \%QX0.0}; line 15 is the seal-in that keeps it on.
 \end{solutionbox}
 
 \needspace{12\baselineskip}
@@ -145,7 +145,7 @@ Expected tail: \texttt{READ\_HOLDING\_REGISTERS} lines from \texttt{172.28.0.20}
 \begin{itemize}[leftmargin=*, nosep]
   \item The notice \texttt{ts} is the network time of the write request; it equals the REQ line's \texttt{ts} in \texttt{modbus.log}. Python 3.12 and later print a deprecation warning for \texttt{utcfromtimestamp}; the result is still correct. The \texttt{< <(...)} syntax needs bash.
   \item Hash \emph{copies}, not the live files: Zeek keeps appending to \texttt{conn.log} and \texttt{modbus.log}, so a hash of the live file is stale seconds later. Model: \texttt{mkdir evidence \&\& cp zeek-logs/*.log captures/*.pcap evidence/ \&\& sha256sum evidence/*}.
-  \item The \texttt{tshark} check runs in \texttt{is-student} on \texttt{lab10-incident.pcap}; expected: the FC5 request and response, each with \texttt{Function Code: Write Single Coil (5)} and \texttt{Reference Number: 0}. An empty result means the capture was not running during the injection.
+  \item The \texttt{tshark} check runs in \texttt{is-student} on \texttt{lab10-incident.pcap}; expected: the FC5 request and response, each with \texttt{Function Code: Write Single Coil (5)} and \texttt{Reference Number: 0}. The case-insensitive \texttt{reference} also matches each frame's \texttt{[Time since reference or first frame: ...]} line; ignore those. An empty result means the capture was not running during the injection.
 \end{itemize}
 \end{solutionbox}
 
@@ -158,7 +158,7 @@ Expected tail: \texttt{READ\_HOLDING\_REGISTERS} lines from \texttt{172.28.0.20}
 2. Source & \texttt{172.28.0.20} (\texttt{is-student}); identified from \texttt{notice.log} \texttt{src}, confirmed in \texttt{conn.log} and \texttt{modbus.log} \\
 3. Destination & \texttt{172.28.0.10}, TCP 502 (OpenPLC) \\
 4. Function codes & FC5 \texttt{WRITE\_SINGLE\_COIL}, coil 0, value ON (address from script source / PCAP); background FC3 reads of holding registers 0 to 9 \\
-5. Process meaning & \texttt{\_stack/scripts/ladder/conveyor.st}, line 7 (\texttt{Motor AT \%QX0.0}) and line 12 (seal-in): the write starts and latches the conveyor motor \\
+5. Process meaning & \texttt{\_stack/scripts/ladder/conveyor.st}, line 7 (\texttt{Motor AT \%QX0.0}) and line 15 (seal-in): the write starts and latches the conveyor motor \\
 6. Evidence files & Copies of \texttt{conn.log}, \texttt{modbus.log}, \texttt{notice.log}, \texttt{lab10-incident.pcap} with SHA-256 and paths \\
 7. Actions taken & Time-stamped list with initials, e.g.\ copy and hash of logs, capture started \\
 8. Not yet known & How the source got onto the network; whether other protocols (8080 program upload, 4840) were used; whether the PLC program changed (compare with golden hash); whether Zeek saw all traffic \\

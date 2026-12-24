@@ -85,8 +85,8 @@ vendor and firmware strings.
 Registers: ten zeros, unless Step~4.2 was run earlier without a PLC
 restart (then registers 0 and~1 read 9000 and 1500). Idle bits:
 \begin{lstlisting}
-coils 0..7  : [False, False, False, False, False, False, False, False]
-discrete 0.7: [False, True, True, True, False, False, False, False]
+coils 0..7   : [False, False, False, False, False, False, False, False]
+discrete 0..7: [False, True, True, True, False, False, False, False]
 \end{lstlisting}
 The mapping list in the sheet is correct.
 \end{solutionbox}
@@ -115,10 +115,10 @@ host needs no Wireshark.
 \needspace{12\baselineskip}
 \begin{solutionbox}{3.2 -- Replay}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item The \texttt{pip3 install scapy} line needs Internet access
-        from the container. Without it the script fails with
-        \texttt{ModuleNotFoundError: No module named 'scapy'}; the
-        \texttt{|| true} hides the install error.
+  \item scapy ships in the \texttt{student} image. A
+        \texttt{ModuleNotFoundError: No module named 'scapy'} means the
+        image predates that: \texttt{docker compose build student}, then
+        \texttt{docker compose up -d student}.
   \item With scapy, N equals the number of client segments with
         payload, about 30 (more if TCP retransmitted). Progress lines
         appear for packets 1, 11, 21 and so on, as in the sheet.
@@ -147,8 +147,9 @@ to use it.
   \item \texttt{Lamp} is \texttt{FALSE} only between a write and the
         next scan (at most 20\,ms out of each loop of about 55\,ms). The
         Monitoring page samples it, so most refreshes show
-        \texttt{Lamp = TRUE}; a visible disagreement is rare (the
-        backend samples every 0.5\,s).
+        \texttt{Lamp = TRUE}; a disagreement shows up in roughly one
+        sample in four (measured: 48 of 200 random reads during the
+        loop), so the lamp flickers but never stays off.
   \item After the loop ends, the motor keeps running and the lamp is
         \texttt{TRUE}. The sheet's reset command writes coil~0
         \texttt{False}. (The HMI's Force option has no effect in this
