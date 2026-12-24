@@ -26,7 +26,7 @@ Reference worksheet (G = guide word, safety vs.\ cyber cause paired):
 \renewcommand{\arraystretch}{1.25}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\noindent\par\begin{tabular}{@{}p{1.6cm}p{1.5cm}p{2.7cm}p{2.7cm}p{2.5cm}p{2.3cm}@{}}
+\noindent\par\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.3cm}@{}}
 \toprule
 \textbf{G} & \textbf{Dev.} & \textbf{Safety cause} & \textbf{Cyber cause} & \textbf{Safeguard} & \textbf{Gap} \\
 \midrule
@@ -40,7 +40,7 @@ Other~than & Wrong app & Wrong revision loaded at TA & Malicious revision via fl
 \end{tabular}
 
 \smallskip
-\textbf{Rubric:} $\geq 5$ rows; $\geq 3$ cyber causes hit the SIS itself
+\textbf{Rubric:} ≥\,5 rows; ≥\,3 cyber causes hit the SIS itself
 (rows 2, 4, 5 above); every safeguard/gap names a concrete mechanism. The
 \emph{As~well~as} ``spoofed healthy status'' row (loss of view on the SIS) is
 the discriminator -- it has no random-fault analogue and is the TRITON
@@ -48,10 +48,10 @@ signature. Reject any row whose gap is ``add MFA'' or ``more training''.
 \end{solutionbox}
 
 \begin{solutionbox}
-\textbf{Exercise 7.2 -- $\mathrm{PFD}_{avg}$ and SIL band.}
-Work in hours: $\lambda_{DU,PT}=3.0\times10^{-7}\ \mathrm{h^{-1}}$,
-$\lambda_{DU,FE}=6.0\times10^{-7}\ \mathrm{h^{-1}}$, $T_I=8760\ \mathrm{h}$.
-\emph{Sensors (1oo2, $\beta=0.10$):} $\lambda_{DU}T_I=2.628\times10^{-3}$, so
+\textbf{Exercise 7.2 -- PFD\textsubscript{avg} and SIL band.}
+Work in hours: $\lambda_{DU,PT}$\,=\,3.0\,\texttimes\,10\textsuperscript{\textminus7}\,h\textsuperscript{\textminus1},
+$\lambda_{DU,FE}$\,=\,6.0\,\texttimes\,10\textsuperscript{\textminus7}\,h\textsuperscript{\textminus1}, $T_I$\,=\,8760\,h.
+\emph{Sensors (1oo2, $\beta$\,=\,0.10):} $\lambda_{DU}T_I$\,=\,2.628\,\texttimes\,10\textsuperscript{\textminus3}, so
 \[
 \mathrm{PFD}_S=\tfrac{1}{3}(2.628\times10^{-3})^2
    + 0.10\times 3.0\times10^{-7}\times\tfrac{8760}{2}
@@ -59,21 +59,21 @@ $\lambda_{DU,FE}=6.0\times10^{-7}\ \mathrm{h^{-1}}$, $T_I=8760\ \mathrm{h}$.
 \]
 i.e.\ the $\beta$ common-cause term dominates and the redundancy term is
 negligible. \emph{Logic solver (TMR, certified):}
-$\mathrm{PFD}_L=2.0\times10^{-4}$. \emph{Final element (1oo1):}
-$\mathrm{PFD}_{FE}=\tfrac{1}{2}\lambda_{DU}T_I=2.628\times10^{-3}$.
+PFD\textsubscript{L}\,=\,2.0\,\texttimes\,10\textsuperscript{\textminus4}. \emph{Final element (1oo1):}
+PFD\textsubscript{FE}\,=\,$\tfrac{1}{2}\lambda_{DU}T_I$\,=\,2.628\,\texttimes\,10\textsuperscript{\textminus3}.
 \emph{Sum:}
-$\mathrm{PFD}_{avg}^{SIF}=1.337\times10^{-4}+2.0\times10^{-4}
-+2.628\times10^{-3}=2.96\times10^{-3}$, so
-$\mathrm{RRF}=1/2.96\times10^{-3}\approx 338$.
+PFD\textsubscript{avg}\textsuperscript{SIF} = 1.337\,\texttimes\,10\textsuperscript{\textminus4} + 2.0\,\texttimes\,10\textsuperscript{\textminus4}
++ 2.628\,\texttimes\,10\textsuperscript{\textminus3} = 2.96\,\texttimes\,10\textsuperscript{\textminus3}, so
+RRF\,=\,1/(2.96\,\texttimes\,10\textsuperscript{\textminus3})\,≈\,338.
 
 \smallskip
-$10^{-3}\le 2.96\times10^{-3}<10^{-2}$ $\Rightarrow$ \textbf{SIL\,2 verified}
-(RRF in band $100$--$1000$). \textbf{Dominant term:} the 1oo1 final element
-($2.63\times10^{-3}$, $\sim$89\% of the budget). To reach SIL\,3 ($<10^{-3}$)
+10\textsuperscript{\textminus3}\,≤\,2.96\,\texttimes\,10\textsuperscript{\textminus3}\,<\,10\textsuperscript{\textminus2} $\Rightarrow$ \textbf{SIL\,2 verified}
+(RRF in band 100--1000). \textbf{Dominant term:} the 1oo1 final element
+(2.63\,\texttimes\,10\textsuperscript{\textminus3}, \textasciitilde89\,\% of the budget). To reach SIL\,3 (<\,10\textsuperscript{\textminus3})
 the cheapest move is to make the final element \textbf{1oo2} (or halve $T_I$ to
-$\sim$6 months); halving $T_I$ alone gives $\approx1.3\times10^{-3}$ -- still
+\textasciitilde6 months); halving $T_I$ alone gives ≈\,1.3\,\texttimes\,10\textsuperscript{\textminus3} -- still
 SIL\,2, so the valve redundancy is the real lever.
-\textbf{Rubric:} correct unit handling (FIT $\to\mathrm{h^{-1}}$), correct
+\textbf{Rubric:} correct unit handling (FIT $\to$ h\textsuperscript{\textminus1}), correct
 $\beta$ term, the FE identified as dominant, SIL band stated. Common mistake:
 forgetting the $\beta$ term so the sensor pair looks falsely good.
 \end{solutionbox}
@@ -88,8 +88,8 @@ $\beta$.
 \begin{solutionbox}
 \textbf{Exercise 7.3 -- LOPA independence defeat.}
 \emph{Clean case.} Three credited layers:
-$\mathrm{PFD}_{SIS}=10^{-2}$, $\mathrm{PFD}_{BPCS\text{-}alarm}=10^{-1}$,
-$\mathrm{PFD}_{PSV}=10^{-2}$.
+PFD\textsubscript{SIS}\,=\,10\textsuperscript{\textminus2}, PFD\textsubscript{BPCS-alarm}\,=\,10\textsuperscript{\textminus1},
+PFD\textsubscript{PSV}\,=\,10\textsuperscript{\textminus2}.
 \[
 f_{mit}=0.1\times10^{-2}\times10^{-1}\times10^{-2}=1\times10^{-6}/\mathrm{yr}.
 \]
@@ -100,12 +100,12 @@ path reach the BPCS controller from the same foothold, so the alarm setpoint /
 display can be suppressed. These two layers are \emph{no longer independent}:
 one compromise removes both. The \textbf{mechanical relief valve} is the only
 layer outside the cyber blast radius (no logic, no network).
-Set the two cyber-reachable layers to $\mathrm{PFD}=1$:
+Set the two cyber-reachable layers to PFD\,=\,1:
 \[
 f_{mit}'=0.1\times 1\times 1\times10^{-2}=1\times10^{-3}/\mathrm{yr}.
 \]
 \textbf{Loss of protection: three orders of magnitude}
-($10^{-6}\to10^{-3}$). The plant now leans entirely on a single mechanical
+(10\textsuperscript{\textminus6}\,$\to$\,10\textsuperscript{\textminus3}). The plant now leans entirely on a single mechanical
 device. \textbf{Why it matters:} the SIL\,2 certificate is still on the wall
 and the malware never had to ``work'' -- the finding is that LOPA's
 independence axiom is false under a common cyber cause, exactly the assumption
@@ -156,7 +156,7 @@ state.
 (a) Removes the unsigned-download / appended-logic threat (TRITON path).
 (b) Verification is performed on the EWS \emph{at engineering time}, outside
 the SIS demand path; it adds no runtime latency, cannot raise
-$\mathrm{PFD}_{avg}$, and cannot command the safety output, so no spurious-trip
+PFD\textsubscript{avg}, and cannot command the safety output, so no spurious-trip
 path is created. (c) Changing the download mechanism is a \emph{security}
 change but does not alter the certified safety logic -- so it is an MOC, but
 typically \emph{not} a full SIF re-validation if the executed application is
@@ -185,7 +185,7 @@ the rejected control names the \emph{specific} interference mechanism, not just
 \renewcommand{\arraystretch}{1.25}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\noindent\par\begin{tabular}{@{}p{5.0cm}p{8.5cm}@{}}
+\noindent\par\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{8.5cm}@{}}
 \toprule
 \textbf{IEC 61511 safety phase} & \textbf{IEC 62443 security activity} \\
 \midrule
@@ -201,7 +201,7 @@ Verification \& validation & Security V\&V / FAT-SAT security testing; pen-test
 Operation \& MOC & Patch \& vulnerability management; security MOC; incident
   response \\
 \bottomrule
-\end{tabular}
+\end{tabular}\par
 \smallskip
 \textbf{Shared change gate.} The decisive point is \emph{operation/MOC}: any
 edit to the safety application is \emph{simultaneously} a safety MOC (IEC~61511
@@ -223,11 +223,11 @@ Reference goal tree (G goal, S strategy, C context, Sn solution):
   \item \textbf{G1} HF-201 SIF-1 achieves SIL\,2 \emph{and} is not defeatable
         by a credible cyber adversary.
   \item \quad\textbf{C1} Threat model (TRISIS-class, SIS-EWS foothold);
-        \textbf{C2} proof-test regime $T_I=1\,$yr.
+        \textbf{C2} proof-test regime $T_I$\,=\,1\,yr.
   \item \quad\textbf{S1} Argue over the two orthogonal properties: integrity
         \emph{and} non-defeatability.
-  \item \qquad\textbf{G2} $\mathrm{PFD}_{avg}<10^{-2}$ demonstrated.
-        $\to$ \textbf{Sn1} Ex.\,7.2 calculation ($2.96\times10^{-3}$).
+  \item \qquad\textbf{G2} PFD\textsubscript{avg}\,<\,10\textsuperscript{\textminus2} demonstrated.
+        $\to$ \textbf{Sn1} Ex.\,7.2 calculation (2.96\,\texttimes\,10\textsuperscript{\textminus3}).
   \item \qquad\textbf{G3} Safety-function integrity preserved vs.\ threat model.
   \item \qquad\quad\textbf{G3.1} Tamper path closed $\to$ \textbf{Sn2}
         Ex.\,7.5 controls (signed logic, zoning, key custody).
@@ -252,7 +252,7 @@ A first-class answer makes three moves.
 \textbf{(i) The maxim is sound as a constraint, not a slogan.} A security
 control that can command, delay, or spuriously trip the safety output has been
 \emph{added to the safety function's failure space}: it can raise
-$\mathrm{PFD}_{avg}$ or create a new spurious-trip path. That is why inline IPS
+PFD\textsubscript{avg} or create a new spurious-trip path. That is why inline IPS
 on the SIS conduit and host AV on the logic solver are rejected -- they are
 inside the process safety time. The safe state always wins; the security job is
 to stop an adversary \emph{preventing} that state, never to add a new way to
@@ -272,7 +272,7 @@ IEC~61511 supplies the MOC discipline and IEC~62443-3-2 the zoning; ISA
 TR84.00.09 ties them together.
 \textbf{Rubric:} all three moves present; the essay must avoid treating the
 maxim as forbidding \emph{all} change. Bonus for the ALARP framing of the
-genuine-conflict case and for citing $\geq 2$ standards correctly.
+genuine-conflict case and for citing ≥\,2 standards correctly.
 \end{solutionbox}
 
 \end{document}

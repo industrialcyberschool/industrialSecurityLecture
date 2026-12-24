@@ -20,12 +20,12 @@ ISA~TR84.00.09, NIST~SP~800-30~R1, AIChE/CCPS LOPA, INL CCE
 
 \vspace{0.6em}
 
-\begin{taskbox}{Exercise 7.1 -- Build a 5$\times$5 Risk Matrix (Water-Treatment Plant)}
+\begin{taskbox}{Exercise 7.1 -- Build a 5×5 Risk Matrix (Water-Treatment Plant)}
 You are the security engineer at a small municipal water-treatment plant
 (50{,}000 residents served, one chlorine dosing skid, one SCADA HMI,
 two remote pumping stations on cellular routers).
 \begin{enumerate}
-  \item Sketch a 5$\times$5 risk matrix with axes \emph{Likelihood}
+  \item Sketch a 5×5 risk matrix with axes \emph{Likelihood}
         (Very Unlikely $\to$ Very Likely) and \emph{Consequence}
         (Negligible $\to$ Catastrophic). Use a green / yellow / orange / red
         colour band of your choice and write down the policy rule
@@ -61,7 +61,7 @@ A hand sketch (photo / scan) is acceptable; do not over-engineer the diagram.
 \begin{taskbox}{Exercise 7.3 -- Cyber-HAZOP on Pump P-101}
 Process node: pump \texttt{P-101} feeds reactor \texttt{R-201} with cooling
 water. Flow setpoint is written by the BPCS over Modbus/TCP; an alarm is
-configured at $\pm 20\%$ deviation; no SIS is installed on this loop.
+configured at ±20\% deviation; no SIS is installed on this loop.
 Walk the five core HAZOP guide words from a \emph{cyber} perspective:
 \begin{enumerate}
   \item \textbf{No}~flow -- name one cyber-induced cause and the consequence.
@@ -72,13 +72,13 @@ Walk the five core HAZOP guide words from a \emph{cyber} perspective:
 \end{enumerate}
 For each, write one sentence on the cyber cause and one sentence on the
 consequence to \texttt{R-201}. Cite IEC~61882:2016 for the guide-word set
-and ISA~TR84.00.09:2017 for the cyber adaptation.
+and ISA-TR84.00.09-2024 Part~1 for the cyber adaptation.
 \end{taskbox}
 
 \begin{taskbox}{Exercise 7.4 -- LOPA Calculation}
 Hazard scenario: \emph{runaway exotherm in reactor \texttt{R-201} caused by
 loss of cooling-water flow}. Initiating-event frequency
-$f_i = 0.1/\text{year}$ (one failure of \texttt{P-101} expected every
+\textit{f}\textsubscript{i}~=~0.1/year (one failure of \texttt{P-101} expected every
 ten years, taken from the maintenance log).
 \begin{enumerate}
   \item Decide which of the following layers you would credit as
@@ -87,13 +87,13 @@ ten years, taken from the maintenance log).
         BPCS flow-control loop, high-temperature alarm with operator
         response, SIS SIL-2 trip, mechanical pressure relief valve.
   \item Compute the residual (mitigated) frequency
-        $f_\text{mit} = f_i \cdot \prod \text{PFD}_k$.
+        \textit{f}\textsubscript{mit} = \textit{f}\textsubscript{i}\,·\,∏\,PFD\textsubscript{\textit{k}}.
   \item State one assumption that, if wrong, invalidates the result
         (think \emph{independence}).
 \end{enumerate}
-PFD ranges to use: BPCS loop $\approx 10^{-1}$, alarm + operator
-$\approx 10^{-1}$, SIS SIL-2 $\approx 10^{-2}$ (SIL-3 $\approx 10^{-3}$),
-PSV $\approx 10^{-2}$ (CCPS, AIChE, 2001).
+PFD ranges to use: BPCS loop ≈\,10\textsuperscript{\textminus1}, alarm + operator
+≈\,10\textsuperscript{\textminus1}, SIS SIL-2 ≈\,10\textsuperscript{\textminus2} (SIL-3 ≈\,10\textsuperscript{\textminus3}),
+PSV ≈\,10\textsuperscript{\textminus2} (CCPS, AIChE, 2001).
 \end{taskbox}
 
 \begin{taskbox}{Exercise 7.5 -- CCE Step 1: Consequence Prioritisation}
@@ -158,7 +158,7 @@ Compute a FAIR-style \emph{loss exposure} (per Jones \& Freund, 2014):
         (response, recovery, lost productivity) plus secondary
         (regulatory, reputational).
   \item Compute
-        $\text{Loss Exposure} = \text{TEF} \times \text{Vuln} \times \text{LM}$
+        Loss Exposure = TEF × Vuln × LM
         and show the arithmetic. State the single biggest source of
         uncertainty in your estimate.
 \end{enumerate}

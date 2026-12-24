@@ -28,11 +28,11 @@ Function code \texttt{0x03} = \emph{Read Holding Registers}, which returns
 16-bit values from the holding-register address space.
 Starting register \texttt{0x006B} (decimal \texttt{107}), quantity
 \texttt{0x0003}, so registers \texttt{107..109} are read.
-A successful response carries MBAP (7\,B) $+$ FC (1\,B) $+$ byte count
-(1\,B) $+$ $3\!\times\!2$\,B of register data $=$ 15 bytes total; the MBAP
+A successful response carries MBAP (7\,B) + FC (1\,B) + byte count
+(1\,B) + 3×2\,B of register data = 15 bytes total; the MBAP
 \texttt{Length} field on the response is \texttt{0x0009} (unit + FC + byte
 count + 6 data bytes).
-\textit{Rubric: $-1$ for each field misnamed; $-2$ if Length is reported as
+\textit{Rubric: \textminus1 for each field misnamed; \textminus2 if Length is reported as
 12 instead of 9.}
 \end{solutionbox}
 
@@ -203,11 +203,11 @@ throughput.}
 \begin{solutionbox}
 \textbf{Exercise 4.10 -- Three Security Models Side by Side.}
 \begin{center}\small
-\begin{tabular}{p{2.4cm}p{3.6cm}p{3.6cm}p{3.6cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.4cm}*{3}{>{\raggedright\arraybackslash}p{3.6cm}}}
 \toprule
- & \textbf{OPC UA \texttt{Basic256Sha256}} & \textbf{MQTT over TLS} & \textbf{Profinet Security} \\
+ & \textbf{OPC~UA} \newline \textbf{\texttt{Basic256Sha256}} & \textbf{MQTT over TLS} & \textbf{Profinet Security} \\
 \midrule
-Auth & X.509 mutual (application instance) $+$ user token & TLS server cert; optional mTLS; broker password & Certificate-based per IEC 62443, device identity \\
+Auth & X.509 mutual (application instance) + user token & TLS server cert; optional mTLS; broker password & Certificate-based per IEC 62443, device identity \\
 Integrity & RSA-SHA256 message signatures & TLS record MAC (AEAD) & HMAC over Profinet PDUs \\
 Confidentiality & AES-256-CBC at message layer & TLS 1.2/1.3 AEAD (e.g.\ AES-GCM) & AES-GCM at PN frame layer \\
 Key mgmt & PKI; optional GDS for cert push and CRL & Out-of-band PKI; broker-managed creds & Vendor PKI; engineering tool provisions certs \\

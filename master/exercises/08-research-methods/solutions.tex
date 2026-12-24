@@ -26,10 +26,10 @@ detection count by a measurable margin. \textbf{H0:} injection rate has no
 measurable effect on the detection count. \textbf{Scope IN:} one protocol
 (Modbus/TCP), one component (OpenPLC + Zeek), one metric (notices/min). \textbf{Scope OUT:}
 all other protocols, real plants, evasion variants.
-\textit{FINER:} \emph{Feasible} --- runs in one session on hardware you own;
-\emph{Interesting} --- detection scaling informs sensor tuning; \emph{Novel} ---
+\textit{FINER:} \emph{Feasible} -- runs in one session on hardware you own;
+\emph{Interesting} -- detection scaling informs sensor tuning; \emph{Novel} --
 done on a fully reproducible, pinned testbed rather than a private rig;
-\emph{Ethical} --- testbed-only, no third party; \emph{Relevant} --- write-coil
+\emph{Ethical} -- testbed-only, no third party; \emph{Relevant} -- write-coil
 injection is a real OT manipulation class.
 \textbf{Rubric:} exactly one RQ, one H1, one H0; H0 is the genuine null (``no
 effect''), not a strawman; scope has both an IN and an OUT line; all five FINER
@@ -40,11 +40,11 @@ criteria addressed and tied to \emph{this} RQ, not generic.
 \textbf{Exercise 8.2 -- Threats the abstract misses.}
 \textit{Internal:} train and test traffic came from the same one-afternoon
 capture, so the model may have memorised session artefacts (IP/port/timing) rather
-than attack behaviour --- no train/test split by time or run is described.
+than attack behaviour -- no train/test split by time or run is described.
 \textit{External:} a single testbed (SWaT), one protocol window, one afternoon
 cannot support ``ready for deployment in real plants''; generalisation to other
 vendors/sites is asserted, not shown. \textit{Construct:} ``accuracy'' does not
-measure ``detects injection'' on a class-imbalanced stream --- if 99.7\,\% of
+measure ``detects injection'' on a class-imbalanced stream -- if 99.7\,\% of
 packets are benign, a model that flags nothing scores $\approx$99.7\,\% accuracy.
 \textit{Statistical/conclusion red flag:} the headline is a single accuracy number
 with no precision/recall/F1, no confusion matrix, no class balance, no variance
@@ -64,10 +64,9 @@ imbalanced data and a difference-of-means with no variance are the two classic O
 \end{hintbox}
 
 \begin{solutionbox}
-\textbf{Exercise 8.3 -- Reproducible experiment design.}
-\vspace{0.5mm}
+\textbf{Exercise 8.3 -- Reproducible experiment design.}\par\smallskip
 {\footnotesize
-\par\begin{tabular}{@{}p{4.0cm}p{11.4cm}@{}}
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{11.4cm}@{}}
 \toprule
 \textbf{Element} & \textbf{Choice} \\
 \midrule
@@ -76,25 +75,23 @@ Dependent variable & Zeek unsolicited-write notices per minute (count/min) \\
 Controlled variables & stack commit hash, container CPU/mem limits, payload size, MTU, target coil range, capture interface \\
 Baseline / control & idle poll loop only, zero injection \\
 Metric definition & notices/min = \texttt{grep -c} of the notice tag over a fixed 60\,s window \\
-Repetitions \& order & $\geq 5$ runs per level; level order randomised to defeat warm-up bias \\
+Repetitions \& order & ≥\,5 runs per level; level order randomised to defeat warm-up bias \\
 Confound 1 + fix & Docker noisy-neighbour CPU contention $\to$ pin CPU set, no other load \\
 Confound 2 + fix & host clock drift across runs $\to$ NTP-sync host; timestamp every command \\
 \bottomrule
-\end{tabular}}
-\vspace{0.5mm}
+\end{tabular}\par}\smallskip
 \textit{Reject H0 if} the mean notices/min rises monotonically and significantly
 with rate across levels (e.g.\ a trend test, or non-overlapping CIs between 1 and
 50 writes/s); otherwise H0 stands and ``no measurable effect'' is reported as the
 result. \textbf{Rubric:} every table row present; a real baseline (idle, not just
-``low rate''); $\geq 5$ reps and randomised order; at least two confounds each with
+``low rate''); ≥\,5 reps and randomised order; at least two confounds each with
 a concrete mitigation; an explicit decision rule for rejecting H0.
 \end{solutionbox}
 
 \begin{solutionbox}
-\textbf{Exercise 8.4 -- Citation matrix + classification.}
-\vspace{0.5mm}
+\textbf{Exercise 8.4 -- Citation matrix + classification.}\par\smallskip
 {\footnotesize
-\par\begin{tabular}{@{}p{3.1cm}p{2.4cm}p{2.6cm}p{1.8cm}p{3.8cm}@{}}
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{3.8cm}@{}}
 \toprule
 \textbf{Paper} & \textbf{Method} & \textbf{Substrate} & \textbf{Artefact?} & \textbf{Gap vs.\ my RQ} \\
 \midrule
@@ -104,10 +101,9 @@ GooseHunter '22 & design science & testbed/sim & tool likely & GOOSE not Modbus;
 Scan-cycle jitter '24 & experiment & controlled testbed & code likely & jitter side channel, not write-injection notices \\
 TTP taxonomy '21 & theory building & campaign reports & no & descriptive; no measurement on a stack \\
 \bottomrule
-\end{tabular}}
-\vspace{0.5mm}
+\end{tabular}\par}\smallskip
 \textit{Where my contribution sits:} a controlled, fully pinned and re-runnable
-study of Modbus write-injection \emph{detection scaling} on an open testbed --- the
+study of Modbus write-injection \emph{detection scaling} on an open testbed -- the
 empty cell across all five rows.
 \textbf{Rubric:} method correctly classified for each (census = measurement, TRITON
 = case study, GooseHunter = design science, jitter = experiment, taxonomy = theory
@@ -127,7 +123,7 @@ because the same family is widely deployed and a denial-of-service on a controll
 can endanger a physical process. \textit{Coordinated disclosure:} notify the vendor
 PSIRT first with a reproducible report and a proposed timeline, and the
 coordinating CERT (CISA / BSI / JPCERT, per region) in parallel for a CVE and
-tracking. Use an ICS-realistic clock --- ~180~days with a 60-day grace --- rather
+tracking. Use an ICS-realistic clock -- ~180~days with a 60-day grace -- rather
 than Project Zero's 90/30, justified by ICS maintenance windows and
 recertification; if the vendor goes silent or refuses, escalate through the CERT
 and disclose on the published deadline. \textit{Dual-use:} publish the trigger
@@ -143,10 +139,10 @@ at least two real standards cited.
 
 \begin{solutionbox}
 \textbf{Exercise 8.6 -- Results-claim soundness.}
-The claim is unsupported as written. (1)~\emph{Sample size:} $n=5$ is small; with
+The claim is unsupported as written. (1)~\emph{Sample size:} $n$\,=\,5 is small; with
 high run-to-run variance the means may be statistically indistinguishable.
 (2)~\emph{No spread reported:} 0.91 vs.\ 0.88 means nothing without SD or a
-confidence interval --- if SDs are $\pm 0.04$ the intervals overlap heavily.
+confidence interval -- if SDs are ±\,0.04 the intervals overlap heavily.
 (3)~\emph{No test:} a difference of means must be tested (paired
 $t$-test or a non-parametric Wilcoxon on the paired runs), with the $p$-value and
 the test named. (4)~\emph{Effect size vs.\ significance:} a 0.03 F1 gap may be
@@ -154,7 +150,7 @@ statistically real yet operationally trivial; report the effect size (e.g.\
 Cohen's $d$) and ask whether it matters in deployment. (5)~\emph{Cherry-picking:}
 F1 alone may hide a precision/recall trade-off; check the metric was pre-chosen, not
 selected after seeing results (HARKing), and correct for multiple comparisons if
-several metrics were tried. (6)~``Proves'' is wrong --- evidence \emph{supports}
+several metrics were tried. (6)~``Proves'' is wrong -- evidence \emph{supports}
 or \emph{fails to reject}; nothing is proven. \textit{Would require before
 believing:} per-run paired data, mean $\pm$ CI, a named significance test with its
 $p$-value, an effect size, and the same evaluation protocol for both systems.
@@ -188,21 +184,21 @@ command path with a checksum verification.
 \begin{solutionbox}
 \textbf{Exercise 8.9 -- Method selection.}
 \begin{enumerate}\setlength{\itemsep}{1pt}\small
-  \item IEC~104 endpoint count --- \textbf{measurement}: the question is ``how
+  \item IEC~104 endpoint count -- \textbf{measurement}: the question is ``how
         many'', answered by an Internet/Shodan census. \emph{Threat:} coverage /
         sampling bias (scanners miss firewalled or rate-limited hosts), so the
         count is a lower bound.
-  \item Why Maroochy succeeded --- \textbf{case study}: a single rich incident, ``what
+  \item Why Maroochy succeeded -- \textbf{case study}: a single rich incident, ``what
         happened and why'', from forensic and organisational record. \emph{Threat:}
-        external validity --- one disgruntled-insider case does not generalise to
+        external validity -- one disgruntled-insider case does not generalise to
         all OT.
-  \item GOOSE + MAC latency --- \textbf{experiment}: ``does X cause Y'' with a
+  \item GOOSE + MAC latency -- \textbf{experiment}: ``does X cause Y'' with a
         controlled IV (MAC on/off) and a measured DV (latency). \emph{Threat:}
-        construct/internal --- lab latency may not equal substation-bus latency, and
+        construct/internal -- lab latency may not equal substation-bus latency, and
         confounds (CPU load) must be controlled.
-  \item S7comm fuzzer --- \textbf{design science}: build an artefact (the fuzzer)
+  \item S7comm fuzzer -- \textbf{design science}: build an artefact (the fuzzer)
         and evaluate it by bugs found. \emph{Threat:} the evaluation is only as
-        good as the corpus/oracle --- ``found no bugs'' may mean a weak fuzzer, not
+        good as the corpus/oracle -- ``found no bugs'' may mean a weak fuzzer, not
         a safe stack.
 \end{enumerate}
 \textbf{Rubric:} each method correct (measurement / case study / experiment /
@@ -213,9 +209,9 @@ named threat is the one that method specifically invites.
 \begin{solutionbox}
 \textbf{Exercise 8.8 -- Disclosure-timeline essay (grading notes).}
 A strong essay takes a clear position and defends it with the named trade-off, not
-slogans. It must acknowledge that ICS patching genuinely differs from IT ---
+slogans. It must acknowledge that ICS patching genuinely differs from IT --
 scheduled maintenance windows, safety recertification, heterogeneous fleets, and
-legacy assets that may be \emph{unpatchable} --- which pushes toward a longer clock
+legacy assets that may be \emph{unpatchable} -- which pushes toward a longer clock
 (e.g.\ 180/60) and a coordinating CERT (CISA / BSI / JPCERT) under ISO/IEC
 29147/30111. But it must also concede the cost of an over-long embargo: users sit
 exposed, an independent finder may already hold the bug, and a slow vendor loses all

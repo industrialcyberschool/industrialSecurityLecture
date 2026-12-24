@@ -83,11 +83,11 @@ PIPEDREAM/INCONTROLLER targets Schneider Modicon (Modbus/UMAS), OMRON Sysmac (FI
 
 \begin{solutionbox}
 \textbf{Exercise 3.9 -- Bandwidth Floor.}
-Per poll: request $\approx 12$\,B Modbus + $40$\,B TCP/IP $= 52$\,B; response $\approx 200$\,B Modbus + $40$\,B TCP/IP $= 240$\,B. Round trip $= 292$\,B $= 2336$\,b. With 50 PLCs at 1\,Hz: $50 \times 2336 \approx 116.8$\,kbit/s. \textbf{Poll floor $\approx 117$\,kbit/s} (call it 0.12\,Mbit/s).
+Per poll: request~≈\,12\,B Modbus + 40\,B TCP/IP =~52\,B; response~≈\,200\,B Modbus + 40\,B TCP/IP =~240\,B. Round trip =~292\,B =~2336\,b. With 50 PLCs at 1\,Hz: 50~×~2336~≈~116.8\,kbit/s. \textbf{Poll floor~≈\,117\,kbit/s} (call it 0.12\,Mbit/s).
 
-The IDS mirror copies both ingress and egress of the SCADA uplink, so the floor is twice the unidirectional traffic, $\approx 234$\,kbit/s, plus any broadcast/multicast on the mirrored port. \textbf{Mirror floor $\approx 0.25$\,Mbit/s}.
+The IDS mirror copies both ingress and egress of the SCADA uplink, so the floor is twice the unidirectional traffic,~≈\,234\,kbit/s, plus any broadcast/multicast on the mirrored port. \textbf{Mirror floor~≈\,0.25\,Mbit/s}.
 
-Practical floor is higher because (i) Ethernet framing adds 18--26\,B per packet (preamble, FCS, IFG, optional VLAN tag), (ii) PLCs answer with diagnostic replies and keep-alives, (iii) operator HMI polls and engineering-workstation traffic share the link. A 100\,Mbit/s SPAN port still drops frames when total mirrored traffic spikes (e.g.\ during a firmware push or an ARP storm), because SPAN is best-effort on the switch CPU and is the first thing dropped under load -- a hardware TAP avoids this entirely. \emph{Rubric: correct numbers within $\pm 20\%$; bidirectional mirror; at least one realistic reason the practical floor is higher.}
+Practical floor is higher because (i) Ethernet framing adds 18--26\,B per packet (preamble, FCS, IFG, optional VLAN tag), (ii) PLCs answer with diagnostic replies and keep-alives, (iii) operator HMI polls and engineering-workstation traffic share the link. A 100\,Mbit/s SPAN port still drops frames when total mirrored traffic spikes (e.g.\ during a firmware push or an ARP storm), because SPAN is best-effort on the switch CPU and is the first thing dropped under load -- a hardware TAP avoids this entirely. \emph{Rubric: correct numbers within ±20\%; bidirectional mirror; at least one realistic reason the practical floor is higher.}
 \end{solutionbox}
 
 \begin{solutionbox}

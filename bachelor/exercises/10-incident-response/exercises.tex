@@ -11,9 +11,9 @@
 \sheetheader
 
 \noindent
-\textit{Goal of this sheet:} drill the decisions, escalations, and artefacts that
+\textbf{Goal.} Drill the decisions, escalations, and artefacts that
 turn an OT incident from chaos into a managed event. Each task is scenario-driven
-and asks you to apply NIST SP 800-61 Rev.\,2, SANS ICS515, NIS2 Art.\,23, and the
+and asks you to apply NIST SP 800-61r3 (2025), SANS ICS515, NIS2 Art.\,23, and the
 forensic guidance of NIST SP 800-86 to concrete OT situations. Three to ten
 sentences of reasoning per task is enough; show your trade-offs, not your
 vocabulary.
@@ -25,8 +25,9 @@ console. The SCADA HMI is still live but trends are flat. Walk through the
 \textbf{first four hours}: list every decision (with the decision owner), every
 escalation (with the role and target), and every notification (internal and
 external). Assume the plant falls under NIS2 as an essential entity. Anchor your
-timeline against the NIST SP 800-61 Rev.\,2 phases (Detection \& Analysis,
-Containment, Eradication, Recovery).
+timeline against the classic incident-response phases (Detection \& Analysis,
+Containment, Eradication, Recovery) --- the Rev.\,2 lifecycle that NIST
+SP 800-61r3 now maps onto the CSF\,2.0 Detect, Respond and Recover functions.
 \end{taskbox}
 
 \begin{taskbox}{Exercise 10.2 -- Forensic Scope by Asset Class}
@@ -123,7 +124,8 @@ or safety-critical loop.
 
 \begin{taskbox}{Exercise 10.10 -- Lessons-Learned Feedback Artefacts}
 After a real incident, the post-mortem report is only one of the artefacts that
-should flow back into the Preparation phase of NIST SP 800-61. List
+should flow back into Preparation (in NIST SP 800-61r3 terms: improvement,
+CSF\,2.0 ID.IM, feeding Govern, Identify and Protect). List
 \textbf{five other concrete artefacts} that should feed back into Preparation,
 and for each name (a) who owns the update, (b) where it lives, and (c) the
 trigger that says ``yes, this artefact has been updated.''

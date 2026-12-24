@@ -10,7 +10,7 @@
 \begin{document}
 \sheetheader
 
-\noindent\emph{Goal.} These exercises take you from a blank greenfield sheet to a defensible secure-by-design architecture. You will run the IEC~62443-3-2 zone/conduit workflow and set a target Security Level (SL-T) per zone, select Foundational and System Requirements at that level (62443-3-3), choose between a data diode and a firewall, draft procurement clauses against the component requirements (62443-4-2), design a brokered remote-access plane, keep the SIS independent of the BPCS (IEC~61511), and define the secure-development and patch lifecycle (62443-4-1 / 2-3). This is a \emph{design} sheet: you produce architecture artefacts and justifications, not exploits. It aligns with --- but does not duplicate --- the NorthCell lab; reuse a scenario of your own where one is not supplied. Cite real standard parts and clause families throughout. Each question is intended to be answered in 5--12 sentences or one compact table.
+\noindent\emph{Goal.} These exercises take you from a blank greenfield sheet to a defensible secure-by-design architecture. You will run the IEC~62443-3-2 zone/conduit workflow and set a target Security Level (SL-T) per zone, select Foundational and System Requirements at that level (62443-3-3), choose between a data diode and a firewall, draft procurement clauses against the component requirements (62443-4-2), design a brokered remote-access plane, keep the SIS independent of the BPCS (IEC~61511), and define the secure-development and patch lifecycle (62443-4-1 / 2-3). This is a \emph{design} sheet: you produce architecture artefacts and justifications, not exploits. It aligns with -- but does not duplicate -- the NorthCell lab; reuse a scenario of your own where one is not supplied. Cite real standard parts and clause families throughout. Each question is intended to be answered in 5--12 sentences or one compact table.
 
 \begin{taskbox}{Exercise 5.1 -- Derive Zones, Conduits and SL-T for a Greenfield Process}
 You are the lead security architect for the FEED phase of a greenfield specialty-chemicals batch plant. Nothing is installed yet, so whatever you specify becomes contractually binding. The process, top to bottom:
@@ -23,7 +23,7 @@ You are the lead security architect for the FEED phase of a greenfield specialty
   \item an enterprise layer: ERP, corporate IT, internet egress (L4--L5).
 \end{itemize}
 \begin{enumerate}
-  \item Partition the System under Consideration into zones. Justify each grouping by \emph{shared threat profile, worst-case consequence, and change-management cadence} --- not by where it sits on a diagram.
+  \item Partition the System under Consideration into zones. Justify each grouping by \emph{shared threat profile, worst-case consequence, and change-management cadence} -- not by where it sits on a diagram.
   \item Assign an SL-T (1--4) to every zone. Anchor each justification to the \emph{worst-case physical consequence}, the plausible threat actor, and feasibility on commodity equipment. State which zone (if any) you push to SL-T\,4 and which you deliberately cap at SL-T\,2.
   \item Enumerate every conduit that crosses a zone boundary: one row per conduit with name, source, destination, protocol, L4 port, direction, data sensitivity, and the SL-T the conduit must carry (a conduit inherits the higher SL-T of the two zones it joins).
 \end{enumerate}
@@ -31,13 +31,13 @@ Drivers: the plant ships globally and is in NIS2 scope (\emph{Manufacturing}); t
 \end{taskbox}
 
 \begin{hintbox}
-SL-T scales with unmitigated risk (likelihood $\times$ consequence) measured against tolerable risk --- the \emph{gap} sets the target, not the network exposure. The only zones where an integrity attack moves atoms into a hazard are the safety and safety-adjacent control zones; those earn the highest SL-T. A high-exposure but low-consequence-if-contained zone (the iDMZ) inherits the SL-T of the highest zone it must protect.
+SL-T scales with unmitigated risk (likelihood $\times$ consequence) measured against tolerable risk -- the \emph{gap} sets the target, not the network exposure. The only zones where an integrity attack moves atoms into a hazard are the safety and safety-adjacent control zones; those earn the highest SL-T. A high-exposure but low-consequence-if-contained zone (the iDMZ) inherits the SL-T of the highest zone it must protect.
 \end{hintbox}
 
 \begin{taskbox}{Exercise 5.2 -- Select FRs and SRs for One Zone at Its SL-T}
 Take your highest-SL non-safety zone from Exercise~5.1 (typically the BPCS control zone at SL-T\,3). The seven Foundational Requirements (FR1~IAC, FR2~UC, FR3~SI, FR4~DC, FR5~RDF, FR6~TRE, FR7~RA) apply to every zone; the SL ladder scales the rigor and is cumulative (SL3~$\supseteq$~SL2~$\supseteq$~SL1).
 \begin{enumerate}
-  \item For this zone, name the specific System Requirements (SRs) from IEC~62443-3-3 that the SL-T pulls in --- at least one SR per FR --- and write in one sentence what each means \emph{at this plant}. Worked example to extend: FR1 / SR~1.1--1.2 (per-user accounts, no shared logins), FR3 / SR~3.1, 3.4 (communication and firmware integrity), FR7 / SR~7.3--7.4 (backup and verified restore of control logic).
+  \item For this zone, name the specific System Requirements (SRs) from IEC~62443-3-3 that the SL-T pulls in -- at least one SR per FR -- and write in one sentence what each means \emph{at this plant}. Worked example to extend: FR1 / SR~1.1--1.2 (per-user accounts, no shared logins), FR3 / SR~3.1, 3.4 (communication and firmware integrity), FR7 / SR~7.3--7.4 (backup and verified restore of control logic).
   \item Identify one FR you would deliberately set \emph{below} the zone SL-T (e.g.\ FR4 confidentiality on a cyclic field bus where encryption adds intolerable jitter). Justify the documented downgrade, and name the FR you compensate at instead. State why an \emph{undocumented} downgrade is an audit finding while a documented one is good engineering.
 \end{enumerate}
 \end{taskbox}
@@ -88,7 +88,7 @@ An integrator submits a design in which a single engineering workstation can dow
   \item Redesign it. State the independence measures:
   \begin{itemize}\setlength{\itemsep}{1pt}
     \item separate logic solvers, separate I/O, and separate power from the BPCS;
-    \item a view-only HMI path --- the shared HMI may read SIS state but never write a safety parameter or bypass;
+    \item a view-only HMI path -- the shared HMI may read SIS state but never write a safety parameter or bypass;
     \item a single one-way, diode-protected telemetry egress, with \emph{no} inbound conduit from the BPCS, the iDMZ, or the remote-access broker into the SIS zone;
     \item overrides/forces gated by local, key-switched, dual authorisation that raises an alarm and can never be set remotely.
   \end{itemize}
@@ -108,7 +108,7 @@ A perfect day-one design decays without a lifecycle. Define two linked processes
 \begin{taskbox}{Exercise 5.8 -- Brownfield vs.\ Greenfield Trade-off (Essay)}
 In four to six paragraphs, argue when a brownfield compensating-controls strategy is the right call and when a greenfield rebuild is. Address all of:
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item the cost asymmetry: a design-phase decision vs.\ a 5--10$\times$ retrofit during a planned outage;
+  \item the cost asymmetry: a design-phase decision vs.\ a 5--10\,\texttimes retrofit during a planned outage;
   \item what you can and cannot achieve with wrapper appliances and network-layer compensations around a 25-year-old PLC whose vendor is gone;
   \item the sequencing constraint: you cannot segment what you have not inventoried, nor retire what you have not replaced;
   \item how you frame the residual-risk acceptance to safety, operations, and finance, with a named owner and a review date.
@@ -121,7 +121,7 @@ Conclude with a one-sentence decision rule a programme lead could apply.
 \begin{enumerate}
   \item For the three highest-SL conduits from Exercise~5.1, build a STRIDE-per-conduit table (Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege).
   \item For each applicable threat, name the control in your design that addresses it and the FR it maps to.
-  \item Any threat with no mapped control is a gap --- list the gaps separately rather than hiding them in the table.
+  \item Any threat with no mapped control is a gap -- list the gaps separately rather than hiding them in the table.
   \item State, in INL CCE terms, the one consequence you would \emph{engineer out} so that no cyber path can reach it (e.g.\ a hardwired, non-programmable trip that a fully compromised BPCS still cannot defeat).
 \end{enumerate}
 \end{taskbox}

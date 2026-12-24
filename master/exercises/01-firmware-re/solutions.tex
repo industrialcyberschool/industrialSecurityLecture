@@ -62,10 +62,10 @@ cross-reference integrity.
 
 \begin{solutionbox}
 \textbf{Exercise 1.3 -- Reading an entropy curve.}\\[2pt]
-(1)~\textbf{A} ($\approx0.45$, flat): low entropy = plaintext code/strings or a sparsely-used
-filesystem region -- structured, repetitive bytes. \textbf{B} ($\approx0.92$, ramping, flagged
+(1)~\textbf{A} (≈\,0.45, flat): low entropy = plaintext code/strings or a sparsely-used
+filesystem region -- structured, repetitive bytes. \textbf{B} (≈\,0.92, ramping, flagged
 LZMA): high but not maximal, with a recognised compression signature = the compressed kernel or
-filesystem. \textbf{C} ($\approx0.99$, flat-maximal, square edges, \emph{no} signature):
+filesystem. \textbf{C} (≈\,0.99, flat-maximal, square edges, \emph{no} signature):
 near-uniform byte distribution with hard boundaries = encrypted or independently-packed blob.\\[2pt]
 (2)~Both good compression and good encryption produce near-uniform output, so Shannon entropy is
 indistinguishable between them by construction. The tie-breaker is \emph{structure}: a
@@ -146,7 +146,7 @@ a fake \texttt{/dev/mtd3} / preload a shim library (\texttt{LD\_PRELOAD}) that i
 the read or force its return value in Ghidra and re-run) so the start-up check passes. Populating
 a faux NVRAM file or using \texttt{QEMU\_LD\_PREFIX} with a stub \texttt{/dev} are accepted
 variants.\\[2pt]
-(3)~\textbf{Hardware-in-the-loop (Avatar$^2$)} or careful full-system with peripheral models. The
+(3)~\textbf{Hardware-in-the-loop (Avatar\textsuperscript{2})} or careful full-system with peripheral models. The
 forcing property is the memory-mapped peripheral the auth routine polls: a bare-metal RTOS image
 has no OS to host syscall translation, and the peripheral's behaviour (status bits the loop waits
 on) cannot be guessed, so you forward those MMIO accesses to the real chip (or a precise model)

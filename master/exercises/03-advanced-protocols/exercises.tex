@@ -46,8 +46,8 @@ The closing object is \texttt{00 00}; immediately after it sits the trailer
 
 \begin{taskbox}{Exercise 3.2 -- GOOSE stNum/sqNum Spoofing Window}
 A GOOSE publisher (EtherType \texttt{0x88B8}) emits, at steady state, a
-heartbeat every \texttt{maxTime}~$=1000$\,ms; on an event it bursts with a
-retransmission schedule \texttt{minTime}~$=4$\,ms doubling up to
+heartbeat every \texttt{maxTime}~=~1000\,ms; on an event it bursts with a
+retransmission schedule \texttt{minTime}~=~4\,ms doubling up to
 \texttt{maxTime}. The \texttt{goosePdu} carries:
 \begin{lstlisting}[language={}]
 85 01 07   stNum = 7

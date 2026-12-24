@@ -10,12 +10,13 @@
 \begin{document}
 \sheetheader
 
-\noindent Model answers and rubric hints. The aim is defensible reasoning,
+\noindent\textbf{Note.} Model answers and rubric hints. The aim is defensible reasoning,
 not a single ``right'' string -- accept any solution that names a real tool,
 cites a real advisory, and addresses the OT-specific risk the question
 targets.
 
-\begin{taskbox}{Exercise 6.1 -- CVSS v3.1 Environmental Score}
+\begin{solutionbox}
+\textbf{Exercise 6.1 -- CVSS v3.1 Environmental Score.}\par
 Base vector: \texttt{CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H}, base
 score \textbf{9.8 (Critical)}.
 
@@ -35,8 +36,8 @@ Justified environmental modifiers:
         plant.
 \end{itemize}
 Modified impact metrics remain \texttt{MC:H/MI:H/MA:H}. Full
-environmental vector:
-\texttt{CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/\linebreak{}MAV:A/MAC:H/MPR:L/MC:H/MI:H/MA:H/CR:L/IR:H/AR:M}.
+environmental vector:\par
+{\raggedright\texttt{CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/\allowbreak MAV:A/MAC:H/MPR:L/MC:H/MI:H/MA:H/\allowbreak CR:L/IR:H/AR:M}.\par}
 The FIRST calculator returns an environmental score in the
 \textbf{6.5--7.2} range (High, not Critical).
 
@@ -46,9 +47,10 @@ workstation EDR controls are verified -- the integrity-loss path
 remains the deciding factor. Accept any reasoned answer in this
 range; penalise environmental vectors that flip Confidentiality
 requirements to \texttt{H} without justification.
-\end{taskbox}
+\end{solutionbox}
 
-\begin{taskbox}{Exercise 6.2 -- 200 PLCs vs.\ CISA in 24 Hours}
+\begin{solutionbox}
+\textbf{Exercise 6.2 -- 200 PLCs vs.\ CISA in 24 Hours.}\par
 \textbf{Required asset fields:} vendor, exact model / part number,
 hardware revision, firmware version (and bootloader where
 applicable), zone / cell, owner, criticality tier. Without firmware
@@ -74,9 +76,10 @@ devices that no longer appear in advisories -- carry an internal
 \texttt{EOL-watch} list; (c) advisories without machine-readable
 affected ranges -- triage by hand for those. Award marks for any
 two of these or equivalent.
-\end{taskbox}
+\end{solutionbox}
 
-\begin{taskbox}{Exercise 6.3 -- When Active Scanning Wins}
+\begin{solutionbox}
+\textbf{Exercise 6.3 -- When Active Scanning Wins.}\par
 Passive monitoring only sees devices that talk on the wire during
 the capture window; silent spares, cold standbys, and assets behind a
 serial-to-Ethernet gateway are invisible. Banner / version detail is
@@ -96,9 +99,10 @@ active scan against the isolated VLAN cannot harm production; the
 safeguard is the segmentation itself plus a backup of PLC programs
 before scanning. Accept other defensible scenarios (planned outage
 firmware verification, lab reproduction of a customer bug, etc.).
-\end{taskbox}
+\end{solutionbox}
 
-\begin{taskbox}{Exercise 6.4 -- Annotated Safe-nmap Command}
+\begin{solutionbox}
+\textbf{Exercise 6.4 -- Annotated Safe-nmap Command.}\par
 \begin{verbatim}
 nmap -sT -Pn -n --max-rate 5 --scan-delay 200ms \
      -p 102,502,20000,44818,20256 \
@@ -127,9 +131,10 @@ incorrectly; a controller crash in a running cell is a process upset,
 possibly a safety event. Award marks if the student substitutes
 \texttt{modbus-discover} or \texttt{enip-info} for the matching
 target -- one script, justified.
-\end{taskbox}
+\end{solutionbox}
 
-\begin{taskbox}{Exercise 6.5 -- Read a Real CISA Advisory (rubric)}
+\begin{solutionbox}
+\textbf{Exercise 6.5 -- Read a Real CISA Advisory (rubric).}\par
 Award marks for the following extracted fields, regardless of which
 advisory the student chose:
 \begin{itemize}
@@ -148,9 +153,10 @@ advisory the student chose:
         consequence.
 \end{itemize}
 Penalise invented advisory IDs or URLs not in the CISA archive.
-\end{taskbox}
+\end{solutionbox}
 
-\begin{taskbox}{Exercise 6.6 -- Spot the Misconception: Nessus on Tuesday}
+\begin{solutionbox}
+\textbf{Exercise 6.6 -- Spot the Misconception: Nessus on Tuesday.}\par
 Three reasons the plan is bad:
 \begin{enumerate}
   \item Tuesday afternoon is normal production; even ``safe checks''
@@ -170,9 +176,10 @@ the same inventory and vulnerability matching without injecting any
 traffic; reserve Nessus for the engineering subnet only, with vendor
 sign-off and a documented rollback. Accept ``run active scans on a
 digital twin / mirror cell'' as an equivalent answer.
-\end{taskbox}
+\end{solutionbox}
 
-\begin{taskbox}{Exercise 6.7 -- Honeypots in OT}
+\begin{solutionbox}
+\textbf{Exercise 6.7 -- Honeypots in OT.}\par
 \textbf{What Conpot is:} an open-source low-/medium-interaction ICS
 honeypot maintained under the Honeynet Project. It emulates common
 industrial protocols out of the box -- Modbus/TCP, S7Comm, IEC
@@ -192,9 +199,10 @@ who fingerprints the device, notices it does not respond to vendor
 engineering protocol queries, and ignores it; (ii) attacks that
 bypass the network entirely, e.g.\ a malicious USB plugged into a
 real PLC on the same cell.
-\end{taskbox}
+\end{solutionbox}
 
-\begin{taskbox}{Exercise 6.8 -- Patching Cadence: Schneider PLC}
+\begin{solutionbox}
+\textbf{Exercise 6.8 -- Patching Cadence: Schneider PLC.}\par
 \textbf{Compensating-control paragraph:} restrict TCP/502 (and any
 Schneider-specific protocol ports) at the cell-zone firewall so
 that only the named engineering workstations can reach the affected
@@ -216,9 +224,10 @@ sign-off from the plant manager and the OT security lead against
 IEC 62443-2-1 / NIST SP 800-82 Rev.~3, or isolate the cell from any
 network reachable by the attacker. The acceptance decision must be
 documented with date, signatory, and a re-assessment trigger.
-\end{taskbox}
+\end{solutionbox}
 
-\begin{taskbox}{Exercise 6.9 -- Researcher Drops a 0-Day on You}
+\begin{solutionbox}
+\textbf{Exercise 6.9 -- Researcher Drops a 0-Day on You.}\par
 \textbf{Step 1 (0--2~h):} acknowledge the researcher in writing,
 thank them, and ask them to hold off public disclosure for a
 coordinated window. Do \emph{not} run the supplied exploit code
@@ -245,9 +254,10 @@ with researcher and vendor (typically 90~days under ISO/IEC 29147
 or the FIRST PSIRT Services Framework). Document the timeline,
 notify affected internal stakeholders, and align on the public
 statement -- do not publish unilaterally.
-\end{taskbox}
+\end{solutionbox}
 
-\begin{taskbox}{Exercise 6.10 -- CWE-798 Hard-Coded Credentials in the Wild}
+\begin{solutionbox}
+\textbf{Exercise 6.10 -- CWE-798 Hard-Coded Credentials in the Wild.}\par
 \textbf{Three examples (any three accepted from comparable
 advisories):}
 \begin{itemize}
@@ -275,6 +285,6 @@ recording, and alert (in Claroty CTD, Nozomi Guardian, Microsoft
 Defender for IoT, or equivalent) on any direct connection that
 bypasses the jump host. This neutralises CWE-798 even before the
 vendor ships a fix.
-\end{taskbox}
+\end{solutionbox}
 
 \end{document}

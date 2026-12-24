@@ -47,7 +47,7 @@ authenticated encryption against a passive-then-active adversary. What it
 \emph{still} stops: a blind off-path attacker who never saw the handshake
 cannot produce a valid digest, and a naive replay of a captured PDU fails
 because its stale counter no longer matches the live session.
-\textit{Rubric: $-1$ each for misnaming \texttt{0x72}/\texttt{0x03}; full
+\textit{Rubric: \textminus1 each for misnaming \texttt{0x72}/\texttt{0x03}; full
 credit on (3) needs the ``reproducible KDF $\Rightarrow$ forgeable digest''
 chain, not just ``it is weak''.}
 \end{solutionbox}
@@ -64,25 +64,25 @@ real publisher's next \texttt{stNum} bump closes the window.
 (1) The subscriber accepts any frame whose \texttt{stNum} exceeds the last
 seen, immediately and with no nonce or signature. So the moment the attacker
 sends \texttt{stNum = 8}, it is accepted. The \emph{window} is the interval
-in which $8$ is still the highest number the subscriber has seen -- i.e.\
+in which 8 is still the highest number the subscriber has seen -- i.e.\
 from now until the \emph{legitimate} publisher next increments its own
-\texttt{stNum} (on its next real event) to $8$ or beyond, at which point the
+\texttt{stNum} (on its next real event) to 8 or beyond, at which point the
 attacker's frame is no longer ``newer''. In steady state the publisher only
 bumps \texttt{stNum} on an actual data change, so at the heartbeat cadence
-($\texttt{maxTime}=1000$\,ms) the window is effectively open until the next
+(\texttt{maxTime}~=~1000\,ms) the window is effectively open until the next
 genuine event. Concretely: the attacker's forged state survives until either
-(a) the real publisher issues \texttt{stNum} $\ge 9$, or (b) the
+(a) the real publisher issues \texttt{stNum}~≥\,9, or (b) the
 \texttt{timeAllowedtoLive} of the last \emph{genuine} frame expires and the
 subscriber flags loss-of-comms -- whichever comes first. With
-$\texttt{TAL}=1000$\,ms the subscriber will not even declare staleness for
-$\sim$1\,s, so a single spoof at \texttt{stNum=8} typically dominates for
+\texttt{TAL}~=~1000\,ms the subscriber will not even declare staleness for
+\textasciitilde1\,s, so a single spoof at \texttt{stNum=8} typically dominates for
 the better part of a heartbeat period. (Numerically: window
 $\approx \min(\,t_{\text{next genuine event}},\ \texttt{TAL})$; here the
 guaranteed-accepted floor is the instant of injection and the practical
-ceiling is $1000$\,ms.)
+ceiling is 1000\,ms.)
 (2) Three field edits (TLV bytes):
-\texttt{85 01 07}~$\to$~\texttt{85 01 08} (\texttt{stNum}: $7\to8$);
-\texttt{86 01 00} stays \texttt{86 01 00} (reset \texttt{sqNum}~$=0$ for a
+\texttt{85 01 07}~$\to$~\texttt{85 01 08} (\texttt{stNum}: 7\,$\to$\,8);
+\texttt{86 01 00} stays \texttt{86 01 00} (reset \texttt{sqNum}~=~0 for a
 new state -- if it was nonzero, force it to \texttt{00}); and flip the
 boolean data member in \texttt{allData} from \texttt{83 01 00} (FALSE) to
 \texttt{83 01 ff} (TRUE) to assert the trip. The attacker must also keep
@@ -197,7 +197,7 @@ The next layer \texttt{11 e0} is COTP: length \texttt{0x11}, PDU type
 \texttt{0xe0} = \emph{CR, Connection Request}. This is the COTP connection
 phase; the parameters \texttt{c1 02 01 00} (calling TSAP) and
 \texttt{c2 02 01 02} (called TSAP) negotiate the source/destination TSAPs
-(rack/slot for S7), and \texttt{c0 01 0a} sets TPDU size $2^{10}$. No
+(rack/slot for S7), and \texttt{c0 01 0a} sets TPDU size 2\textsuperscript{10}. No
 read/write is gated yet -- this is association setup that precedes any S7 job.
 \textit{Rubric: protocol family + the gating field per payload. Accept
 ``IEC 60870-5'' for A without the exact TI if the \texttt{68/16} framing and
@@ -244,9 +244,9 @@ one FP and one evasion.}
 
 \begin{solutionbox}
 \textbf{Exercise 3.7 -- Authentication Across Four Stacks.}
-\begin{center}\small
+\par\smallskip{\small
 \setlength{\tabcolsep}{4pt}
-\par\begin{tabular}{p{2.3cm}p{2.6cm}p{2.6cm}p{2.6cm}p{2.7cm}}
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-2.0cm-8\tabcolsep)/4\relax}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-2.0cm-8\tabcolsep)/4\relax}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-2.0cm-8\tabcolsep)/4\relax}>{\raggedright\arraybackslash}p{\dimexpr(\linewidth-2.0cm-8\tabcolsep)/4\relax}@{}}
 \toprule
  & \textbf{S7commPlus v3} & \textbf{GOOSE (62351-6)} & \textbf{DNP3-SAv5} & \textbf{OPC UA Basic256Sha256} \\
 \midrule
@@ -256,8 +256,7 @@ Integrity & keyed digest (HMAC-SHA family) & HMAC-SHA256 & HMAC-SHA-256 (SAv5) &
 Confident.\ & none (payload not encrypted) & none (signed, not encrypted) & none (auth only) & AES-256-CBC (SignAndEncrypt) \\
 Default-on? & yes (v3 firmware) & no (rarely enabled) & no (often disabled) & no (config can be None) \\
 \bottomrule
-\end{tabular}
-\end{center}
+\end{tabular}\par}\smallskip
 \noindent The strongest \emph{default} guarantee in practice is S7commPlus
 v3: on current firmware the integrity counter and keyed digest are on
 without operator action, so an unconfigured device still resists blind

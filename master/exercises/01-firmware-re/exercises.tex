@@ -51,10 +51,10 @@ started mid-image).
 \end{taskbox}
 
 \begin{taskbox}{Exercise 1.3 -- Reading an Entropy Curve}
-\texttt{binwalk -E} produces the entropy plot sketched below (Shannon entropy on $y\in[0,1]$
-against file offset). Region~A sits flat at $\approx 0.45$; region~B ramps to $\approx 0.92$
+\texttt{binwalk -E} produces the entropy plot sketched below (Shannon entropy, 0 to 1, on the \emph{y}-axis
+against file offset). Region~A sits flat at ≈\,0.45; region~B ramps to ≈\,0.92
 and is flagged by \texttt{binwalk} as \texttt{LZMA compressed data}; region~C sits flat at
-$\approx 0.99$ with \emph{no} compression signature and a sharp square edge at both ends.
+≈\,0.99 with \emph{no} compression signature and a sharp square edge at both ends.
 \begin{center}
 \begin{tikzpicture}[x=2.0mm, y=18mm]
   \draw[->] (0,0) -- (62,0) node[right, font=\tiny]{offset};
@@ -93,6 +93,8 @@ firmware update will ever ship.
 \end{enumerate}
 \end{taskbox}
 
+% keep the listing and all three questions of 1.5 on one page
+\needspace{30\baselineskip}
 \begin{taskbox}{Exercise 1.5 -- Reading a Ghidra Decompilation}
 The decompiler produces the following for the OTA update handler of a routable ICS gateway
 (ARM LE, user-space daemon). Read it as the artefact, not as code you wrote:
@@ -119,7 +121,7 @@ int apply_update(char *url, char *sig_hdr) {
 \begin{taskbox}{Exercise 1.6 -- Static vs.\ Emulation: Choosing the Tool}
 You have confirmed a suspicious compare in Ghidra but want dynamic confirmation. For each of the
 following targets, decide whether \texttt{qemu-user}, full-system \texttt{qemu-system}, or
-hardware-in-the-loop (e.g.\ Avatar$^2$) is the right next step, and state the \emph{one} property
+hardware-in-the-loop (e.g.\ Avatar\textsuperscript{2}) is the right next step, and state the \emph{one} property
 of the target that forces that choice:
 \begin{enumerate}\setlength{\itemsep}{0pt}
   \item A statically-linked CGI binary whose only inputs are environment variables and stdin.

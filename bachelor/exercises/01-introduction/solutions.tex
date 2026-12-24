@@ -10,10 +10,10 @@
 \begin{document}
 \sheetheader
 
-\section*{How to use these solutions}
-Each solution gives a model answer a tutor can read aloud, followed --- where useful --- by a short rubric hint. For open-ended exercises, award full marks for any answer that hits the listed key points; the wording will vary.
+\noindent\textbf{How to use these solutions.} Each solution gives a model answer a tutor can read aloud, followed --- where useful --- by a short rubric hint. For open-ended exercises, award full marks for any answer that hits the listed key points; the wording will vary.
 
-\begin{solutionbox}{Exercise 1.1 -- Classify the System}
+\begin{solutionbox}
+\textbf{Exercise 1.1 -- Classify the System.}
 \begin{enumerate}
   \item \textbf{IT.} A classical OLTP/OLAP workload. No coupling to a physical process; failure means data unavailability or financial misstatement, not a safety event. The decisive criterion is the absence of any actuator path.
   \item \textbf{IIoT (hybrid).} The pitch controller is hard real-time OT (a wrong setpoint can over-stress the blade or trip the turbine), but the cloud-bound MQTT stream creates an IT-side dependency. Treat the controller as OT for safety, and the MQTT broker / cloud account as an IT-adjacent ingress to be hardened.
@@ -25,7 +25,8 @@ Each solution gives a model answer a tutor can read aloud, followed --- where us
 \textbf{Rubric.} Full marks for any answer that (a) names the right bucket and (b) cites \emph{coupling to a physical process} or \emph{failure mode in atoms} as the decision criterion. Half marks for the bucket alone.
 \end{solutionbox}
 
-\begin{solutionbox}{Exercise 1.2 -- CIA Re-ordered, Concretely}
+\begin{solutionbox}
+\textbf{Exercise 1.2 -- CIA Re-ordered, Concretely.}
 \begin{enumerate}
   \item Example: a SCADA alarm bus encrypted with a key whose rotation has failed. The operator at the HMI loses visibility on a runaway exotherm because the alarm packets cannot be decrypted in time; the strict confidentiality control has blocked the integrity / availability path. Other accepted answers: a TLS handshake timing out on a 4--20\,mA-to-MQTT gateway during a control loop; a mandatory MFA prompt blocking an operator from acknowledging a trip.
   \item Example: pharmaceutical batch recipes, semiconductor process recipes, generator dispatch curves in a deregulated market, secret coagulant dosing tables. Loss of confidentiality here either erodes competitive advantage or, worse, enables a precisely targeted physical attack (an attacker who knows your set-points can manipulate them invisibly).
@@ -35,15 +36,17 @@ Each solution gives a model answer a tutor can read aloud, followed --- where us
 \textbf{Rubric.} Award full marks for part (1) only if the answer names a specific control whose enforcement causes the harm (not just ``encryption is bad''). For part (3), the policy must be operational, not aspirational: ``cryptographic controls fail-open in the safety path'' is the load-bearing phrase.
 \end{solutionbox}
 
-\begin{solutionbox}{Exercise 1.3 -- ``Just Install Antivirus on the PLC''}
+\begin{solutionbox}
+\textbf{Exercise 1.3 -- ``Just Install Antivirus on the PLC''.}
 The auditor has confused a PLC with a Windows endpoint. A PLC (e.g.\ Siemens S7-1500, Rockwell ControlLogix, Schneider M580) runs a proprietary real-time firmware on a non-x86 SoC; there is no operating system in the Windows sense, no agent API, and no spare CPU budget for a scanner. Even on Windows-based HMIs and engineering workstations, vendors gate antivirus to a tested whitelist --- running Defender with default heuristics has crashed control hosts (multiple Siemens and Rockwell advisories on antivirus interaction). The right answer to the auditor's intent (\emph{catch malicious code touching the bottling line}) lives in the \emph{network} and on the \emph{engineering workstation}, not on the controller. Two compensating controls: (a) a passive ICS network monitor (Claroty, Nozomi, Dragos, or open-source Malcolm) span-ported at the cell/area switch in Purdue Level 2/3, alerting on unsolicited Step7 or EtherNet/IP writes; (b) application-allow-listing (e.g.\ Microsoft AppLocker or a vendor-supported product such as McAfee Application Control) on the engineering workstation, plus disabling USB and locking the workstation in the MCC cabinet. Together these catch the threat the auditor was actually worried about without bricking the bottling line.
 
 \textbf{Rubric.} Full marks require: (i) one technical reason the PLC cannot run AV, (ii) one risk that running AV would itself create, (iii) a network-side control, (iv) a host-side control on the EWS/HMI. Half marks for any two.
 \end{solutionbox}
 
-\begin{solutionbox}{Exercise 1.4 -- Read an Advisory: AA22-103A}
+\begin{solutionbox}
+\textbf{Exercise 1.4 -- Read an Advisory: AA22-103A.}
 \begin{enumerate}
-  \item The three named target families are: \textbf{Schneider Electric MODICON and MODICON Nano PLCs} (M340, M580, BMX, etc.), \textbf{OMRON Sysmac NEX/NJ PLCs}, and \textbf{Open Platform Communications Unified Architecture (OPC~UA) servers}. The toolset (later publicly called \emph{PIPEDREAM} / INCONTROLLER by Dragos and Mandiant) included modules for each.
+  \item The three named target families are: \textbf{Schneider Electric MODICON and MODICON Nano PLCs} (CISA lists e.g.\ TM241, TM251, M258, M238, LMC058, LMC078), \textbf{OMRON Sysmac NEX/NJ PLCs}, and \textbf{Open Platform Communications Unified Architecture (OPC~UA) servers}. The toolset (later publicly called \emph{PIPEDREAM} / INCONTROLLER by Dragos and Mandiant) included modules for each.
   \item The companion vulnerability is the ASRock motherboard driver CVE-2020-15368, but the safety-system call-out is \textbf{Schneider Electric}'s family --- the advisory and the matching Dragos / Mandiant analysis specifically describe the toolkit's reach into engineering workstations used to program Schneider PLCs (and Mandiant separately documented impact on Schneider's safety-related stack). Accept any answer naming Schneider Electric.
   \item The advisory was unusual because it disclosed a \emph{pre-deployment} adversary capability: a complete, modular ICS attack framework was described before any confirmed victim. Historically (Stuxnet, TRITON, Industroyer) such tooling becomes public only after a successful attack; AA22-103A is one of the first cases where governments burned the toolkit to deny it.
 \end{enumerate}
@@ -51,21 +54,24 @@ The auditor has confused a PLC with a Windows endpoint. A PLC (e.g.\ Siemens S7-
 \textbf{Rubric.} Full marks require the three target families in (1) and the unusualness point in (3). Tolerate vendor-name typos. If a student cites the unofficial names (PIPEDREAM, INCONTROLLER), accept them with a note that the advisory itself does not use those names.
 \end{solutionbox}
 
-\begin{solutionbox}{Exercise 1.5 -- Brewery CISO: 30 Minutes In}
+\begin{solutionbox}
+\textbf{Exercise 1.5 -- Brewery CISO: 30 Minutes In.}
 A defensible 30-minute play looks like this. \textbf{First}, walk to the brewhouse with the plant manager and confirm with the operator on shift that the process is currently safe (tanks at expected levels, no active alarms, manual control available); if it is not, stop here and call for a controlled shutdown --- safety dominates. \textbf{Second}, preserve evidence: take a photo of the HMI screen, ask the operator not to reboot anything, and have the shift log and the historian's last 72 hours of trends exported before someone ``tidies up.'' \textbf{Third}, isolate the suspect HMI at the network layer (pull the cell-switch uplink to the corporate VLAN, or have IT block the relevant port) so any remote command-and-control loses its path while the PLC keeps running on its own logic. The action I would explicitly \emph{not} take is to reboot the HMI, reimage it, or run an antivirus scan on the spot --- that destroys volatile evidence (RAM, current connections, recent process variables) and may itself trip a watchdog on the control loop. Triggering a forensic image of the HMI's disk and engaging the vendor / a specialist DFIR firm comes immediately after the 30 minutes, not during them.
 
 \textbf{Rubric.} The three actions must be ordered safety $\to$ evidence $\to$ containment. Award full marks for any reasonable ordering that respects that hierarchy and explicitly names the ``do not'' action. Common wrong first moves to mark down: ``unplug everything,'' ``reboot the HMI,'' ``call the press,'' ``run Nessus.''
 \end{solutionbox}
 
-\begin{solutionbox}{Exercise 1.6 -- Compensating Controls Under Constraint}
+\begin{solutionbox}
+\textbf{Exercise 1.6 -- Compensating Controls Under Constraint.}
 A workable layered proposal: (1) place a \textbf{stateful industrial firewall with deep-packet inspection for Modbus/TCP} (e.g.\ a Hirschmann Eagle, Fortinet FortiGate Rugged, or Tofino Xenon) between Purdue Level 3 and the cell containing the Quantum PLC, with a strict allow-list of source IPs, function codes, and register ranges --- this raises the bar against opportunistic and ransomware-tier actors who would otherwise reach the controller from the corporate network; (2) deploy \textbf{passive ICS network monitoring} (Claroty, Nozomi, Dragos, or Malcolm) on a span port at Levels 2--3, baselined for two weeks, alerting on any unsolicited write to coil/holding registers or any new Modbus master --- this catches hacktivists and ransomware operators who slip past the firewall and gives forensic evidence to the SOC; (3) tighten \textbf{engineering-workstation hygiene} (Level 2): unique credentials, MFA on the jump host, USB blocked, application allow-listing, vendor remote access only through a brokered, recorded session (e.g.\ Cyolo, Claroty SRA, or a hardened bastion) --- this is the control that actually raises the bar against capable / espionage-tier actors, because PIPEDREAM-class toolkits target exactly this host. Together the three controls bracket the threat without requiring the PLC to be touched.
 
 \textbf{Rubric.} Full marks require three distinct controls at three different Purdue levels (or at least covering north--south, east--west, and host hygiene), each tied to a named threat actor tier. Half marks if controls are listed but the Purdue placement or threat-tier mapping is missing.
 \end{solutionbox}
 
-\begin{solutionbox}{Exercise 1.7 -- Compare Two Incidents}
+\begin{solutionbox}
+\textbf{Exercise 1.7 -- Compare Two Incidents.}
 \begin{center}
-\begin{tabular}{p{2.6cm} p{5.2cm} p{5.2cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{5.2cm} >{\raggedright\arraybackslash}p{5.2cm}}
 \toprule
 \textbf{Dimension} & \textbf{Maroochy Shire (2000)} & \textbf{Colonial Pipeline (2021)} \\
 \midrule
@@ -82,7 +88,8 @@ Key lesson & Insider threat + weak authentication on radio-linked OT is catastro
 \textbf{Rubric.} Award full marks for any answer that distinguishes (c) and (d) correctly --- the common student error is to assume Colonial's OT was breached. The Maroochy insider angle and the Colonial MFA angle must appear in the lessons row.
 \end{solutionbox}
 
-\begin{solutionbox}{Exercise 1.8 -- Spot the Misconception}
+\begin{solutionbox}
+\textbf{Exercise 1.8 -- Spot the Misconception.}
 \begin{enumerate}
   \item \textbf{Air-gap fallacy.} True air gaps are rare in practice (vendor laptops, USB drives, contractor jump hosts, cellular modems, OPC bridges all cross them) and even a real air gap leaves you blind to the attacker who is already inside. Stuxnet crossed an air gap into Natanz via USB in 2010; Shodan still indexes thousands of supposedly air-gapped HMIs every quarter (Dragos and Censys reports, annual). Monitoring is what lets you know whether the gap is intact.
   \item \textbf{Absence-of-evidence fallacy.} OT environments are notoriously under-instrumented --- without packet capture, syslog, or process historian baselines, ``no incident'' usually means ``no detection.'' The Dragos \emph{Year in Review} reports consistently find that more than half of OT incident-response engagements discover an intrusion that pre-dates the customer's awareness by months.
@@ -93,7 +100,8 @@ Key lesson & Insider threat + weak authentication on radio-linked OT is catastro
 \textbf{Rubric.} Full marks require the named fallacy + one concrete piece of evidence per item. Half marks for the refutation alone.
 \end{solutionbox}
 
-\begin{solutionbox}{Exercise 1.9 -- You Inherit an Undocumented Plant}
+\begin{solutionbox}
+\textbf{Exercise 1.9 -- You Inherit an Undocumented Plant.}
 A defensible top-five (other orderings are acceptable if justified):
 \begin{enumerate}
   \item \emph{``Which processes here can hurt someone if they go wrong --- and where are the safety instrumented systems that prevent that?''} --- answers the safety / IEC 61511 boundary and tells me which assets are non-negotiable to protect first.
@@ -106,7 +114,8 @@ A defensible top-five (other orderings are acceptable if justified):
 \textbf{Rubric.} Award full marks for any five questions that together cover: safety boundary, remote access, controller integrity, network architecture, and tribal knowledge. Mark down questions whose answer is a single number (``how many PLCs?'') unless they are explicitly tied to a decision.
 \end{solutionbox}
 
-\begin{solutionbox}{Exercise 1.10 -- Cost Reasoning: NotPetya at Maersk}
+\begin{solutionbox}
+\textbf{Exercise 1.10 -- Cost Reasoning: NotPetya at Maersk.}
 \begin{enumerate}
   \item The malicious M.E.Doc update gave NotPetya a foothold on a single Maersk subsidiary's Windows host in Ukraine; from there the malware combined the EternalBlue SMBv1 exploit with Mimikatz-style credential theft to move laterally, and once it captured domain-administrator credentials it propagated through Maersk's globally flat Active Directory in minutes --- wiping about 4{,}000 servers and 45{,}000 workstations across more than 70 terminals worldwide. The two architectural properties that made the blast radius so large were (a) a single, globally flat AD forest with reusable domain-admin credentials, and (b) unpatched SMBv1 still enabled on Windows hosts months after MS17-010. The recovery only succeeded because a domain controller in Lagos / Tema was offline during the outbreak due to a local power cut, leaving one clean replica of the directory.
   \item Maersk paid \emph{no} ransom (NotPetya was a destructive wiper, not real ransomware --- decryption was mathematically impossible). The ratio of direct ransom to total disclosed loss is therefore \emph{zero out of US\$\,250--300\,M}. By contrast, Colonial paid roughly US\$\,4.4\,M in ransom against a disclosed direct impact in the low hundreds of millions (and a regional fuel-supply shock that dwarfs that figure); the ransom is well under 5\% of the loss. The board-level lesson is consistent in both cases: \emph{the ransom is a rounding error; the loss is the downtime, the rebuild, and the regulatory follow-on}. Spend the next security euro on resilience, segmentation, and tested recovery --- not on a ``would we pay?'' policy debate.

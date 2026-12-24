@@ -18,7 +18,7 @@ reasoning and source-citation, not on exact ID matches.
 
 \begin{solutionbox}
 \textbf{Exercise 5.1 -- Stuxnet on ATT\&CK for ICS.}\\[2pt]
-\begin{tabular}{p{4.4cm} p{4cm} p{6.0cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{4cm} >{\raggedright\arraybackslash}p{6.0cm}}
 \toprule
 \textbf{Phase} & \textbf{Tactic} & \textbf{Technique~ID} \\
 \midrule
@@ -36,9 +36,10 @@ answers that confuse tactics (e.g.\ calling VFD sabotage ``Impact'' rather than 
 Process Control'').
 \end{solutionbox}
 
+\needspace{22\baselineskip}
 \begin{solutionbox}
-\textbf{Exercise 5.2 -- Ukraine 2015 vs.\ Ukraine 2016.}
-\begin{tabular}{p{2.6cm} p{5.7cm} p{5.7cm}}
+\textbf{Exercise 5.2 -- Ukraine 2015 vs.\ Ukraine 2016.}\par\smallskip
+\noindent\begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{5.7cm} >{\raggedright\arraybackslash}p{5.7cm}}
 \toprule
 & \textbf{2015 BlackEnergy} & \textbf{2016 Industroyer} \\
 \midrule
@@ -110,7 +111,7 @@ and no destroyed asset to point to -- both attacker and defender know the tool e
 state needs to publicly absorb a hit or escalate in response. It also gives the entire ICS
 ecosystem (vendors, asset owners, sectoral CERTs) time to harden \emph{before} the weapon
 is used, which is unprecedented for an ICS-grade implant.\\
-(2)~Pre-built modules covering Schneider M340/M580, Omron NX/NJ, OPC~UA and CODESYS, with
+(2)~Pre-built modules covering Schneider Modicon / Modicon Nano, Omron NX/NJ, OPC~UA and CODESYS, with
 scanning, parameter changes, logic upload and denial of control, show that a state-sponsored
 actor has invested in a \emph{cross-vendor platform} -- protocol expertise per device family,
 modular C2, and an attack lifecycle (recon $\to$ logic upload $\to$ denial) that mirrors
@@ -134,7 +135,7 @@ by the time to restore those IT systems with confidence, not by any OT recovery 
 Two architectural / organisational changes (each with a trade-off):
 \begin{enumerate}\setlength{\itemsep}{0pt}
   \item \emph{Hot-standby billing / dispatch in a segmented enclave} with an offline ledger
-        capable of running in degraded mode for $N$~days. Trade-off: duplicated licensing,
+        capable of running in degraded mode for \emph{N}~days. Trade-off: duplicated licensing,
         ongoing data-sync and reconciliation cost, regulatory audit complexity.
   \item \emph{Manual / paper-fallback dispatch procedures} drilled regularly, with
         pre-authorised operating limits so the pipeline can keep moving product at a lower
@@ -144,7 +145,7 @@ Two architectural / organisational changes (each with a trade-off):
 \end{enumerate}
 \emph{Rubric hint:} the IT$\to$OT dependency must be named concretely (billing /
 dispatch / metering). Generic ``better backups'' is insufficient.\\
-\emph{Sources:} FBI 10~May~2021 statement; GAO-22-104746.
+\emph{Sources:} FBI 10~May~2021 statement; GAO-21-105263, \emph{Critical Infrastructure Protection: TSA Is Taking Steps to Address Some Pipeline Security Program Weaknesses}, 27~Jul~2021.
 \end{solutionbox}
 
 \begin{solutionbox}
@@ -209,6 +210,7 @@ co-conspirators. Equally, do not announce internally; communications must be con
 and at least one mention of chain of custody and one of process-safety review.
 \end{solutionbox}
 
+\needspace{24\baselineskip}
 \begin{solutionbox}
 \textbf{Exercise 5.10 -- Open Research.}\\
 \emph{Rubric (5~points total).}

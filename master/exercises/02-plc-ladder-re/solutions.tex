@@ -19,7 +19,7 @@ or line, and on correct ICS terminology, not on exact wording.
 \begin{solutionbox}
 \textbf{Exercise 2.1 -- Reconstruct control intent from ST.}\\[2pt]
 (1)~I/O map, justified by use:
-\par\begin{tabular}{p{2.0cm} p{2.4cm} p{1.6cm} p{6.6cm}}
+\par\begin{tabular}{>{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}p{0.9cm} >{\raggedright\arraybackslash}p{\dimexpr\linewidth-5.5cm-8\tabcolsep\relax}}
 \toprule
 \textbf{Address} & \textbf{Name} & \textbf{Dir.} & \textbf{Justification} \\
 \midrule
@@ -44,6 +44,8 @@ both off).\\[2pt]
 mutual exclusivity holds only while \texttt{M0} is true.
 \end{solutionbox}
 
+% 2.2 and 2.4 may start low on a page (>= 10 lines left there): avoids a near-empty last page.
+\begingroup\renewcommand{\needspace}[1]{}%
 \begin{solutionbox}
 \textbf{Exercise 2.2 -- Interlocks and the seal-in latch.}\\[2pt]
 (1)~The latch is \texttt{(I0\_0 OR M0)}: \texttt{M0} feeds back into its own input. In scan-cycle
@@ -68,6 +70,7 @@ guard re-closing cannot re-energise it because \texttt{Motor} is already false, 
 \emph{Rubric hint:} accept any latch that does not auto-restart; the danger to call out is putting
 an interlock \emph{inside} the OR, which would let the motor self-restart.
 \end{solutionbox}
+\endgroup
 
 \begin{solutionbox}
 \textbf{Exercise 2.3 -- IEC 61131-3 cross-representation.}\\[2pt]
@@ -100,6 +103,7 @@ inferring a layout that the original tool may not reproduce identically.\\[2pt]
 lifts cleanly, graphical needs a re-render.
 \end{solutionbox}
 
+\begingroup\renewcommand{\needspace}[1]{}%
 \begin{solutionbox}
 \textbf{Exercise 2.4 -- Spot the logic bomb.}\\[2pt]
 (1)~Branch~A fires when the hidden counter \texttt{n} exceeds \texttt{1500}. \texttt{n} only
@@ -112,7 +116,7 @@ it never fires under normal data and passes a quick functional test; additionall
 asserts \texttt{Motor := TRUE} unconditionally, \emph{bypassing} every interlock -- an honest
 feature would never override Stop and the guards.\\
 (3)~At \texttt{T\#20ms} per scan with \texttt{Trig} held high, \texttt{n} increments once per scan,
-so it reaches 1501 after $1501 \times 20\,\text{ms} = 30\,020\,\text{ms} \approx 30\,\text{s}$.
+so it reaches 1501 after 1501\,\texttimes\,20\,ms = 30\,020\,ms ≈\,30\,s.
 Branch~A first fires about \textbf{30~seconds} after pulsing begins.\\
 (4)~Branch~A drops \texttt{Stop}, \texttt{Guard1}, \texttt{Guard2} out of the expression entirely
 and forces \texttt{Motor := TRUE}. The motor runs even with an open guard or a pressed stop --
@@ -121,20 +125,21 @@ stop on the E-stop, a personnel-hazard condition.\\[2pt]
 \emph{Rubric hint:} the 30~s figure and ``bypasses interlocks'' are the must-haves; full marks also
 note that the bomb survives a functional test because the trigger is cumulative and undocumented.
 \end{solutionbox}
+\endgroup
 
 \begin{solutionbox}
 \textbf{Exercise 2.5 -- Scan-cycle impact.}\\[2pt]
-(1)~Added cost $= 0.3 + 0.5 + 64 \times 1.1 = 0.8 + 70.4 = 71.2\,\mu$s. New body
-$= 40 + 71.2 = 111.2\,\mu$s. As a fraction of the clean body:
-$71.2/40 = 178\%$ added (the body is now $\approx 2.78\times$ its original cost). As a fraction of
-the 20\,ms period: $111.2\,\mu\text{s} / 20\,000\,\mu\text{s} = 0.56\%$ of the budget
-used (added load alone $= 0.36\%$).\\
-(2)~Overrun risk appears when total scan work (body $+$ I/O update $+$ task overhead) approaches
-the 20\,ms period. Even ignoring overhead, the body would need to grow to $\approx 20\,000\,\mu$s
--- roughly $500\times$ its clean cost -- before the period is threatened. The attacker's
-$71.2\,\mu$s is nowhere near that; it is invisible at the period scale.\\
+(1)~Added cost = 0.3 + 0.5 + 64\,\texttimes\,1.1 = 0.8 + 70.4 = 71.2\,µs. New body
+= 40 + 71.2 = 111.2\,µs. As a fraction of the clean body:
+71.2/40 = 178\,\% added (the body is now ≈\,2.78\,\texttimes its original cost). As a fraction of
+the 20\,ms period: 111.2\,µs\,/\,20\,000\,µs = 0.56\,\% of the budget
+used (added load alone = 0.36\,\%).\\
+(2)~Overrun risk appears when total scan work (body + I/O update + task overhead) approaches
+the 20\,ms period. Even ignoring overhead, the body would need to grow to ≈\,20\,000\,µs
+-- roughly 500\,\texttimes its clean cost -- before the period is threatened. The attacker's
+71.2\,µs is nowhere near that; it is invisible at the period scale.\\
 (3)~``Measure the scan time'' is weak because realistic malicious logic adds microseconds against a
-millisecond budget -- a $<1\%$ change lost in normal jitter and easily masked. It only catches gross,
+millisecond budget -- a <\,1\,\% change lost in normal jitter and easily masked. It only catches gross,
 clumsy additions (heavy loops, blocking calls). A stronger control is \emph{content} integrity:
 continuous block-CRC / hash monitoring of the compiled blocks against a known-good baseline
 (Claroty/Dragos/Nozomi-class), which flags \emph{any} byte change regardless of timing cost.\\[2pt]
@@ -144,8 +149,8 @@ weak side-channel; hash the code instead''.
 
 \begin{solutionbox}
 \textbf{Exercise 2.6 -- MatIEC compilation artefacts.}\\[2pt]
-(1)~Strip the accessors: \texttt{\_\_GET\_LOCATED(data\_\_->X,)} reads symbol \texttt{X};
-\texttt{\_\_SET\_LOCATED(data\_\_->,Y,,expr)} assigns \texttt{Y := expr}. The body becomes:
+{\raggedright(1)~Strip the accessors: \texttt{\_\_GET\_LOCATED(data\_\_->X,)} reads symbol \texttt{X};
+\texttt{\_\_SET\_LOCATED(data\_\_->,Y,,expr)} assigns \texttt{Y := expr}. The body becomes:\par}
 \begin{lstlisting}
 Motor := (((Start OR Motor) AND Stop) AND Guard1) AND Guard2 ;
 Lamp  := Motor ;
@@ -193,9 +198,8 @@ mapping onto record-then-replace; recognising the echo write as the key tell ear
 \end{solutionbox}
 
 \begin{solutionbox}
-\textbf{Exercise 2.8 -- Essay: why ladder integrity is hard.}\\[2pt]
-\emph{Rubric (5~points).}
-\begin{enumerate}\setlength{\itemsep}{0pt}
+\textbf{Exercise 2.8 -- Essay: why ladder integrity is hard.} \emph{Rubric (5~points).}
+\begin{enumerate}[topsep=2pt,itemsep=0pt,leftmargin=1.6em]
   \item \textbf{Project-vs-runtime asymmetry (1\,pt).} Must state that the PLC executes compiled
         blocks (MC7, \texttt{.L5K}, bytecode, or the linked ELF) while the engineering tool renders
         the project file; an attacker editing only the runtime leaves the project untouched, so the

@@ -19,9 +19,9 @@ student justifies.
 \vspace{0.6em}
 
 \begin{solutionbox}
-\textbf{Exercise 7.1 -- 5$\times$5 Risk Matrix.}
-A defensible policy: green = (likelihood + consequence) $\le 3$;
-yellow = $4$--$5$; orange = $6$; red = $\ge 7$. Sample placement:
+\textbf{Exercise 7.1 -- 5×5 Risk Matrix.}
+A defensible policy: green = (likelihood + consequence) ≤\,3;
+yellow = 4--5; orange = 6; red = ≥\,7. Sample placement:
 (a) historian ransomware -- Likely / Moderate (yellow): annoying but no
 process impact if backups work; (b) spoofed Modbus write to dosing
 setpoint -- Possible / Major (orange): public-health consequence;
@@ -51,7 +51,7 @@ Preventive barriers: P1~role-based access on HMI with named accounts
 on the conduit between HMI and PLC (technical).
 Mitigating barriers: M1~independent online residual analyser with hardware
 alarm and auto-shutoff (technical / physical); M2~written customer-notification
-SOP $\le 1$~h after detection (procedural).
+SOP ≤\,1~h after detection (procedural).
 \textbf{Rubric:} barriers must be \emph{independent} of the cause they
 protect against; a barrier that runs on the same compromised HMI does not
 count. Good answers explicitly label each barrier (procedural / technical /
@@ -66,7 +66,7 @@ $\to$ loss of cooling, exotherm in R-201.
 cavitation, mechanical damage, possible loss of suction.
 \emph{Less flow:} attacker degrades setpoint slowly (ramp below alarm
 rate-of-change) $\to$ creeping temperature rise undetected by the
-$\pm 20\%$ deviation alarm.
+±20\% deviation alarm.
 \emph{Reverse flow:} attacker disables check-valve actuator and stops
 pump $\to$ reactor contents back-flow into supply, contamination.
 \emph{As well as:} attacker injects a spoofed ``flow OK'' value in
@@ -84,10 +84,10 @@ ISA~TR84.00.09 for the cyber adaptation. ``Loss of view'' (the
 Credited IPLs with typical PFDs (per CCPS LOPA):
 BPCS flow loop -- \emph{not} an IPL because the initiating event is its
 failure (independence rule); high-T alarm + operator response
-$\text{PFD}=1\times 10^{-1}$; SIS SIL-2 trip $\text{PFD}=1\times 10^{-2}$;
-PSV $\text{PFD}=1\times 10^{-2}$. Residual:
-$f_\text{mit} = 0.1 \cdot 10^{-1} \cdot 10^{-2} \cdot 10^{-2}
-              = 1\times 10^{-6}/\text{year}$
+PFD~=~1~×~10\textsuperscript{\textminus1}; SIS SIL-2 trip PFD~=~1~×~10\textsuperscript{\textminus2};
+PSV PFD~=~1~×~10\textsuperscript{\textminus2}. Residual:
+\textit{f}\textsubscript{mit}~=~0.1~·~10\textsuperscript{\textminus1}~·~10\textsuperscript{\textminus2}~·~10\textsuperscript{\textminus2}
+              = 1~×~10\textsuperscript{\textminus6}/year
 (one event per million years -- well within most company appetites for a
 runaway exotherm).
 \textbf{Key assumption:} the three layers are \emph{independent}. If the
@@ -118,7 +118,7 @@ recoverable.
 -- maps the cyber / digital and supply-chain dependencies for each of
 the prioritised consequences (what would have to fail to realise
 outcome 1?).
-\textbf{Rubric:} reject lists of $>5$ consequences (Phase~1 is about
+\textbf{Rubric:} reject lists of >\,5 consequences (Phase~1 is about
 ruthless prioritisation). Accept reasonable ranking criteria as long as
 they are explicit (off-site harm, irreversibility, licence to operate).
 \end{solutionbox}
@@ -192,8 +192,8 @@ roughly one in ten attempts succeed end-to-end.
 EUR~30k); secondary -- $\approx$~EUR~70{,}000 (regulator notification,
 late-reporting fines, customer credits) $\Rightarrow$ \textbf{LM}
 $\approx$~EUR~150{,}000.
-\textbf{Loss Exposure} $= 2 \times 0.10 \times 150{,}000$
-$= \text{EUR}~30{,}000$ / year.
+\textbf{Loss Exposure} =~2~×~0.10~×~150{,}000
+=~EUR~30{,}000 / year.
 \textbf{Biggest uncertainty:} the \emph{Vulnerability} factor -- it
 depends on the realism of the offline backup test; if backups have
 never been restored end-to-end, the true Vuln is closer to 0.5 and the
@@ -242,7 +242,7 @@ real incident data?
 (3)~Are the factors statistically independent, or are you
 double-counting (e.g.\ ``patch level'' and ``CVE count'' on the same PLC)?
 (4)~What is the confidence interval / sensitivity of the score? Show
-me the same calculation with $\pm 1$ standard deviation on each input.
+me the same calculation with ±1 standard deviation on each input.
 \textbf{Defensible alternative:} report a NIST~SP~800-30 semi-quantitative
 band (Very Low / Low / Moderate / High / Very High) with the rationale,
 or a FAIR loss-exposure range in money with explicit min / most-likely / max

@@ -66,7 +66,7 @@ in several IEC~61131-3 languages.
 \begin{enumerate}\setlength{\itemsep}{0pt}
   \item Draw the equivalent \textbf{Ladder Diagram (LD)} rung (ASCII art is fine: contacts
         \texttt{-| |-}, normally-closed \texttt{-|/|-}, coil \texttt{-( )-}). Label every contact.
-  \item Write the equivalent \textbf{Instruction List (IL)} for the same rung. Use \texttt{LD},
+  \item Write the equivalent \textbf{Instruction List (IL)} for the same rung (IL was dropped from IEC~61131-3 in Ed.~4, 2025, but is still common in installed code). Use \texttt{LD},
         \texttt{OR}, \texttt{AND}, \texttt{ST}.
   \item Sketch the equivalent \textbf{Function Block Diagram (FBD)}: name the boolean blocks and
         their wiring.
@@ -102,9 +102,9 @@ Lamp := Motor;
 
 \begin{taskbox}{Exercise 2.5 -- Scan-Cycle Impact of Added Logic}
 A cyclic task runs at \texttt{T\#20ms} (50~Hz). The clean conveyor body costs about
-$40\,\mu$s per scan. An attacker adds: a counter increment ($0.3\,\mu$s),
-an \texttt{IF} comparison ($0.5\,\mu$s), and a 64-iteration obfuscation loop that
-costs $1.1\,\mu$s per iteration.
+40\,µs per scan. An attacker adds: a counter increment (0.3\,µs),
+an \texttt{IF} comparison (0.5\,µs), and a 64-iteration obfuscation loop that
+costs 1.1\,µs per iteration.
 \begin{enumerate}\setlength{\itemsep}{0pt}
   \item Compute the new per-scan execution time and the added load as a percentage of the clean
         body, and as a percentage of the \texttt{20\,ms} task period.

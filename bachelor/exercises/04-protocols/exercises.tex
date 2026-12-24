@@ -106,13 +106,13 @@ will raise.
 
 \begin{taskbox}{Exercise 4.9 -- Spot the Bug in a Modbus Client}
 The following pseudocode polls a PLC every 100\,ms:
-\begin{center}\ttfamily
+\begin{quote}\ttfamily
 loop forever:\\
 \ \ s = socket(); s.connect((plc, 502));\\
 \ \ s.send(read\_holding\_registers(0, 10));\\
 \ \ data = s.recv(); s.close();\\
 \ \ sleep(0.1)
-\end{center}
+\end{quote}
 \begin{enumerate}
   \item Describe the impact on the PLC under sustained polling. Be specific
         about the PLC-side resource that is exhausted and the symptom an
