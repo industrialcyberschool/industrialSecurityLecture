@@ -117,7 +117,7 @@ A single failed layer should not equal a successful attack.
 {\footnotesize Vendor never reaches the PLC directly: MFA at the broker, a jump host in the iDMZ, every session recorded and approved by the shift.\par}
 \source{CISA, NSA, FBI, MS-ISAC, INCD, \emph{Guide to Securing Remote Access Software}, Jun 2023 \textbar{} NIST SP 800-82 Rev.\,3, 2023.}
 \note{
-  This is the pattern that actually scales for vendor support. The broker (Cyolo, BeyondTrust Privileged Remote Access, Claroty SRA) terminates the vendor session in the iDMZ; the jump host is the only thing that talks to the PLC, and every keystroke is recorded. The \emph{operator approval} arrow is the cultural change -- a vendor cannot just connect, an on-shift operator clicks ``allow'' for this 30-minute window. War story: a turbine vendor ran a flat IPsec VPN straight into Level 2 for ten years; the day they were breached, the customer's plant was on the same broadcast domain. Compare this slide with what your plant actually has today.
+  This is the pattern that actually scales for vendor support. The broker (Cyolo, BeyondTrust Privileged Remote Access, Claroty SRA) terminates the vendor session in the iDMZ; the jump host is the only thing that talks to the PLC, and every keystroke is recorded. The \emph{operator approval} arrow is the cultural change -- a vendor cannot just connect, an on-shift operator clicks ``allow'' for this 30-minute window. Contrast it with the anti-pattern: a vendor's always-on site-to-site VPN straight into Level 2 --- the day the vendor is breached, the attacker is on the plant's broadcast domain. Compare this slide with what your plant actually has today.
 }
 \end{frame}
 
@@ -142,7 +142,7 @@ A single failed layer should not equal a successful attack.
 \par\vspace{6mm}
 \source{NIST SP 800-82 Rev.\,3, 2023, \S\,6.2.11 (flaw remediation and patch management: test offline, compensating controls when patching is delayed).}
 \note{
-  The IT instinct is ``patch Tuesday.'' OT cannot. Vendor-approved is the gate: Siemens, Rockwell, ABB, Honeywell each publish which Microsoft KBs they have validated against their stack, and applying anything else can void support. The test bench and pre-prod stages are where you catch the patch that breaks the OPC server. The \emph{compensating control} branch is the honest answer for the 60\% of assets you will never patch -- a tighter firewall ACL, a Snort/Suricata signature on the IDS, an IPS rule in front of a vulnerable HMI. Ask the room: how long is acceptable between a CISA advisory and \emph{some} mitigation in your plant?
+  The IT instinct is ``patch Tuesday.'' OT cannot. Vendor-approved is the gate: major automation vendors publish which Microsoft updates they have validated against their stack, and applying anything else can void support. The test bench and pre-prod stages are where you catch the patch that breaks the OPC server. The \emph{compensating control} branch is the honest answer for the assets you cannot patch in time -- a tighter firewall ACL, a Snort/Suricata signature on the IDS, an IPS rule in front of a vulnerable HMI. Ask the room: how long is acceptable between a CISA advisory and \emph{some} mitigation in your plant?
 }
 \end{frame}
 
@@ -162,7 +162,7 @@ A single failed layer should not equal a successful attack.
 \end{tikzpicture}
 \source{NIST SP 800-82 Rev.\,3, 2023, \S\,6.2.4.3 (backups).}
 \note{
-  3-2-1 is the floor. The ransomware era added \emph{immutable} -- either write-once media or S3 Object Lock / Veeam hardened repository, so an attacker with domain admin cannot wipe the backups. Backing up PLC programs sounds obvious but is routinely missed: the only copy of the ladder logic lives on an engineer's laptop, with no checksum and no version control. Same for HMI projects, historian databases, and switch configs (push to RANCID / Oxidized). The restore-test bullet is where most programs fail -- a backup you have never restored is a hope, not a backup. War story: a water utility paid the ransom in 2021 because their tapes had been spinning untested for two years and the catalog was corrupt.
+  3-2-1 is the floor. The ransomware era added \emph{immutable} -- either write-once media or S3 Object Lock / Veeam hardened repository, so an attacker with domain admin cannot wipe the backups. Backing up PLC programs sounds obvious but is routinely missed: the only copy of the ladder logic lives on an engineer's laptop, with no checksum and no version control. Same for HMI projects, historian databases, and switch configs (push to RANCID / Oxidized). The restore-test bullet is where most programs fail -- a backup you have never restored is a hope, not a backup. Scenario to pose: the tapes exist, but nobody has restored from them in two years and the catalogue turns out to be corrupt --- what now?
 }
 \end{frame}
 
@@ -184,7 +184,7 @@ A single failed layer should not equal a successful attack.
 \par\vspace{4mm}
 \source{Tools: Zeek (Paxson, 1999); Malcolm (Idaho National Lab); commercial: Claroty CTD, Nozomi Guardian, Dragos Platform.}
 \note{
-  Passive means \emph{passive} -- the IDS sits on a SPAN port or a hardware TAP and never injects a packet. That is the only thing the safety case will accept on Purdue Level 2. The placement detail people miss is which VLAN the SPAN actually carries: I have seen a Nozomi Guardian deployed for a year that was mirroring only the management VLAN, not the process VLAN, so it saw zero Modbus. Verify with \texttt{tcpdump -i} before declaring victory. Zeek plus Suricata in Malcolm is a credible open-source stack; Claroty CTD, Nozomi Guardian, Dragos Platform, Cisco Cyber Vision, and Forescout SilentDefense are the commercial options -- the differentiator is the protocol dissector library, not the UI.
+  Passive means \emph{passive} -- the IDS sits on a SPAN port or a hardware TAP and never injects a packet. That is the only thing the safety case will accept on Purdue Level 2. The placement detail people miss is which VLAN the SPAN actually carries: A classic pitfall: a sensor that mirrors only the management VLAN, not the process VLAN, and so sees zero Modbus for months. Verify with \texttt{tcpdump -i} before declaring victory. Zeek plus Suricata in Malcolm is a credible open-source stack; Claroty CTD, Nozomi Guardian, Dragos Platform, Cisco Cyber Vision, and Forescout eyeInspect (formerly SilentDefense) are the commercial options -- the differentiator is the protocol dissector library, not the UI.
 }
 \end{frame}
 
@@ -202,7 +202,7 @@ A single failed layer should not equal a successful attack.
 \end{tikzpicture}
 \source{NIST SP 800-82 Rev.\,3, 2023, \S\,6.3.1--6.3.2 (anomalies and events; security continuous monitoring).}
 \note{
-  These five signatures are the ``free'' detections you get the day you deploy any OT IDS. Asset discovery alone -- a new MAC on the process VLAN -- catches the contractor laptop and the rogue access point. The unexpected Modbus function code is the Stuxnet-shaped detection: writes from a subnet that has historically only read. Engineering downloads outside a change window directly maps to your management-of-change process and turns a security alert into a safety conversation. The PLC RUN-to-STOP transition is the one your operations team will care about more than you do -- get them subscribed to that alert before you even tune the rest.
+  These five signatures are the ``free'' detections you get the day you deploy any OT IDS. Asset discovery alone -- a new MAC on the process VLAN -- catches the contractor laptop and the rogue access point. The unexpected Modbus function code is the classic manipulation detection: writes from a subnet that has historically only read. Engineering downloads outside a change window directly maps to your management-of-change process and turns a security alert into a safety conversation. The PLC RUN-to-STOP transition is the one your operations team will care about more than you do -- get them subscribed to that alert before you even tune the rest.
 }
 \end{frame}
 
@@ -225,7 +225,7 @@ A single failed layer should not equal a successful attack.
 \end{notebox}
 \source{IEEE 802.1X-2020 \textbar{} NIST SP 800-82 Rev.\,3, 2023, \S\,5.2.3 (network security) \textbar{} vendors: Cisco ISE, Aruba ClearPass, Forescout eyeSight.}
 \note{
-  802.1X in OT is the long-running argument. The clean version requires a supplicant on every endpoint -- and a Siemens S7-1500 does not speak EAP. The workable version is MAC Authentication Bypass with a Forescout SilentDefense or Cisco ISE policy that pins each PLC port to a known OUI and quarantines anything else. Profile the device before you let it on, not after. The Stuxnet-era lesson is that the attack came in on a USB, but the lateral move was over the flat plant LAN with no port security at all. Ask the room: what is your move when an engineer's laptop fails 802.1X at 2 a.m. during an outage?
+  802.1X in OT is the long-running argument. The clean version requires a supplicant on every endpoint -- and a Siemens S7-1500 does not speak EAP. The workable version is MAC Authentication Bypass with a Forescout eyeSight or Cisco ISE policy that pins each PLC port to a known OUI and quarantines anything else. Profile the device before you let it on, not after. Keep NAC in proportion: it stops the unknown laptop at the wall jack, not malware riding in on an authorised device --- that is what the USB and hardening layers are for. Ask the room: what is your move when an engineer's laptop fails 802.1X at 2 a.m. during an outage?
 }
 \end{frame}
 
@@ -244,7 +244,7 @@ Every USB must pass through one of N approved scanning kiosks before it touches 
 \end{importantbox}
 \source{NIST SP 800-82 Rev.\,3, 2023, \S\,6.2.7 (media protection) \textbar{} vendors: OPSWAT MetaDefender Kiosk, Honeywell Secure Media Exchange (SMX).}
 \note{
-  ``We banned USB'' is the common claim -- until the vendor walks in with a firmware update on a stick and a deadline. The kiosk approach (OPSWAT MetaDefender Kiosk, Honeywell Secure Media Exchange) is the realistic compromise: scan with 8+ AV engines, strip macros, re-emit onto a sanitised stick. War story: a refinery had a kiosk in the gatehouse that was bypassed for two years because the operators discovered it stopped scanning when a specific drive letter was already mounted; nobody checked the logs. Block USB at the OS layer via Group Policy or McAfee Device Control \emph{as well}, so the kiosk is the only viable path. Otherwise the policy is theatre.
+  ``We banned USB'' is the common claim -- until the vendor walks in with a firmware update on a stick and a deadline. The kiosk approach (OPSWAT MetaDefender Kiosk, Honeywell Secure Media Exchange) is the realistic compromise: scan with multiple AV engines, optionally sanitise files, and log every transfer. Check the kiosk logs: a kiosk nobody monitors can be bypassed for years without anyone noticing. Block USB at the OS layer via Group Policy or McAfee Device Control \emph{as well}, so the kiosk is the only viable path. Otherwise the policy is theatre.
 }
 \end{frame}
 
@@ -264,7 +264,7 @@ Most ICS devices have weak logging -- compensate with network IDS and host-based
 \end{notebox}
 \source{NIST SP 800-82 Rev.\,3, 2023, \S\,6.2.6.1 (logging) \textbar{} NIST SP 800-92, \emph{Guide to Computer Security Log Management}, 2006.}
 \note{
-  The most expensive misconception in this section is ``we have a SIEM.'' Splunk, Elastic, or IBM QRadar do not natively parse IEC 60870-5-104, DNP3, or S7Comm -- without an OT add-on (Splunk OT Add-on, Dragos Platform feed, Claroty XDR integration) you are correlating Windows event IDs and calling it OT visibility. Send PLC syslog where you can, HMI Windows events, historian alarms, firewall logs, and the IDS metadata into one place. Then build a handful of correlation rules that cross IT and OT signals -- e.g.\ a successful jump-host login followed within five minutes by an engineering download. Without correlation a SIEM is a very expensive log archive.
+  The most expensive misconception in this section is ``we have a SIEM.'' Splunk, Elastic, or IBM QRadar do not natively parse IEC 60870-5-104, DNP3, or S7Comm -- without an OT add-on or feed (e.g.\ the Splunk OT Security add-on, or alerts forwarded from Dragos, Claroty or Nozomi) you are correlating Windows event IDs and calling it OT visibility. Send PLC syslog where you can, HMI Windows events, historian alarms, firewall logs, and the IDS metadata into one place. Then build a handful of correlation rules that cross IT and OT signals -- e.g.\ a successful jump-host login followed within five minutes by an engineering download. Without correlation a SIEM is a very expensive log archive.
 }
 \end{frame}
 
@@ -280,7 +280,7 @@ A honey-PLC sees \emph{zero} legitimate traffic by design -- any hit is a near-c
 \end{tipbox}
 \source{NIST SP 800-82 Rev.\,3, 2023, App.\ E.2.7 (deception technology).}
 \note{
-  Deception is the cheapest detection control you will deploy. Conpot is the open-source honey-PLC, Thinkst Canary sells a turnkey appliance, and a canary token in a fake \texttt{plc\_credentials.txt} on the engineering share costs nothing. The point is the false-positive rate: a honey-PLC at \texttt{10.20.5.99} sees \emph{zero} legitimate traffic by design, so a single TCP/502 probe is a near-certain incident -- no tuning, no triage. Drop a few across each process VLAN, name them in line with your real assets (\texttt{LINE3-PLC-07}), and wire the alert straight to the on-call channel. Bridge: next section we move from defending the plant to detecting and responding when one of these tripwires fires.
+  Deception is the cheapest detection control you will deploy. Conpot is the open-source honey-PLC, Thinkst Canary sells a turnkey appliance, and a canary token in a fake \texttt{plc\_credentials.txt} on the engineering share costs nothing. The point is the false-positive rate: a honey-PLC at \texttt{10.20.5.99} sees \emph{zero} legitimate traffic by design, so a single TCP/502 probe is a near-certain incident -- no tuning, no triage. Drop a few across each process VLAN, name them in line with your real assets (\texttt{LINE3-PLC-07}), and wire the alert straight to the on-call channel. Bridge: the next frame maps every control in this section onto the seven IEC 62443-3-3 Foundational Requirements.
 }
 \end{frame}
 
@@ -336,7 +336,7 @@ A firewall is a policy you trust; a diode is physics you cannot misconfigure ---
 \end{importantbox}
 \source{Waterfall Security Solutions, \emph{Unidirectional Security Gateways Technical Whitepaper}, 2022 \textbar{} NIST SP 800-82 Rev.\,3, 2023, \S\,5.2.3.}
 \note{
-  Only network control you cannot misconfigure into a hole: receive optic on OT side and transmit optic on IT side simply do not exist. Nuclear, defence, large utilities deploy between Purdue L3 and L4. Catch: no ACKs, so vanilla TCP cannot work across. Appliances ship application-layer proxies --- PI-to-PI replication, OPC UA publish, syslog forward, file transfer, AV signature import (push signatures into OT by physically reversing a second diode). Pre-empt: ``diodes replace the firewall'' --- they sit in front of one, not instead. Cost: five-figure EUR/pair, hence high-consequence sites.
+  Only network control you cannot misconfigure into a hole: receive optic on OT side and transmit optic on IT side simply do not exist. Nuclear, defence, large utilities deploy between Purdue L3 and L4. Catch: no ACKs, so vanilla TCP cannot work across. Appliances ship application-layer proxies --- PI-to-PI replication, OPC UA publish, syslog forward, file transfer, AV signature import (via a second diode installed in the opposite direction, into OT). Pre-empt: ``diodes replace the firewall'' --- they sit in front of one, not instead. Cost is far above a firewall, hence mostly high-consequence sites.
 }
 \end{frame}
 
@@ -428,7 +428,7 @@ SIS      & approval-gated & \emph{never} restored without functional safety re-v
 \end{tabular}\par\vspace{1.5mm}
 \source{NIST SP 800-82 Rev.\,3, 2023, \S\,6.2.4.3 (Backups) \textbar{} IEC 62443-3-3 FR7 (Resource Availability) \textbar{} IEC 61511-1:2016 \S11.}
 \note{
-  ``Golden'' = trusted, signed, version-controlled copy you re-image from. OT artefacts: TIA Portal \texttt{.ap18}, Studio 5000 \texttt{.ACD}, Wonderware \texttt{.aaPKG}, Cisco \texttt{running-config}. Hash, sign (Sigstore or Hashicorp Vault transit key), store in versioned repo --- the engineer's laptop is not a backup. RTO differs: PLC can be re-flashed and project pushed back <1h if vault is healthy; HMI longer (Windows); SIS is special --- IEC 61511 requires safety function re-validation (proof test) before back on demand. Offline tier (WORM tape, S3 Object Lock, air-gapped NAS) defeats ransomware deleting online backups before encrypting --- ``immutable'' is the load-bearing word.
+  ``Golden'' = trusted, signed, version-controlled copy you re-image from. OT artefacts: TIA Portal \texttt{.ap18}, Studio 5000 \texttt{.ACD}, Wonderware \texttt{.aaPKG}, Cisco \texttt{running-config}. Hash, sign (Sigstore or Hashicorp Vault transit key), store in versioned repo --- the engineer's laptop is not a backup. RTO differs, as in the table: PLC 1--4\,h (re-flash, download project, verify checksum) if the vault is healthy; HMI 2--8\,h (Windows re-image); SIS is special --- IEC 61511 requires safety function re-validation (proof test) before back on demand. Offline tier (WORM tape, S3 Object Lock, air-gapped NAS) defeats ransomware deleting online backups before encrypting --- ``immutable'' is the load-bearing word.
 }
 \end{frame}
 
@@ -450,7 +450,7 @@ One decoy per process VLAN, named like the real assets (\texttt{LINE3-PLC-07}); 
 \end{tipbox}
 \source{\emph{Conpot ICS/SCADA honeypot}, \url{https://github.com/mushorg/conpot} \textbar{} Thinkst Canary product documentation \textbar{} OpenPLC Project (open-source PLC~runtime).}
 \note{
-  Three layers: Conpot speaks S7Comm, Modbus, IEC 60870-5-104, BACnet --- enough to fool Shodan and opportunistic scans. OpenPLC on Raspberry Pi exposes a genuine ladder-logic environment but outputs go nowhere. Thinkst Canary pretends to be HMI, SCADA, Windows share. Plus honeytokens: fake \texttt{plc\_passwords.xlsx} in engineering share, decoy \texttt{TIA\_project\_2026.zip}, service account \texttt{svc\_siemens} in AD that nothing should ever log in as. Principle: zero false positives --- every alert is a real attacker. Drop a handful on each process VLAN, name aligned with real assets (\texttt{LINE3-PLC-07}), wire alerts to on-call channel. Bridges to detection-and-response section.
+  Three layers: Conpot speaks S7Comm, Modbus, IEC 60870-5-104, BACnet --- enough to fool Shodan and opportunistic scans. OpenPLC on Raspberry Pi exposes a genuine ladder-logic environment but outputs go nowhere. Thinkst Canary pretends to be HMI, SCADA, Windows share. Plus honeytokens: fake \texttt{plc\_passwords.xlsx} in engineering share, decoy \texttt{TIA\_project\_2026.zip}, service account \texttt{svc\_siemens} in AD that nothing should ever log in as. Principle: near-zero false positives --- nothing legitimate touches a decoy, so every alert deserves a look. Drop a handful on each process VLAN, name aligned with real assets (\texttt{LINE3-PLC-07}), wire alerts to on-call channel.
 }
 \end{frame}
 
@@ -465,7 +465,7 @@ One decoy per process VLAN, named like the real assets (\texttt{LINE3-PLC-07}); 
 \end{itemize}
 \end{takeawaybox}
 \note{
-  Close on the independence theme. The four takeaways are the minimum bar; the real test is whether your layers fail independently. If your IDS, your SIEM, and your jump host all log into the same Active Directory with the same admin account, the attacker who owns AD owns all three. Push the class on a final question: pick \emph{one} layer from today's deck that you would add to a brownfield plant first, and justify it on cost-per-detection. Next section we leave prevention behind and look at detection, response, and recovery -- because everything in this deck eventually fails, and the question is how fast you notice.
+  Close on the independence theme. The four takeaways are the minimum bar; the real test is whether your layers fail independently. If your IDS, your SIEM, and your jump host all log into the same Active Directory with the same admin account, the attacker who owns AD owns all three. Push the class on a final question: pick \emph{one} layer from today's deck that you would add to a brownfield plant first, and justify it on cost-per-detection. Next section: the standards and regulations that tie these layers into a programme (IEC 62443, NIST, NIS2); detection, response and recovery follow in Section 10 -- because everything in this deck eventually fails, and the question is how fast you notice.
 }
 \end{frame}
 

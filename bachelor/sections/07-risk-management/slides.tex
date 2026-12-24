@@ -122,7 +122,7 @@ Likelihood depends on adversary capability \emph{and} exploit difficulty.
 \end{tikzpicture}
 \source{IEC 61882:2016 (HAZOP) \textbar{} ISA-TR84.00.09-2024 Part~1, \emph{Cybersecurity Related to the Safety Lifecycle}.}
 \note{
-  Cyber-HAZOP reuses the IEC~61882 guide words but adds an adversarial mind --- not ``what if the valve sticks open?'' but ``what if the attacker \emph{holds} the valve open and spoofs the feedback?'' ISA-TR84.00.09 (2017 edition, revised as the 2024 Part~1) codifies this as the bridge between functional safety (IEC~61511) and security (IEC~62443). The workshop must include a process engineer, an instrumentation engineer, and a security analyst --- otherwise you get either fantasy attacks or hand-wavy consequences. The output is a list of cyber-induced deviations that feed straight into the LOPA worksheet. Ask: ``which guide word is hardest for an attacker?'' --- usually ``reverse'', because most attackers want a one-way bad state, not an oscillation.
+  Cyber-HAZOP reuses the IEC~61882 guide words but adds an adversarial mind --- not ``what if the valve sticks open?'' but ``what if the attacker \emph{holds} the valve open and spoofs the feedback?'' ISA-TR84.00.09 (2017 edition, revised as the 2024 Part~1) codifies this as the bridge between functional safety (IEC~61511) and security (IEC~62443). The workshop must include a process engineer, an instrumentation engineer, and a security analyst --- otherwise you get either fantasy attacks or hand-wavy consequences. The output is a list of cyber-induced deviations that feed straight into the LOPA worksheet. Ask: ``which guide word is hardest for an attacker?'' --- usually ``reverse'', because reversing a flow often needs a pump or valve topology the control system cannot command.
 }
 \end{frame}
 
@@ -168,7 +168,7 @@ But it must be reviewed periodically -- threats evolve.
 \end{notebox}
 \source{ISO 31000:2018, 6.5 (risk treatment) \textbar{} NIST SP 800-30 Rev.\,1, 2012 (risk response: accept, avoid, mitigate, share, transfer).}
 \note{
-  ISO~31000:2018 lists these four canonical responses. Stress that \emph{avoidance} is underused in OT --- if a function is risky and not load-bearing, remove it (do you really need that remote-engineering VPN to the Siemens S7?). Mitigation is the daily bread of security teams. Transfer is where insurance lives --- and it does \emph{not} reduce the underlying probability of harm. Acceptance must be a signed, time-bounded decision by someone with budget authority, not a default. Ask: ``which of these does a CISO actually have authority over?'' --- usually only mitigation and acceptance; avoidance needs the COO.
+  These four are the common shorthand: NIST~SP~800-30~R1 names accept, avoid, mitigate, share/transfer, while ISO~31000:2018 (6.5.2) spells out a longer list of treatment options. Stress that \emph{avoidance} is underused in OT --- if a function is risky and not load-bearing, remove it (do you really need that remote-engineering VPN to the Siemens S7?). Mitigation is the daily bread of security teams. Transfer is where insurance lives --- and it does \emph{not} reduce the underlying probability of harm. Acceptance must be a signed, time-bounded decision by someone with budget authority, not a default. Ask: ``which of these does a CISO actually have authority over?'' --- usually only mitigation and acceptance; avoidance needs the COO.
 }
 \end{frame}
 
@@ -186,7 +186,7 @@ When the board asks ``how much does this risk actually cost us?'' -- and a heat-
 \end{notebox}
 \source{The Open Group, \emph{Risk Analysis (O-RA) Standard} (FAIR), C20A:2021 \textbar{} J.\ Jones \& J.\ Freund, \emph{Measuring and Managing Information Risk}, 2014.}
 \note{
-  FAIR (Factor Analysis of Information Risk) decomposes risk into measurable factors with confidence intervals --- not point estimates. The Open Group's O-RA standard formalises it. Where it earns its keep: capex justification, insurance renewal, board-level conversations where ``high / medium / low'' has stopped landing. Where it fails: when applied to safety-critical systems with sparse incident data --- you end up with a confident-looking number sitting on top of guesses. NIST~SP~800-30~R1 explicitly endorses semi-quantitative methods for exactly this reason. Ask: ``would you bet your job on the ALE figure?'' --- if not, treat it as a directional signal, not truth.
+  FAIR (Factor Analysis of Information Risk) decomposes risk into measurable factors with confidence intervals --- not point estimates. The Open Group's O-RA standard formalises it. Where it earns its keep: capex justification, insurance renewal, board-level conversations where ``high / medium / low'' has stopped landing. Where it fails: when applied to safety-critical systems with sparse incident data --- you end up with a confident-looking number sitting on top of guesses. NIST~SP~800-30~R1 describes semi-quantitative methods as a middle ground for exactly this reason. Ask: ``would you bet your job on the ALE figure?'' --- if not, treat it as a directional signal, not truth.
 }
 \end{frame}
 
@@ -210,7 +210,7 @@ Each layer must be \emph{independent of the next} -- otherwise one common-cause 
 \end{notebox}
 \source{CCPS, \emph{Layer of Protection Analysis: Simplified Process Risk Assessment}, AIChE, 2001.}
 \note{
-  The point of LOPA is that probability and consequence are not the same axis. Walk through one row of the example: an attacker who can change a setpoint may, after several independent layers of protection, eventually cause a release. Each layer is a probability of failure on demand (PFD) --- typically 10\textsuperscript{\textminus1} to 10\textsuperscript{\textminus2} --- multiplied together. \emph{Independence} is the single most violated assumption: if your SIS shares Windows engineering workstations with the BPCS, the layers are no longer independent and the math is wrong. IEC~61511 mandates this independence for safety-rated layers. Ask: which of these layers does cyber neutralise simultaneously? (Answer: anything that runs on the same DCS.)
+  The point of LOPA is that probability and consequence are not the same axis. Walk the stack bottom-up: an attacker who can change a setpoint in the BPCS still has to defeat alarms, the SIS, relief devices and emergency response before a release reaches people. Each layer is a probability of failure on demand (PFD) --- typically 10\textsuperscript{\textminus1} to 10\textsuperscript{\textminus2} --- multiplied together. \emph{Independence} is the single most violated assumption: if your SIS shares Windows engineering workstations with the BPCS, the layers are no longer independent and the math is wrong. IEC~61511 mandates this independence for safety-rated layers. Ask: which of these layers does cyber neutralise simultaneously? (Answer: anything that runs on the same DCS.)
 }
 \end{frame}
 
@@ -258,7 +258,7 @@ Pitfalls    & False precision             & Garbage in $\Rightarrow$ garbage out
 \end{tabular}
 \source{NIST SP 800-30 Rev.\,1, 2012, \S\,2.3.2 (quantitative, qualitative and semi-quantitative assessment approaches).}
 \note{
-  These are not rivals --- they answer different questions for different audiences. Qualitative is right for the first pass and for the workshop where you cannot yet defend numbers. Quantitative (FAIR, Monte~Carlo, LOPA) is right when a decision turns on \emph{how much}, not \emph{how bad}. The trap on both sides is the same: pretending the output is more precise than the input. NIST~SP~800-30~R1 explicitly recommends semi-quantitative as a pragmatic middle ground. Ask: ``which would your CFO believe?'' --- usually the one with the dollar sign, even when the qualitative score is better calibrated. Transition: ``so where does all of this land --- in a register.''
+  These are not rivals --- they answer different questions for different audiences. Qualitative is right for the first pass and for the workshop where you cannot yet defend numbers. Quantitative (FAIR, Monte~Carlo, LOPA) is right when a decision turns on \emph{how much}, not \emph{how bad}. The trap on both sides is the same: pretending the output is more precise than the input. NIST~SP~800-30~R1 explicitly recommends semi-quantitative as a pragmatic middle ground. Ask: ``which would your CFO believe?'' --- usually the one with the dollar sign, even when the qualitative score is better calibrated. Transition: ``next, what the \emph{transfer} option actually buys --- cyber insurance.''
 }
 \end{frame}
 
@@ -292,7 +292,7 @@ Insurance is a backstop. Premiums rise sharply if your baseline is weak, and ``a
 {\scriptsize\textcolor{slideMuted}{Ratings read off the 5$\times$5 matrix: likelihood step + consequence step $\geq$ 5 is \textbf{H}, 3--4 is \textbf{M}.}\par}
 \source{Entries illustrative \textbar{} ISO 31000:2018 \textbar{} IEC 62443-3-2:2020 (ZCR 5).}
 \note{
-  A risk register is a living document, not a tickbox --- every row carries an owner, a control set, a residual rating, and a review date. Read one entry aloud: \emph{SIS reprogrammed by attacker} --- unlikely, but catastrophic, hence still high; mitigations are key-switch and signed downloads, both per IEC~62443-3-3. Stress that this register is the artefact regulators and auditors (NIS2; NIST~800-82~R3 guidance) actually ask to see during an inspection. Without it you cannot demonstrate that risks were considered and consciously treated. Ask the class: ``what would you add to this list for a water utility?'' --- expect chlorine dosing, SCADA poll-rate, and remote-pumping-station physical security.
+  A risk register is a living document, not a tickbox --- every row carries an owner, a control set, a residual rating, and a review date. Read one entry aloud: \emph{SIS reprogrammed by attacker} --- unlikely, but catastrophic, hence still high; mitigations are key-switch and signed downloads. Stress that this register is the artefact regulators and auditors (NIS2; NIST~800-82~R3 guidance) actually ask to see during an inspection. Without it you cannot demonstrate that risks were considered and consciously treated. Ask the class: ``what would you add to this list for a water utility?'' --- expect chlorine dosing, SCADA poll-rate, and remote-pumping-station physical security.
 }
 \end{frame}
 
@@ -352,7 +352,7 @@ SIS interlock & SIL-2 trip & 10\textsuperscript{\textminus2} & independent & 10\
 \par\vspace{1.5mm}
 \source{ISA-TR84.00.09-2024 Part~1 (Cybersecurity Related to the Safety Lifecycle) \textbar{} AWWA J100-10 (R13), \emph{Risk and Resilience Management of Water and Wastewater~Systems}.}
 \note{
-  Walk end-to-end: municipal water plant. PLC ratios sodium hypochlorite to flow; residual analyser closes the loop; SIS trips on high-Cl. Three cyber initiating events: spoofed Modbus reading (PLC thinks Cl is low, ramps dosing); unauthorised setpoint write at HMI; SIS interlock bypass (TRITON-style). LOPA: BPCS and alarm both run on same Schneider HMI/SCADA stack, so a cyber compromise collapses both layers to one common-cause failure --- zero risk-reduction credit. Only the independent SIL-2 SIS still contributes its 10\textsuperscript{\textminus2}. Punchline: cyber turns independent layers into one layer. Oldsmar (FL, 2021) lye-dosing intrusion is the real-world cousin.
+  Walk end-to-end: municipal water plant. PLC ratios sodium hypochlorite to flow; residual analyser closes the loop; SIS trips on high-Cl. Three cyber initiating events: spoofed Modbus reading (PLC thinks Cl is low, ramps dosing); unauthorised setpoint write at HMI; SIS interlock bypass (TRITON-style). LOPA: BPCS and alarm both run on the same HMI/SCADA stack, so a cyber compromise collapses both layers to one common-cause failure --- zero risk-reduction credit. Only the independent SIL-2 SIS still contributes its 10\textsuperscript{\textminus2}. Punchline: cyber turns independent layers into one layer. Oldsmar (FL, 2021) lye-dosing intrusion is the real-world cousin.
 }
 \end{frame}
 
@@ -383,7 +383,7 @@ FAIR monetises everything --- but \textbf{a fatality is not a dollar figure}. Fo
 \end{warnbox}
 \source{The Open Group, \emph{Risk Analysis (O-RA)} C20A:2021 \textbar{} J.\ Jones \& J.\ Freund, \emph{Measuring and Managing Information Risk}, Butterworth-Heinemann, 2014.}
 \note{
-  LEF = Loss Event Frequency: 0.2/yr (``once every five years'') --- calibrate against Verizon DBIR manufacturing vertical, Dragos year-in-review. LM = Loss Magnitude: build bottom-up from the four rows. Biggest line is almost always customer penalties: tier-1 auto suppliers face per-minute fines from OEMs --- recall 2022 Toyota shutdown after Kojima Industries was hit: one supplier, one day, 13\,000 vehicles unbuilt. Open Group O-RA standard formalises the decomposition; Jones \& Freund (2014) is the practitioner book. Warnbox is the load-bearing caveat: do not put a price tag on human life --- regulators (Seveso III, IEC 61511) refuse that framing.
+  LEF = Loss Event Frequency: 0.2/yr (``once every five years'') --- calibrate against Verizon DBIR manufacturing vertical, Dragos year-in-review. LM = Loss Magnitude: build bottom-up from the four rows. Here production loss (\$45k/h for a week, about \$7.6M) and customer penalties (\$7.0M) are the two biggest lines; tier-1 auto suppliers face steep contractual late-delivery penalties from OEMs --- recall 2022 Toyota shutdown after Kojima Industries was hit: one supplier, one day, 13\,000 vehicles unbuilt. Open Group O-RA standard formalises the decomposition; Jones \& Freund (2014) is the practitioner book. Warnbox is the load-bearing caveat: do not put a price tag on human life --- regulators (Seveso III, IEC 61511) refuse that framing.
 }
 \end{frame}
 
@@ -409,7 +409,7 @@ Six columns, one owner, one review date. Anything more elaborate becomes shelfwa
 \end{tipbox}
 \source{ISO 31000:2018 \,\textbar{}\, NIST SP 800-82 Rev.\,3 (2023) \,\textbar{}\, IEC 62443-3-2:2020 (ZCR 5).}
 \note{
-  The artefact a regulator/auditor will demand --- not the heat map, not the FAIR spreadsheet, the \emph{register}. Z-03 is the chlorine-dosing zone from Frame 2; threat is the setpoint-write scenario; vulnerability names concrete weakness (flat VLAN, no MFA); likelihood + consequence drive residual rating. Second row records controls, treatment, owner, review, target SL. Registers fail when they grow past 8 columns --- nobody updates a 40-column spreadsheet. Pre-empt ``shouldn't every CVE go in here?'' --- no, the register tracks \emph{risks}, not vulnerabilities. Tie to 62443-3-2 ZCR 5 (document residual risk per zone) and NIS2 Art.\,21 evidence requirement.
+  The artefact a regulator/auditor will demand --- not the heat map, not the FAIR spreadsheet, the \emph{register}. Z-03 is the chlorine-dosing zone from the Cyber-PHA worked example; threat is the setpoint-write scenario; vulnerability names concrete weakness (flat VLAN, no MFA); likelihood + consequence drive residual rating. Second row records controls, treatment, owner, review, target SL. Registers fail when they grow past 8 columns --- nobody updates a 40-column spreadsheet. Pre-empt ``shouldn't every CVE go in here?'' --- no, the register tracks \emph{risks}, not vulnerabilities. Tie to 62443-3-2 ZCR 5 (document residual risk per zone) and NIS2 Art.\,21 evidence requirement.
 }
 \end{frame}
 
@@ -435,7 +435,7 @@ Insurance pays the bill; it does not stop the centrifuge. Read the policy exclus
 \end{warnbox}
 \source{Munich Re, \emph{Cyber Insurance: Risks and Trends 2024} \textbar{} Marsh, \emph{Global Insurance Market Index} Q4 2023 \textbar{} \emph{Merck \& Co.\ v.\ Ace American Ins.}, NJ App.\ Div., 1 May 2023.}
 \note{
-  Insurance is the formal home of the ``transfer'' response. New thing for IT students: underwriters have become \emph{de facto} regulators --- 200-question OT questionnaire + third-party scan to bind a policy. Munich Re (2024 report): global cyber market about US\$14bn in 2023, projected to roughly double by 2027; manufacturing had the highest number of ransomware claims. Marsh: after the 2021--22 hard market, global cyber rates fell 3\,\% in Q4 2023 as the control baseline tightened. Merck v.\ Ace American (NJ App.\ Div., 1 May 2023): the court held the war exclusion did not bar Merck's roughly \$1.4bn NotPetya claim, because the policy language pre-dated state-attributed cyber. Read three lines: war exclusion, unpatched-CVE exclusion, ransomware sub-limit.
+  Insurance is the formal home of the ``transfer'' response. New thing for IT students: underwriters have become \emph{de facto} regulators --- long control questionnaires, external scans and, increasingly, OT inspections before they bind a policy. Munich Re (2024 report): global cyber market about US\$14bn in 2023, projected to roughly double to about US\$29bn by 2027. Marsh: after the 2021--22 hard market, global cyber rates fell 3\,\% in Q4 2023 as the control baseline tightened. Merck v.\ Ace American (NJ App.\ Div., 1 May 2023): the court held the war exclusion did not bar Merck's roughly \$1.4bn NotPetya claim, because the policy language pre-dated state-attributed cyber. Read three lines: war exclusion, unpatched-CVE exclusion, ransomware sub-limit.
 }
 \end{frame}
 
@@ -468,7 +468,7 @@ UK law (HSWA 1974) requires duty-holders to keep reducing risk \emph{until} furt
 \end{notebox}
 \source{UK HSE, \emph{Reducing Risks, Protecting People (R2P2)}, 2001 \textbar{} IEC 61508-5:2010, Annex C \textbar{} \emph{Edwards v.\ National Coal Board}, UK Court of Appeal, 1949.}
 \note{
-  ALARP is the safety-engineering counterweight to FAIR. FAIR: ``risk costs \$X/yr, spend up to \$X/yr.'' ALARP: ``keep spending \emph{past} that point until the next pound buys disproportionately little safety.'' Legal root: \emph{Edwards v.\ National Coal Board} (1949). Codified in HSE R2P2 (2001); IEC 61508-5:2010 Annex C (informative) describes the same tolerable-risk / ALARP model. Inverted triangle: thin intolerable cap (no cost-benefit lets you operate here), broad ALARP region (reduce \emph{if} reasonably practicable), broadly-acceptable floor. The cost-benefit kink: spending tracks risk reduction linearly until diminishing returns, then asymptotes. Duty-holder must \emph{document} they reached the kink --- ``we didn't bother'' is not a defence.
+  ALARP is the safety-engineering counterweight to FAIR. FAIR: ``risk costs \$X/yr, spend up to \$X/yr.'' ALARP: ``keep spending \emph{past} that point until the next pound buys disproportionately little safety.'' Legal root: \emph{Edwards v.\ National Coal Board} (1949). Codified in HSE R2P2 (2001); IEC 61508-5:2010 Annex C (informative) describes the same tolerable-risk / ALARP model. Left diagram, top to bottom: intolerable cap (no cost-benefit lets you operate here), broad ALARP region (reduce \emph{if} the cost is not grossly disproportionate), broadly-acceptable floor. The cost-benefit kink: spending tracks risk reduction linearly until diminishing returns, then asymptotes. Duty-holder must \emph{document} they reached the kink --- ``we didn't bother'' is not a defence.
 }
 \end{frame}
 
@@ -483,7 +483,7 @@ UK law (HSWA 1974) requires duty-holders to keep reducing risk \emph{until} furt
 \end{itemize}
 \end{takeawaybox}
 \note{
-  Close the loop: this section is the bridge between the technical sections that came before and the governance sections that follow. The CCE question --- ``if you were the adversary, what would you do?'' --- is the one I want you to leave with. Reinforce that no single methodology is sufficient: heat maps for speed, LOPA for independence math, FAIR for money, Cyber-PHA for safety language, CCE for the worst-case re-engineering. Each maps to a standard: ISO~31000, IEC~61511, O-RA/FAIR, ISA~TR84.00.09, INL CCE. Transition to the next section: ``now that we know what to defend and how badly, the next section asks \emph{who decides} --- governance and standards.''
+  Close the loop: this section is the bridge between the technical sections that came before and the governance sections that follow. The CCE question --- ``if you were the adversary, what would you do?'' --- is the one I want you to leave with. Reinforce that no single methodology is sufficient: heat maps for speed, LOPA for independence math, FAIR for money, Cyber-PHA for safety language, CCE for the worst-case re-engineering. Each maps to a standard: ISO~31000, IEC~61511, O-RA/FAIR, ISA~TR84.00.09, INL CCE. Transition to the next section: ``now that we know what to defend and how badly, the next section asks \emph{how} --- layered controls, defense in depth.''
 }
 \end{frame}
 
