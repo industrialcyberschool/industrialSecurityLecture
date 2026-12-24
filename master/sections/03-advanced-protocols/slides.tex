@@ -22,23 +22,25 @@
 
 \begin{frame}{S7commPlus -- The Encrypted-ish Successor}
 \centering
-\begin{tikzpicture}[node distance=1mm]
-  \node[isbox, fill=isOT!10, draw=isOT, minimum width=60mm, minimum height=6mm, font=\scriptsize] (eth) {Ethernet};
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=60mm, minimum height=6mm, font=\scriptsize, above=of eth] (ip) {IP};
-  \node[isbox, fill=isOT!20, draw=isOT, minimum width=60mm, minimum height=6mm, font=\scriptsize, above=of ip] (tcp) {TCP (port 102)};
-  \node[isbox, fill=isPLC!20, draw=isPLC, minimum width=60mm, minimum height=6mm, font=\scriptsize, above=of tcp] (cotp) {ISO 8073 (TPKT/COTP)};
-  \node[isbox, fill=isPLC!30, draw=isPLC, minimum width=60mm, minimum height=6mm, font=\scriptsize, above=of cotp] (s7p) {S7commPlus (Session-keyed)};
+\vspace*{1.5mm}
+\begin{tikzpicture}[node distance=0.8mm]
+  \node[isbox, fill=isOT!10, draw=isOT, minimum width=64mm, minimum height=5.8mm, font=\footnotesize] (eth) {Ethernet};
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=64mm, minimum height=5.8mm, font=\footnotesize, above=of eth] (ip) {IP};
+  \node[isbox, fill=isOT!20, draw=isOT, minimum width=64mm, minimum height=5.8mm, font=\footnotesize, above=of ip] (tcp) {TCP (port 102)};
+  \node[isbox, fill=isPLC!20, draw=isPLC, minimum width=64mm, minimum height=5.8mm, font=\footnotesize, above=of tcp] (cotp) {ISO 8073 (TPKT/COTP)};
+  \node[isbox, fill=isPLC!30, draw=isPLC, minimum width=64mm, minimum height=5.8mm, font=\footnotesize, above=of cotp] (s7p) {S7commPlus (Session-keyed)};
 \end{tikzpicture}
 \vspace{2mm}
 \begin{importantbox}{Session keys, not real crypto}
-Each session derives a key from challenges in the handshake -- but the key derivation function (KDF) is fixed and reproducible. Several research groups have re-implemented it.
+Each session derives a key from challenges in the handshake -- but the key derivation function (KDF) is fixed and reproducible. Several research groups have re-implemented~it.
 \end{importantbox}
-\source{Biham, E., Bitan, S., Carmel-Veilleux, A., et al., \emph{Rogue7: Rogue Engineering-Station Attacks on S7 Simatic}, Black Hat USA, 2019.}
+\par\vspace{1mm}
+\source{E.\ Biham, S.\ Bitan, A.\ Carmel, A.\ Dankner, U.\ Malin, A.\ Wool, \emph{Rogue7: Rogue Engineering-Station Attacks on S7 Simatic PLCs}, Black Hat USA, 2019.}
 \end{frame}
 
 \begin{frame}[fragile]{S7commPlus Frame Sketch}
 \centering
-\begin{tikzpicture}[x=11mm, y=8mm, font=\scriptsize]
+\begin{tikzpicture}[x=11mm, y=8mm, font=\footnotesize]
   \foreach \x/\w/\name/\col in {0/1/{0x72}/isOT, 1/1/{Ver}/isOT, 2/2/{Len}/isOT, 4/3/{Cmd hdr}/isPLC, 7/2/{Integrity}/isAttack, 9/2/{Payload}/isMute}{
     \draw[fill=\col!15, draw=\col, thick] (\x,0) rectangle ++(\w,1);
     \node[align=center] at (\x+\w/2, 0.5) {\name};
@@ -46,9 +48,10 @@ Each session derives a key from challenges in the handshake -- but the key deriv
 \end{tikzpicture}
 \vspace{2mm}
 \begin{notebox}{Open-source dissectors}
-\texttt{python-s7commplus} (gymgle, 2018) and \texttt{Plc4j} / \texttt{Plc4go} (Apache) both implement S7commPlus enough to read tags. Wireshark has a partial dissector.
+\texttt{S7CommPlusDriver} (T.\ Wiens, C\#) reads symbolic tags on S7-1200/1500; mainline Wireshark has none, but an out-of-tree plugin by the same author dissects S7commPlus.
 \end{notebox}
-\source{Lei, C.\ et al., \emph{S7commPlus reverse engineering}, 2017--2020 \textbar{} Wireshark \texttt{s7comm-plus} dissector (\texttt{epan/dissectors/packet-s7comm-plus.c}).}
+\par\vspace{1mm}
+\source{C.\ Lei, D.\ Li, L.\ Ma, \emph{The Spear to Break the Security Wall of S7CommPlus}, Black Hat Europe, Dec 2017 \textbar{} T.\ Wiens, s7comm-plus Wireshark plugin (out-of-tree), \url{https://sourceforge.net/projects/s7commwireshark/} \textbar{} T.\ Wiens, \url{https://github.com/thomas-v2/S7CommPlusDriver}.}
 \end{frame}
 
 \section{IEC 61850 Stack}
@@ -62,24 +65,26 @@ Each session derives a key from challenges in the handshake -- but the key deriv
 \end{tikzpicture}
 \vspace{2mm}
 \begin{importantbox}{GOOSE has no authentication by default}
-Multicast L2 frames, 3\,ms total transfer time (IEC 61850-5 type 1A trip), sequence-number anti-replay only. IEC 62351 adds signatures but adoption in production substations is rare.
+Multicast L2 frames, 3\,ms transfer time (IEC 61850-5 type 1A trip, class P2/P3), sequence-number anti-replay only. IEC 62351 adds signatures but adoption in production substations is rare.
 \end{importantbox}
+\par\vspace{1mm}
 \source{IEC 61850 (multipart) \textbar{} IEC 62351 (security for TC 57 protocols).}
 \end{frame}
 
 \begin{frame}{GOOSE Frame Anatomy}
 \centering
 \begin{tikzpicture}[x=10mm, y=8mm, font=\scriptsize]
-  \foreach \x/\w/\name/\col in {0/2/{ETH header}/isMute, 2/1/{AppID}/isOT, 3/1/{Len}/isOT, 4/2/{Reserved}/isMute, 6/4/{goosePdu (ASN.1)}/isAccent}{
+  \foreach \x/\w/\name/\col in {0/2/{ETH header}/isMute, 2/1.4/{AppID}/isOT, 3.4/1.2/{Len}/isOT, 4.6/2/{Reserved}/isMute, 6.6/4/{goosePdu (ASN.1)}/isAccent}{
     \draw[fill=\col!15, draw=\col, thick] (\x,0) rectangle ++(\w,1);
-    \node[align=center] at (\x+\w/2, 0.5) {\name};
+    \node[text height=1.6ex, text depth=.4ex] at (\x+\w/2, 0.5) {\name};
   }
 \end{tikzpicture}
 \vspace{2mm}
 \begin{notebox}{Known weakness}
 A spoofed GOOSE with a higher \texttt{stNum} (status number) is accepted instantly. Without IEC 62351-6, the only mitigation is L2 isolation.
 \end{notebox}
-\source{C.\ Kush, A.\ Ahmadian, P.\ Mahgoub, et al., academic GOOSE attack papers 2010--2018.}
+\par\vspace{1mm}
+\source{N.\ Kush, E.\ Ahmed, M.\ Branagan, E.\ Foo, \emph{Poisoned GOOSE: Exploiting the GOOSE Protocol}, AISC 2014, CRPIT vol.\ 149.}
 \end{frame}
 
 \section{MMS \& DLMS/COSEM}
@@ -94,12 +99,13 @@ A spoofed GOOSE with a higher \texttt{stNum} (status number) is accepted instant
 \begin{notebox}{Why MMS matters}
 The HMI's read/write of named variables flows through MMS. If you can spoof or replay MMS, you can drive the IED's behaviour from the operator's perspective.
 \end{notebox}
+\par\vspace{1mm}
 \source{ISO 9506 (Parts 1 and 2) \textbar{} IEC 62351-4.}
 \end{frame}
 
 \begin{frame}{DLMS/COSEM -- Smart Meters}
 \centering
-\begin{tikzpicture}[node distance=10mm]
+\begin{tikzpicture}[node distance=10mm, isbox/.append style={inner xsep=2mm}]
   \node[isbox, fill=isOT!15, draw=isOT, font=\small] (m) {Smart meter};
   \node[isbox, fill=isAccent!15, draw=isAccent, right=of m, font=\small, minimum width=24mm] (con) {Concentrator};
   \node[isbox, fill=isPLC!15, draw=isPLC, right=of con, font=\small, minimum width=24mm] (hes) {HES (Head-end)};
@@ -109,6 +115,7 @@ The HMI's read/write of named variables flows through MMS. If you can spoof or r
 \begin{notebox}{Authentication levels}
 DLMS defines mechanism IDs 0--7 (IEC 62056-5-3): 0 = none, 1 = LLS (shared password), 2--7 = HLS variants (MD5, SHA-1, GMAC, SHA-256, ECDSA). German rollout (BSI TR-03109) mandates Gateway with X.509 + AES-GCM.
 \end{notebox}
+\par\vspace{1mm}
 \source{IEC 62056 (DLMS/COSEM Blue/Green/Yellow/White books) \textbar{} BSI TR-03109.}
 \end{frame}
 
@@ -117,7 +124,6 @@ DLMS defines mechanism IDs 0--7 (IEC 62056-5-3): 0 = none, 1 = LLS (shared passw
 \begin{frame}[fragile]{Custom Scapy Layer (sketch)}
 \begin{lstlisting}[language=Python]
 from scapy.all import Packet, ByteField, ShortField, bind_layers, TCP
-
 class MyVendor(Packet):
     name = "MyVendor"
     fields_desc = [
@@ -125,7 +131,6 @@ class MyVendor(Packet):
         ByteField("version", 1),
         ShortField("length", None),
     ]
-
 bind_layers(TCP, MyVendor, sport=27015)
 bind_layers(TCP, MyVendor, dport=27015)
 \end{lstlisting}
@@ -133,23 +138,25 @@ bind_layers(TCP, MyVendor, dport=27015)
 \begin{tipbox}{First step}
 Capture a known-good session, hex-edit one byte at a time, replay -- watch the device's reaction. That tells you which fields gate what.
 \end{tipbox}
+\par\vspace{1mm}
 \source{P.\ Biondi et al., \emph{Scapy} project documentation, \url{https://scapy.readthedocs.io} \textbar{} Scapy contrib ICS modules (Modbus, ENIP/CIP).}
 \end{frame}
 
 \begin{frame}{Fuzzing ICS Protocols}
 \centering
-\begin{tikzpicture}[node distance=6mm]
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=30mm, font=\small] (corp) {Corpus capture};
-  \node[isbox, fill=isAccent!15, draw=isAccent, right=of corp, minimum width=30mm, font=\small] (mut) {Mutator};
-  \node[isbox, fill=isPLC!15, draw=isPLC, right=of mut, minimum width=30mm, font=\small] (tgt) {Target PLC\\(bench only)};
-  \node[isbox, fill=isAttack!15, draw=isAttack, right=of tgt, minimum width=30mm, font=\small] (mon) {Crash monitor};
+\begin{tikzpicture}[node distance=8mm, isbox/.append style={inner xsep=2mm}]
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=26mm, font=\small] (corp) {Corpus capture};
+  \node[isbox, fill=isAttack!15, draw=isAttack, right=of corp, minimum width=26mm, font=\small] (mut) {Mutator};
+  \node[isbox, fill=isPLC!15, draw=isPLC, right=of mut, minimum width=26mm, font=\small] (tgt) {Target PLC\\(bench only)};
+  \node[isbox, fill=isNet!15, draw=isNet, right=of tgt, minimum width=26mm, font=\small] (mon) {Crash monitor};
   \draw[flow] (corp) -- (mut); \draw[flow] (mut) -- (tgt); \draw[flow] (tgt) -- (mon);
 \end{tikzpicture}
 \vspace{2mm}
 \begin{warnbox}{Bench only}
 Industrial devices crash on malformed input -- often by tripping the safety system. \emph{Never} fuzz production. Use a spare unit on a private VLAN.
 \end{warnbox}
-\source{Tools: \texttt{boofuzz}, \texttt{kitty}/\texttt{katnip}, AFL++ for TCP harnesses.}
+\par\vspace{1mm}
+\source{J.\ Pereyda, \texttt{boofuzz} project documentation, \url{https://boofuzz.readthedocs.io} \textbar{} A.\ Fioraldi, D.\ Maier, H.\ Ei\ss{}feldt, M.\ Heuse, \emph{AFL++: Combining Incremental Steps of Fuzzing Research}, USENIX WOOT, 2020.}
 \end{frame}
 
 \begin{frame}{Implementation Defects to Watch}
@@ -160,7 +167,8 @@ Industrial devices crash on malformed input -- often by tripping the safety syst
   \item Hard-coded session keys after firmware update (multiple vendors).
   \item ICS PSIRT disclosures often reveal these for one product but the same code is in twenty others.
 \end{itemize}
-\source{Forescout Vedere Labs, \emph{Project Memoria}: Ripple20, URGENT/11, NUCLEUS:13, NAME:WRECK, INFRA:HALT.}
+\vspace{1.5mm}
+\source{JSOF, \emph{Ripple20}, 2020 \textbar{} Armis, \emph{URGENT/11}, 2019 \textbar{} Forescout, \emph{Project Memoria} (AMNESIA:33, NUMBER:JACK, NAME:WRECK, NUCLEUS:13, INFRA:HALT), 2020--21.}
 \end{frame}
 
 \section{Defensive View}
@@ -185,7 +193,8 @@ DLMS/COSEM   & AARQ, COSEM class IDs      & encrypted, depending on level \\
 \begin{notebox}{Implication}
 Span-port IDS gives full visibility on legacy plaintext stacks and only partial visibility on session-keyed stacks. Plan host telemetry for the latter.
 \end{notebox}
-\source{Zeek Project, \emph{Zeek Network Monitor}, \url{https://zeek.org} \textbar{} CISA \texttt{cisagov/icsnpp} ICS protocol parsers \textbar{} MITRE ATT\&CK for ICS (v14, 2024).}
+\par\vspace{1mm}
+\source{Zeek Project, \emph{Zeek Network Monitor}, \url{https://zeek.org} \textbar{} CISA \texttt{cisagov/icsnpp} ICS protocol parsers \textbar{} MITRE ATT\&CK for ICS (v20, Oct 2026).}
 \end{frame}
 
 %% Frame 1: IEC 62351 / 62443-3-3 standards anchor
@@ -197,84 +206,89 @@ Span-port IDS gives full visibility on legacy plaintext stacks and only partial 
   \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=120mm, font=\small, below=of a] (b)
     {\textbf{IEC 62351-6} \ GOOSE/SV authentication --- per-message signature, R-GOOSE};
   \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=120mm, font=\small, below=of b] (c)
-    {\textbf{IEC 62443-3-3 SR 1.x/3.x} \ identification, use control, integrity the protocol must support};
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=120mm, font=\small, below=of c] (d)
+    {\textbf{IEC 62443-3-3 SR 1.x/3.x} \ identification, use control, integrity requirements};
+  \node[isbox, fill=isMute!15, draw=isMute, minimum width=120mm, font=\small, below=of c] (d)
     {\textbf{Retrofit reality} \ S7commPlus (vendor), 61850 (62351), DLMS (62056-5-3 GMAC)};
 \end{tikzpicture}
 \par\vspace{2mm}
 {\footnotesize 62351 is the bolt-on crypto layer for the TC~57 protocols; 62443-3-3 fixes \emph{which} system requirements (SR) the deployed protocol must meet at each security level.}
-\source{IEC 62351 (multipart) \textbar{} IEC 62443-3-3:2013 SR\,1--7 \textbar{} IEC 62056-5-3.}
+\par\vspace{3mm}
+\source{IEC 62351 (multipart) \textbar{} IEC 62443-3-3:2013, FR\,1--7 (SRs) \textbar{} IEC 62056-5-3.}
 \note{
   This is the spine for the whole section. 62351 retrofits crypto onto protocols designed in the 1990s with zero security; 62443-3-3 is the system-level checklist of foundational requirements (FR1 identification \& authentication, FR3 system integrity, FR4 data confidentiality) that the deployed protocol must satisfy at SL 1--4. Make the split explicit: 62351 is the mechanism, 62443-3-3 is the requirement that drives whether you must turn it on. Stress that adoption lags badly --- most substations and meters run the plaintext base protocol because the retrofit costs latency and key management. S7commPlus is the odd one out: vendor-proprietary crypto, no 62351 coverage. Transition: ``Start with the one that pretends to be secure --- S7commPlus.''
 }
 \end{frame}
 
 %% Frame 2: S7commPlus anti-replay internals
-\begin{frame}[fragile]{S7commPlus anti-replay --- challenge/response internals}
+\begin{frame}[fragile]{S7commPlus anti-replay -- challenge/response internals}
 \centering
-\begin{tikzpicture}[x=9mm, y=7mm, font=\scriptsize]
-  \foreach \x/\w/\name/\col in {0/1/{0x72}/isOT, 1/1/{Ver\,0x03}/isOT, 2/2/{Len}/isOT, 4/2/{Opcode}/isPLC, 6/3/{Integrity (digest)}/isAttack, 9/3/{Payload}/isMute}{
+\begin{tikzpicture}[x=9mm, y=8mm, font=\scriptsize]
+  \foreach \x/\w/\name/\col in {0/1.2/{0x72}/isOT, 1.2/1.2/{Ver\\0x03}/isOT, 2.4/2/{Len}/isOT, 4.4/2/{Opcode}/isPLC, 6.4/3/{Integrity (digest)}/isAttack, 9.4/3/{Payload}/isMute}{
     \draw[fill=\col!15, draw=\col, thick] (\x,0) rectangle ++(\w,1);
-    \node[align=center] at (\x+\w/2, 0.5) {\name};
+    \node[align=center, text width=\w*9mm-1.5mm, inner sep=0.5pt, font=\scriptsize\linespread{0.9}\selectfont] at (\x+\w/2, 0.5) {\name};
   }
 \end{tikzpicture}
-\par\vspace{0.5mm}
-{\footnotesize The \emph{integrity} field is a keyed digest over opcode + payload --- the per-session anti-replay/anti-tamper guard.}
-\par\vspace{0.5mm}
+\par\vspace{-0.5mm}
+{\footnotesize \emph{Integrity} = keyed digest over opcode + payload (per-session anti-replay).}
+\par\vspace{-0.5mm}
 \begin{importantbox}{Why early versions were defeated}
 The handshake digest (\texttt{0x011d}/\texttt{0x011e}) derives a session key from a server \emph{challenge}, but the KDF and seed constants are baked into the firmware --- so the per-session integrity field is \emph{recomputable offline}. Capture one challenge, replay with a valid digest.
 \end{importantbox}
-\begin{notebox}{Hardening (v3 protocol, S7-1500 FW $\geq$ 2.x)}
-Later firmware adds a non-derivable nonce and binds the digest to TLS transport --- the offline-recompute path closes; legacy units in compatibility mode stay exposed.
-\end{notebox}
-\source{Lei, C.\ et al., \emph{S7commPlus reverse engineering}, 2017--2020 \textbar{} Cheng, L., \emph{Wireshark s7comm-plus dissector notes}.}
+\begin{tipbox}{Hardening (TLS, TIA Portal V17+ firmware)}
+S7-1500 FW V2.9 / S7-1200 FW V4.5 wrap the session in TLS --- the offline-recompute path closes; legacy units and legacy-mode connections stay exposed.
+\end{tipbox}
+\source{C.\ Lei, D.\ Li, L.\ Ma, \emph{The Spear to Break the Security Wall of S7CommPlus}, Black Hat Europe, Dec 2017 \textbar{} T.\ Wiens, \emph{S7CommPlusDriver} (TLS firmware requirements).}
 \note{
-  This is the depth jump from the Bachelor view. The earlier frame in this deck says ``session keying is reproducible'' --- here we say exactly why. The integrity field is a keyed digest over opcode+payload, intended as anti-replay/anti-tamper. The defeat is not a crypto break: the KDF inputs (challenge) are observable on the wire and the KDF constants are static in firmware, so an attacker reconstructs the same key the PLC will. Emphasise the difference between obfuscation and authentication: a key both endpoints can derive from public data authenticates nobody. The byte sketch is deliberately simplified --- real frames carry TLV item lists --- but the integrity field's position relative to opcode/payload is the load-bearing detail. Mitigation only lands when the digest is bound to a transport secret the attacker cannot derive. Transition: ``S7commPlus at least tries; GOOSE ships sub-4ms frames with a sequence counter and nothing else.''
+  This is the depth jump from the Bachelor view. The earlier frame in this deck says ``session keying is reproducible'' --- here we say exactly why. The integrity field is a keyed digest over opcode+payload, intended as anti-replay/anti-tamper. The defeat is not a crypto break: the KDF inputs (challenge) are observable on the wire and the KDF constants are static in firmware, so an attacker reconstructs the same key the PLC will. Emphasise the difference between obfuscation and authentication: a key both endpoints can derive from public data authenticates nobody. The byte sketch is deliberately simplified --- real frames carry TLV item lists --- but the integrity field's position relative to opcode/payload is the load-bearing detail. Mitigation only lands when the digest is bound to a transport secret the attacker cannot derive. Transition: ``S7commPlus at least tries; GOOSE ships 3\,ms-class trip frames with a sequence counter and nothing else.''
 }
 \end{frame}
 
 %% Frame 3: IEC 61850 GOOSE/SV timing & spoofing
 \begin{frame}{GOOSE/SV timing window and the spoofing race}
 \centering
-\begin{tikzpicture}[font=\scriptsize, node distance=0mm, scale=0.8, transform shape]
+\begin{tikzpicture}[font=\footnotesize, x=9mm, y=6mm]
   \draw[axisline] (0,0) -- (9.2,0) node[right] {t};
-  \foreach \x/\lbl/\dt in {0.4/{stNum=7}/T0=2ms, 1.9/{retx}/T1=4ms, 3.8/{retx}/8ms, 6.2/{stable}/$\to T_{\max}$}{
+  \foreach \x/\lbl in {0.4/{stNum=7}, 1.9/{retx}, 3.8/{retx}, 6.2/{retx}, 8.6/{stable}}{
     \draw[isOT, thick] (\x,0.05) -- (\x,0.8);
-    \node[isOT, font=\tiny, anchor=south] at (\x,0.8) {\lbl};
-    \node[isMute, font=\tiny, anchor=north] at (\x,-0.05) {\dt};
+    \node[isOT, font=\footnotesize, anchor=south] at (\x,0.8) {\lbl};
   }
-  \draw[attack] (2.85,1.25) -- (2.85,0.1);
-  \node[isAttack, font=\tiny\bfseries, anchor=south] at (2.85,1.25)
+  % retransmission intervals sit between the ticks, below the axis
+  \foreach \x/\dt in {1.15/{T\textsubscript{1} (shortest)}, 2.85/{T\textsubscript{2}}, 5.0/{T\textsubscript{3}}, 7.4/{T\textsubscript{0} heartbeat}}{
+    \node[isMute, font=\footnotesize, anchor=north] at (\x,-0.05) {\dt};
+  }
+  \draw[attack] (2.85,1.65) -- (2.85,0.1);
+  \node[isAttack, font=\footnotesize\bfseries, anchor=south] at (2.85,1.65)
     {spoof stNum=8 wins};
 \end{tikzpicture}
-\par\vspace{1mm}
+\par\vspace{0.5mm}
 \begin{importantbox}{The spoofing window}
-Each event triggers a burst of retransmissions (\texttt{stNum}++, \texttt{sqNum}=0). A forged frame with a \emph{higher} \texttt{stNum} is trusted instantly --- no origin check, no time to react inside the 3ms trip budget.
+Each event starts a retransmission burst (\texttt{stNum}++, \texttt{sqNum}=0). A forged frame with a \emph{higher} \texttt{stNum} is trusted at once --- no origin check, no time to~react.
 \end{importantbox}
-\begin{notebox}{Mitigation: IEC 62351-6 / R-GOOSE}
-Per-message signing (R-GOOSE over UDP/IP) authenticates the publisher and seals \texttt{stNum}/\texttt{sqNum}; verify latency must still fit the 3ms P1 budget --- HW MAC, not RSA.
-\end{notebox}
-\source{IEC 61850-8-1 / IEC 61850-90-5 (R-GOOSE) \textbar{} IEC 62351-6:2020.}
+\begin{tipbox}{Mitigation: IEC 62351-6 / R-GOOSE}
+Per-message signing (R-GOOSE over UDP/IP) authenticates the publisher and seals \texttt{stNum}/\texttt{sqNum}; verify latency must still fit the 3\,ms type-1A budget --- HW MAC, not RSA.
+\end{tipbox}
+\source{IEC 61850-8-1 (retransmission times T\textsubscript{0}--T\textsubscript{3}) / IEC 61850-90-5 (R-GOOSE) \textbar{} IEC 61850-5 (type 1A, P2/P3) \textbar{} IEC 62351-6:2020.}
 \note{
-  Master-level GOOSE: the Bachelor view stopped at ``higher stNum is accepted.'' Here we make the timing concrete. stNum increments on every state change and resets sqNum to 0; between events sqNum just counts retransmissions. The publisher floods retransmits at shrinking intervals (T0~2ms growing toward a stable ~16ms-1s heartbeat). The attacker only needs to inject one frame with stNum greater than the legitimate counter during that burst --- the subscriber accepts the newest state with no source authentication. Tie the impossibility of naive defence to the timing class: trip messages are performance class P1, 3ms transfer time, so you cannot afford asymmetric crypto on the verify path. That is why 62351-6 specifies a MAC/signature scheme amenable to hardware acceleration, and why R-GOOSE matters when the message must leave the L2 segment. Ask students: what does signing buy you if the key is shared substation-wide? (Answer: integrity, not non-repudiation --- segue to key management.) Transition: ``Same key-management problem at scale --- millions of meters running DLMS/COSEM.''
+  Master-level GOOSE: the Bachelor view stopped at ``higher stNum is accepted.'' Here we make the timing concrete. stNum increments on every state change and resets sqNum to 0; between events sqNum just counts retransmissions. After an event the publisher retransmits after the shortest interval T1, then at growing intervals T2, T3, back to the stable heartbeat T0 (in IEC 61850-8-1 T0 is the stable-state interval; actual values are publisher configuration). The attacker only needs to inject one frame with stNum greater than the legitimate counter during that burst --- the subscriber accepts the newest state with no source authentication. Tie the impossibility of naive defence to the timing class: trip messages are type 1A, performance class P2/P3, 3\,ms transfer time (IEC 61850-5), so you cannot afford asymmetric crypto on the verify path. That is why 62351-6 specifies a MAC/signature scheme amenable to hardware acceleration, and why R-GOOSE matters when the message must leave the L2 segment. Ask: what does signing buy if the key is shared substation-wide? (Integrity, not non-repudiation.) Transition: ``Same key-management problem at scale --- millions of meters running DLMS/COSEM.''
 }
 \end{frame}
 
 %% Frame 4: DLMS/COSEM & smart-metering security
-\begin{frame}{DLMS/COSEM --- association, HLS-GMAC, key hierarchy}
+\begin{frame}{DLMS/COSEM -- association, HLS-GMAC, key hierarchy}
 \centering
 \begin{tikzpicture}[node distance=7mm, font=\scriptsize]
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=24mm] (c) {Client (HES)};
   \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=24mm, right=40mm of c] (m) {Meter (server)};
-  \draw[flow] ([yshift=3mm]c.east) -- node[above, font=\tiny, yshift=0.5mm] {AARQ + auth-value} ([yshift=3mm]m.west);
-  \draw[flow] ([yshift=-3mm]m.west) -- node[below, font=\tiny, yshift=-0.5mm] {AARE + StoC (challenge)} ([yshift=-3mm]c.east);
+  \draw[flow] ([yshift=3mm]c.east) -- node[above, font=\scriptsize, yshift=0.5mm] {AARQ + auth-value} ([yshift=3mm]m.west);
+  \draw[flow] ([yshift=-3mm]m.west) -- node[below, font=\scriptsize, yshift=-0.5mm] {AARE + StoC (challenge)} ([yshift=-3mm]c.east);
 \end{tikzpicture}
 \par\vspace{1.5mm}
 {\footnotesize Key hierarchy: \textbf{Master Key} (KEK) wraps $\rightarrow$ \textbf{AK} (authentication, HLS-GMAC) and \textbf{EK} (encryption, AES-128-GCM), each per-association.}
 \par\vspace{1.5mm}
 \begin{notebox}{Metering attack surface}
-HLS level 5 (GMAC): forged StoC/CtoS or nonce reuse breaks the GCM auth; a leaked global broadcast EK (firmware extraction) decrypts whole concentrator segments. Low-Level Security (shared password) and security-suite-0 fallbacks remain the practical entry. BSI TR-03109 forces the gateway to terminate this in tamper-resistant HW.
+HLS level 5 (GMAC): forged StoC/CtoS or nonce reuse breaks the GCM auth; a leaked global broadcast EK (firmware extraction) decrypts whole concentrator segments. \mbox{Low-Level} Security (shared password) and security-suite-0 fallbacks remain the practical entry. BSI TR-03109 forces the gateway to terminate this in tamper-resistant~HW.
 \end{notebox}
+\par\vspace{1mm}
 \source{IEC 62056-5-3 (DLMS green book) \textbar{} IEC 62056-6-2 security suites \textbar{} BSI TR-03109-1.}
 \note{
   Deepens the Bachelor auth-level list into the actual mechanism. The Application Association (AARQ/AARE) negotiates the authentication mechanism and exchanges the challenge for HLS; the auth-value carries the response. HLS-GMAC (mechanism 5) uses AES-GCM in MAC-only mode keyed by AK with a 12-byte IV = system-title || invocation-counter --- so invocation-counter monotonicity is security-critical; a reset or wrap enables nonce reuse and forgery. Walk the key hierarchy: a master/KEK wraps the per-association AK and EK; security suite 1 adds AES-GCM-128 for confidentiality. The brutal failure mode is the global broadcast key shared across a population --- one firmware extraction compromises a whole segment, exactly the systemic risk regulators fear. BSI TR-03109 answers this by mandating a Smart Meter Gateway with X.509 + secure element so keys never live in the cheap meter. Ask: why is the invocation counter the most attacked field? (Nonce reuse in GCM is catastrophic.) Close the section here.
@@ -286,15 +300,15 @@ HLS level 5 (GMAC): forged StoC/CtoS or nonce reuse breaks the GCM auth; a leake
 \begin{takeawaybox}{Advanced protocols, in one breath}
 \begin{itemize}\setlength{\itemsep}{2pt}
   \item S7commPlus session keying is reproducible -- treat it as obfuscation, not crypto.
-  \item GOOSE has no authentication by default; IEC 62351 changes this but adoption is rare.
-  \item MMS and DLMS/COSEM both bolted security on later; rollouts have known weak modes.
+  \item GOOSE has no authentication by default; IEC 62351 changes this but adoption is~rare.
+  \item MMS and DLMS/COSEM both bolted security on later; rollouts have known weak~modes.
   \item Custom dissectors (Scapy, Wireshark) unlock visibility on niche vendor protocols.
   \item Fuzz only on bench equipment -- production devices crash unsafely.
 \end{itemize}
 \end{takeawaybox}
 \end{frame}
 
-\referencesframe{
+\referencesframe{\setlength{\itemsep}{0pt}% tighter than the list default: keeps the last entry clear of the footer
   \item \emph{Cross-reference (prerequisites):} Bachelor \S\,04 (\emph{Protocols}) introduces Modbus, S7, OPC UA and IEC 61850 at the basic level; this section pushes into security internals.
   \item IEC 61850 (multipart). \emph{Communication networks and systems for power utility automation}.
   \item IEC 62351 (multipart), incl.\ IEC 62351-6:2020. \emph{Security for IEC TC 57 protocols}.
@@ -303,15 +317,15 @@ HLS level 5 (GMAC): forged StoC/CtoS or nonce reuse breaks the GCM auth; a leake
   \item BSI TR-03109. \emph{Smart Metering System Specifications}.
   \item Beresford, D. \emph{Exploiting Siemens Simatic S7 PLCs}, BlackHat USA, 2011.
   \item Gordeychik, S. \emph{SCADA StrangeLove} talks and tools, 2014--2018.
-  \item Lei, C.\ et al. Reverse-engineering of S7commPlus, academic papers, 2017--2020.
-  \item Forescout Vedere Labs. \emph{Project Memoria} -- Ripple20, URGENT/11, NUCLEUS:13, NAME:WRECK, INFRA:HALT.
-  \item Wireshark Foundation. ICS protocol dissectors (incl.\ \texttt{packet-s7comm-plus.c}).
+  \item Lei, C., Li, D., Ma, L. \emph{The Spear to Break the Security Wall of S7CommPlus}, Black Hat Europe, Dec 2017.
+  \item Forescout Research Labs. \emph{Project Memoria} -- AMNESIA:33, NUMBER:JACK, NAME:WRECK, NUCLEUS:13, INFRA:HALT, 2020--21; JSOF, \emph{Ripple20}, 2020; Armis, \emph{URGENT/11}, 2019.
+  \item Wiens, T. s7comm-plus Wireshark plugin (out-of-tree), \url{https://sourceforge.net/projects/s7commwireshark/}.
   \item Biondi, P.\ et al. \emph{Scapy}, \url{https://scapy.readthedocs.io}; ICS contrib modules.
-  \item \texttt{boofuzz} project (Joshua Pereyda). \url{https://boofuzz.readthedocs.io}.
+  \item \texttt{boofuzz} project (Joshua Pereyda). \url{https://boofuzz.readthedocs.io}; Fioraldi, A.\ et al. \emph{AFL++}, USENIX WOOT, 2020.
   \item Apache Software Foundation. \emph{Plc4x} (Plc4j, Plc4go, Plc4py).
   \item Zeek Project. \emph{Zeek Network Monitor}, \url{https://zeek.org}.
   \item CISA. \texttt{cisagov/icsnpp} -- ICS Network Protocol Parsers for Zeek.
-  \item MITRE. \emph{ATT\&CK for ICS}, v14, 2024.
+  \item MITRE. \emph{ATT\&CK for ICS}, v20, Oct 2026.
 }
 
 \closingframe

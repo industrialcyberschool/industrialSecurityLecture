@@ -52,17 +52,18 @@
 \begin{frame}{IEC 62443 anchor for this section}
 \centering
 \begin{tikzpicture}[node distance=2mm]
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small] (a)
+  \node[isbox, fill=isOT!15, draw=isOT, text width=112mm, align=center, inner xsep=3mm, font=\small] (a)
     {\textbf{62443-1-1} \ Concepts \& terminology --- the model and the words};
-  \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=110mm, font=\small, below=of a] (b)
+  \node[isbox, fill=isPLC!15, draw=isPLC, text width=112mm, align=center, inner xsep=3mm, font=\small, below=of a] (b)
     {\textbf{62443-1-2} \ Master glossary --- one definition of every term};
-  \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=110mm, font=\small, below=of b] (c)
+  \node[isbox, fill=isAccent!15, draw=isAccent, text width=112mm, align=center, inner xsep=3mm, font=\small, below=of b] (c)
     {\textbf{62443-3-3} \ System security requirements --- maps onto components below};
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=110mm, font=\small, below=of c] (d)
+  \node[isbox, fill=isNet!15, draw=isNet, text width=112mm, align=center, inner xsep=3mm, font=\small, below=of c] (d)
     {\textbf{62443-4-2} \ Component requirements (PLC, RTU, HMI, SIS, gateway)};
 \end{tikzpicture}
 \par\vspace{2mm}
-{\footnotesize When this section names a device (PLC, RTU, HMI, historian, SIS), \,62443-4-2 says what it must do; \,62443-3-3 says how it fits the system.}
+{\footnotesize For every device in this section, 62443-4-2 says what it must do and 62443-3-3 how it fits the system.}
+\par\vspace{1mm}
 \source{IEC 62443-1-1:2009 \textbar{} IEC 62443-1-2 (CDV, 2024) \textbar{} IEC 62443-3-3:2013 \textbar{} IEC 62443-4-2:2019.}
 \note{
   Anchor every component name in this section back to 62443. The standard is the spine; do not let students treat ``PLC'' as a vendor word --- 62443-4-2 specifies what makes something a 62443-compliant PLC (FRs 1--7, capability levels SL-C 1--4). The 1-2 master glossary settles every term we use; if a student argues over a definition this term, send them to 1-2 first. The 3-3 system requirements are the ones we will revisit in Section 08 (defense-in-depth). Pre-empt the misconception that 62443 is just paperwork --- it is the only standard family that names the device classes you can see on a factory floor. Transition: ``Open the standard --- here is the canonical control loop it talks about.''
@@ -75,36 +76,37 @@
 \centering
 \begin{tikzpicture}[node distance=14mm]
   \node[process, minimum width=32mm, font=\small] (proc) {Physical Process};
-  \node[sensor, below=14mm of proc] (sens) {Sensor};
+  \node[sensor, below=14mm of proc, font=\small, minimum height=8mm] (sens) {Sensor};
   \node[plc, right=20mm of sens] (plc) {PLC};
-  \node[actuator, right=20mm of proc] (act) {Actuator};
+  \node[actuator, right=20mm of proc, font=\small, minimum height=8mm] (act) {Actuator};
   \draw[flow] (proc.south) -- (sens.north) node[midway, left, font=\scriptsize] {measure};
   \draw[flow] (sens.east) -- (plc.west) node[midway, above, font=\scriptsize] {signal};
   \draw[flow] (plc.north) -- (act.south) node[midway, right, font=\scriptsize] {command};
   \draw[flow] (act.west) -- (proc.east) node[midway, above, font=\scriptsize] {actuate};
-  \node[isbox, fill=isAccent!10, draw=isAccent, below=14mm of plc, font=\scriptsize, align=left]
-    {Cycle:\\10\,$\mu$s -- 100\,ms\\Deterministic};
+  \node[isbox, fill=isMute!10, draw=isMute, below=8mm of plc, font=\scriptsize, align=center, inner sep=2mm] (cyc)
+    {PLC scan cycle:\\10\,$\mu$s -- 100\,ms, deterministic};
+  \draw[isMute, thick, densely dotted] (plc.south) -- (cyc.north);
 \end{tikzpicture}
 \note{
   Walk them through the loop physically: a thermocouple drops 4--20\,mA into an analog input card, the PLC scans, the output card drives a contactor, the contactor opens a valve. Pre-empt the IT-brain misconception: in OT, input is \emph{polled} every cycle, not event-driven --- a missed sensor edge between scans is simply lost. A war story I tell: a Siemens S7-300 in a brewery whose cycle slowed from 8 to 60\,ms after someone added a \emph{single} chatty Modbus poll, and the dosing valve started overshooting. Ask the room: ``where in this loop would \emph{you} attack?'' --- they will say PLC, the right answer is usually the sensor or the engineering link. Transition: next slide opens the PLC box itself.
 }
 \end{frame}
 
-\begin{frame}{Sensors --- How the Plant Talks to the PLC}
+\begin{frame}{Sensors -- How the Plant Talks to the PLC}
 \centering
 \begin{tikzpicture}[node distance=2mm]
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small, align=left] (a)
+  \node[isbox, fill=isOT!15, draw=isOT, text width=118mm, inner xsep=3mm, font=\small, align=left] (a)
     {\textbf{Analog} (continuous values, like an ADC reading)\\
-     \quad 4--20\,mA current loop (industry default, robust over long cable) \,$\bullet$ \,0--10\,V\\
-     \quad RTD / thermocouple (temperature) \,$\bullet$ \,strain gauge, vibration, level};
-  \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=110mm, font=\small, align=left, below=of a] (b)
+     \quad 4--20\,mA current loop (industry default, robust over long cable); 0--10\,V\\
+     \quad RTD / thermocouple (temperature); strain gauge, vibration, level};
+  \node[isbox, fill=isPLC!15, draw=isPLC, text width=118mm, inner xsep=3mm, font=\small, align=left, below=of a] (b)
     {\textbf{Digital} (discrete on/off, like a GPIO pin)\\
-     \quad 24\,V DC ``DI'' (proximity, limit switch, push-button) \,$\bullet$ \,relay contact\\
-     \quad encoder (pulse train) \,$\bullet$ \,fieldbus message (HART, IO-Link)};
+     \quad 24\,V DC ``DI'' (proximity, limit switch, push-button); relay contact\\
+     \quad encoder (pulse train); fieldbus message (HART, IO-Link)};
 \end{tikzpicture}
 \par\vspace{2mm}
 \begin{notebox}{Security relevance}
-A sensor that lies fools every layer above it. \,4--20\,mA has a built-in tamper signal: 0\,mA = wire cut.
+A lying sensor fools every layer above it. A 4--20\,mA loop flags a cut wire: it reads 0\,mA.
 \end{notebox}
 \source{ISA 5.1-2009 (Instrumentation Symbols) \textbar{} IEC 60381-1:1982 (DC analogue signals for process control, i.e. the 4-20\,mA loop).}
 \note{
@@ -112,20 +114,20 @@ A sensor that lies fools every layer above it. \,4--20\,mA has a built-in tamper
 }
 \end{frame}
 
-\begin{frame}{Actuators --- How the PLC Acts on the Plant}
+\begin{frame}{Actuators -- How the PLC Acts on the Plant}
 \centering
 \begin{tikzpicture}[node distance=3mm]
-  \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=52mm, minimum height=18mm, align=center, font=\small] (a) {\textbf{Discrete}\\\scriptsize relay, contactor, solenoid valve};
-  \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=52mm, minimum height=18mm, align=center, font=\small, right=of a] (b) {\textbf{Modulating}\\\scriptsize VFD, control valve, servo drive};
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=110mm, minimum height=14mm, align=center, font=\small, below=of a, xshift=27mm] (c) {\textbf{Final element} --- the wrench that touches the process};
+  \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=52mm, minimum height=18mm, align=center, font=\small] (a) {\textbf{Discrete}\strut\\\scriptsize relay, contactor, solenoid valve\strut};
+  \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=52mm, minimum height=18mm, align=center, font=\small, right=of a] (b) {\textbf{Modulating}\strut\\\scriptsize VFD, control valve, servo drive\strut};
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, minimum height=14mm, align=center, font=\small, below=of a, xshift=27mm] (c) {\textbf{Final element} --- the wrench that touches the process};
 \end{tikzpicture}
 \par\vspace{2mm}
 \begin{notebox}{Attack target}
 Stuxnet's payload commanded the \emph{VFDs} (variable-frequency drives) running the centrifuges from a compromised Siemens PLC --- the PLC was the foothold, but the final elements are where the physical consequence lived.
 \end{notebox}
-\source{IEC 60534 (Industrial-process control valves) \textbar{} IEC 61800 (Adjustable-speed electrical power drive systems).}
+\source{N.\ Falliere, L.\ O.\ Murchu, E.\ Chien, \emph{W32.Stuxnet Dossier}, v1.4, Symantec, 2011 \textbar{} IEC 60534 (control valves) \textbar{} IEC 61800 (adjustable-speed drives).}
 \note{
-  Two flavours: discrete (binary --- relay open or closed; valve fully open or shut) and modulating (continuous --- VFD speeds, control-valve positions). Stress that the final element is where physics happens; everything else is a digital prelude. Stuxnet's brilliance was that it ignored the PLC's control logic entirely and went straight to the VFDs --- which is why the centrifuges destroyed themselves while every operator screen showed normal readings. Pre-empt the question ``why don't actuators have their own integrity checks?'' --- many do (positioner feedback, motor current, valve travel sensors) but the PLC ignores them by default if not engineered in. Transition: ``The thing wiring sensors to actuators is the PLC.''
+  Two flavours: discrete (binary --- relay open or closed; valve fully open or shut) and modulating (continuous --- VFD speeds, control-valve positions). Stress that the final element is where physics happens; everything else is a digital prelude. Stuxnet did not hack the drives themselves: it injected its own code blocks into the S7-315 PLCs, which then sent rogue frequency setpoints to the VFDs over Profibus while replaying recorded normal values to the operators --- which is why the centrifuges were damaged while the screens showed normal readings. Pre-empt the question ``why don't actuators have their own integrity checks?'' --- many do (positioner feedback, motor current, valve travel sensors) but the PLC ignores them by default if not engineered in. Transition: ``The thing wiring sensors to actuators is the PLC.''
 }
 \end{frame}
 
@@ -141,22 +143,24 @@ Stuxnet's payload commanded the \emph{VFDs} (variable-frequency drives) running 
     \begin{itemize}\scriptsize
       \item Ladder Diagram (LD)
       \item Structured Text (ST)
-      \item Function Block (FBD)
-      \item Sequential Function Chart
-      \item Instruction List \emph{(deprecated, 2013 ed.)}
+      \item Function Block Diagram (FBD)
+      \item Sequential Function Chart (SFC)
+      \item Instruction List (IL), \emph{removed in Ed.\,4}
     \end{itemize}
 \end{itemize}
-{\color{slideMuted}\tiny\textit{Source:} D.\ Morley, ``History of the PLC'', Modicon, 2003 \textbar{} IEC 61131-3:2013.\par}
 \column{0.55\textwidth}
 \centering
 \begin{tikzpicture}[node distance=1mm, scale=0.85, transform shape]
   \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=12mm, minimum height=32mm] (cpu) {\rotatebox{90}{Power}};
   \node[isbox, fill=isPLC!25, draw=isPLC, minimum width=12mm, minimum height=32mm, right=of cpu] (psu) {\rotatebox{90}{CPU}};
-  \node[isbox, fill=white, draw=isPLC, minimum width=12mm, minimum height=32mm, right=of psu] (di) {\rotatebox{90}{DI/DO}};
-  \node[isbox, fill=white, draw=isPLC, minimum width=12mm, minimum height=32mm, right=of di] (ai) {\rotatebox{90}{AI/AO}};
-  \node[isbox, fill=white, draw=isPLC, minimum width=12mm, minimum height=32mm, right=of ai] (com) {\rotatebox{90}{Eth/Ser}};
+  \node[isbox, fill=isLight, draw=isPLC, minimum width=12mm, minimum height=32mm, right=of psu] (di) {\rotatebox{90}{DI/DO}};
+  \node[isbox, fill=isLight, draw=isPLC, minimum width=12mm, minimum height=32mm, right=of di] (ai) {\rotatebox{90}{AI/AO}};
+  \node[isbox, fill=isLight, draw=isPLC, minimum width=12mm, minimum height=32mm, right=of ai] (com) {\rotatebox{90}{Eth/Ser}};
 \end{tikzpicture}
 \end{columns}
+\vfill
+\centering
+\source{Schneider Electric, \emph{The ``PLC'' -- born out of a customer's need to maximize profitability}, blog, 15 Jun 2018 \textbar{} IEC~61131-3:2025 (Ed.\,4.0).}
 \note{
   The Modicon 084 story is worth telling: GM wanted to stop rewiring relay panels at every model-year change, and Dick Morley's team shipped a box that was effectively a relay panel emulator --- which is why ladder logic still looks like a wiring diagram fifty years later. Vendor quirks worth naming: Siemens uses STEP\,7 / TIA Portal and a proprietary S7 protocol on port 102, Rockwell/Allen-Bradley uses Studio\,5000 and EtherNet/IP (CIP), Beckhoff runs TwinCAT on a Windows PC with a real-time kernel extension. Pre-empt the misconception ``PLCs are just embedded Linux now'' --- many still run bare-metal or a tiny RTOS exactly so the scan cycle stays predictable. A PLC will happily reboot itself if its watchdog detects the scan ran long --- I have seen a packaging line trip because someone uploaded a too-large recipe block. Transition: now look at \emph{how} that program runs, cycle by cycle.
 }
@@ -166,17 +170,17 @@ Stuxnet's payload commanded the \emph{VFDs} (variable-frequency drives) running 
 \centering
 \begin{tikzpicture}[scale=0.92, transform shape]
   \def\R{2.0}
-  \draw[thick] (0,0) circle (\R);
-  \foreach \deg/\lbl/\col in {
-    90/{1. Read inputs}/isOT,
-    0/{2. Execute program}/isPLC,
-    -90/{3. Update outputs}/isAccent,
-    180/{4. Housekeeping}/isMute}{
-    \node[fill=\col!15, draw=\col, rounded corners=2pt, font=\scriptsize, align=center, inner sep=3pt]
-      at (\deg:\R+1.4) {\lbl};
+  \foreach \deg/\lbl/\col/\anc in {
+    90/{1. Read inputs}/isOT/south,
+    0/{2. Execute program}/isPLC/west,
+    -90/{3. Update outputs}/isAccent/north,
+    180/{4. Housekeeping}/isMute/east}{
+    \node[fill=\col!15, draw=\col, rounded corners=2pt, font=\scriptsize, align=center, inner sep=3pt, anchor=\anc]
+      at (\deg:\R+0.35) {\lbl};
   }
+  % clockwise: 1 (top) -> 2 (right) -> 3 (bottom) -> 4 (left)
   \foreach \deg in {45,135,225,315}{
-    \draw[-{Stealth[length=3mm]}, very thick, isOT] (\deg-40:\R) arc (\deg-40:\deg+40:\R);
+    \draw[-{Stealth[length=3mm]}, very thick, isOT] (\deg+38:\R) arc (\deg+38:\deg-38:\R);
   }
   \node[font=\small\bfseries] at (0,0) {Scan cycle};
 \end{tikzpicture}
@@ -185,9 +189,9 @@ Stuxnet's payload commanded the \emph{VFDs} (variable-frequency drives) running 
 }
 \end{frame}
 
-\begin{frame}[fragile]{Ladder Logic --- A Motor Start/Stop}
+\begin{frame}[fragile]{Ladder Logic -- A Motor Start/Stop}
 \centering
-\begin{tikzpicture}[x=10mm, y=10mm, font=\tiny]
+\begin{tikzpicture}[x=10mm, y=10mm, font=\scriptsize]
   % power rails
   \draw[thick] (0,2.6) -- (0,-0.6);
   \draw[thick] (10,2.6) -- (10,-0.6);
@@ -195,24 +199,24 @@ Stuxnet's payload commanded the \emph{VFDs} (variable-frequency drives) running 
   \draw[thick] (0,2) -- (1.5,2);
   % Start contact (NO) at x=1.5..2
   \draw[thick] (1.5,2.25) -- (1.5,1.75); \draw[thick] (2,2.25) -- (2,1.75);
-  \node[above=1mm] at (1.75,2.25) {Start};
+  \node[anchor=base] at (1.75,2.45) {Start};
   \draw[thick] (2,2) -- (4,2);
   % Stop contact (NC) at x=4..4.5
   \draw[thick] (4,2.25) -- (4,1.75); \draw[thick] (4.5,2.25) -- (4.5,1.75);
   \draw[thick] (4,2.25) -- (4.5,1.75); % NC diagonal
-  \node[above=1mm] at (4.25,2.25) {Stop (NC)};
-  \draw[thick] (4.5,2) -- (7.5,2);
-  % Motor coil at x=8..8.5
-  \draw[thick] (8.25,2) circle (3pt);
-  \node[above=1mm] at (8.25,2.15) {Motor};
-  \draw[thick] (8.55,2) -- (10,2);
+  \node[anchor=base] at (4.25,2.45) {Stop (NC)};
+  \draw[thick] (4.5,2) -- (8,2);
+  % Motor coil at x=8..8.5 (wires touch the coil outline)
+  \draw[thick] (8.25,2) circle (2.5mm);
+  \node[anchor=base] at (8.25,2.45) {Motor};
+  \draw[thick] (8.5,2) -- (10,2);
   % --- Seal-in branch (parallel around Start) at y=1 ---
-  \draw[thick] (1,2) -- (1,1);                 % drop from L rail to seal branch
-  \draw[thick] (1,1) -- (2.25,1);              % wire to seal contact
-  \draw[thick] (2.25,1.25) -- (2.25,0.75); \draw[thick] (2.75,1.25) -- (2.75,0.75);
-  \node[above=1mm] at (2.5,1.25) {Motor};
-  \draw[thick] (2.75,1) -- (4,1);              % continue
-  \draw[thick] (4,1) -- (4,2);                 % rejoin main rung at Stop input
+  \draw[thick] (1,2) -- (1,0.9);               % branch off before Start
+  \draw[thick] (1,0.9) -- (1.5,0.9);           % wire to seal contact
+  \draw[thick] (1.5,1.15) -- (1.5,0.65); \draw[thick] (2,1.15) -- (2,0.65);
+  \node[below=1mm] at (1.75,0.65) {Motor};
+  \draw[thick] (2,0.9) -- (3,0.9);             % continue
+  \draw[thick] (3,0.9) -- (3,2);               % rejoin between Start and Stop
 \end{tikzpicture}
 \par\vspace{1mm}
 \begin{notebox}{What it does (IT-bridge)}
@@ -227,84 +231,99 @@ Stuxnet's payload commanded the \emph{VFDs} (variable-frequency drives) running 
 
 \begin{frame}{RTU vs.\ PLC vs.\ DCS}
 \centering
-\begin{tikzpicture}[node distance=10mm]
-  \node[isbox, fill=isOT!10, draw=isOT, minimum width=38mm, minimum height=28mm, align=center] (rtu)
-    {\textbf{RTU}\\[2pt]\scriptsize Remote, low BW\\(pipelines, substations)};
-  \node[isbox, fill=isPLC!12, draw=isPLC, minimum width=38mm, minimum height=28mm, right=of rtu, align=center] (plc)
-    {\textbf{PLC}\\[2pt]\scriptsize Discrete / fast cycles\\(factory floor)};
-  \node[isbox, fill=isSCADA!12, draw=isSCADA, minimum width=38mm, minimum height=28mm, right=of plc, align=center] (dcs)
-    {\textbf{DCS}\\[2pt]\scriptsize Plant-wide continuous\\(refineries, power)};
-  \draw[<->, thick, isMute] (rtu) -- (plc);
-  \draw[<->, thick, isMute] (plc) -- (dcs);
-  \node[font=\scriptsize, below=2mm of plc] {The boundary blurs in modern systems.};
-\end{tikzpicture}
+\vspace*{2mm}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{20mm}|>{\raggedright\arraybackslash}p{32mm}|>{\raggedright\arraybackslash}p{32mm}|>{\raggedright\arraybackslash}p{32mm}|}
+\hline
+\rowcolor{isMute!20}
+ & \textbf{RTU} & \textbf{PLC} & \textbf{DCS} \\
+\hline
+Role & remote telemetry, low bandwidth & discrete control, fast scan cycles & plant-wide continuous control \\
+\hline
+Typical sites & pipelines, substations & factory floor & refineries, power plants \\
+\hline
+Typical link & radio, serial, cellular WAN & plant Ethernet, fieldbus & redundant plant network \\
+\hline
+Protocols & DNP3, IEC 60870-5-101/104 & Modbus, PROFINET, EtherNet/IP & vendor-proprietary, OPC \\
+\hline
+Examples & Schneider SCADAPack, ABB RTU500 & Siemens S7-1500, Rockwell ControlLogix & Emerson DeltaV, Yokogawa CENTUM, ABB 800xA \\
+\hline
+\end{tabular}
+\par\vspace{1mm}
+{\scriptsize The boundary blurs in modern systems.\par}
+\source{NIST SP 800-82 Rev.\,3, \emph{Guide to Operational Technology (OT) Security}, Sep 2023.}
 \note{
-  Anchor the distinction in geography and bandwidth: an RTU sits in a substation or pipeline shed and traditionally talked over a 1200\,baud radio link with DNP3 (the protocol was literally designed for unreliable telemetry); a PLC sits on a factory floor on a switched Ethernet ring; a DCS (Emerson DeltaV, Yokogawa Centum, ABB 800xA) is a vendor-integrated \emph{system} of controllers, HMIs and engineering tools sold as one piece. The misconception to pre-empt: students think these are three different boxes --- in 2026 a Schneider M580 ``PLC'' can act as an RTU and be a node in an EcoStruxure DCS. The boundary really does blur. Optional question: ``why do oil and gas pipelines still favour DNP3 over a richer protocol?'' --- answer: it tolerates dropouts and was designed for store-and-forward over flaky links. Transition: next slide pulls the supervisory layer on top of all three.
+  Anchor the distinction in geography and bandwidth: an RTU sits in a substation or pipeline shed and traditionally talked over a 1200\,baud radio link with DNP3 (the protocol was literally designed for unreliable telemetry); a PLC sits on a factory floor on a switched Ethernet ring; a DCS (Emerson DeltaV, Yokogawa Centum, ABB 800xA) is a vendor-integrated \emph{system} of controllers, HMIs and engineering tools sold as one piece. The misconception to pre-empt: students think these are three different boxes --- in 2026 a Schneider M580 ``PLC'' can act as an RTU and be a node in an EcoStruxure DCS. The boundary really does blur. Optional question: ``why do oil and gas pipelines still favour DNP3 over a richer protocol?'' --- answer: it tolerates dropouts and was designed for store-and-forward over flaky links. The comparison table gives one typical link, protocol family and product line per class --- typical, not exclusive. Transition: next slide pulls the supervisory layer on top of all three.
 }
 \end{frame}
 
 \begin{frame}{SCADA Architecture}
 \centering
-\begin{tikzpicture}[node distance=12mm, scale=0.92, transform shape]
+\begin{tikzpicture}[node distance=9mm, scale=0.92, transform shape]
   \node[scada] (mtu) {SCADA Server (MTU)};
   \node[hmi, above left=of mtu] (h1) {HMI};
   \node[hmi, above=of mtu] (h2) {HMI};
   \node[hmi, above right=of mtu] (h3) {HMI};
   \node[server, right=of mtu] (hist) {Historian};
-  \node[switch, below=of mtu] (sw) {Field switch};
-  \node[plc, below left=12mm and 6mm of sw] (p1) {RTU 1};
-  \node[plc, below=12mm of sw] (p2) {RTU 2};
-  \node[plc, below right=12mm and 6mm of sw] (p3) {RTU 3};
+  \node[switch, font=\small, below=of mtu] (sw) {Field switch};
+  \node[plc, below left=9mm and 6mm of sw] (p1) {RTU 1};
+  \node[plc, below=9mm of sw] (p2) {RTU 2};
+  \node[plc, below right=9mm and 6mm of sw] (p3) {RTU 3};
   \foreach \n in {h1,h2,h3}{\draw[netline] (\n) -- (mtu);}
   \draw[netline] (mtu) -- (hist);
   \draw[netline] (mtu) -- (sw);
   \foreach \n in {p1,p2,p3}{\draw[netline] (sw) -- (\n);}
 \end{tikzpicture}
-\source{Examples: Inductive Automation Ignition, Siemens WinCC OA, AVEVA System Platform, Schneider EcoStruxure Geo SCADA.}
+\par\vspace{2mm}
+{\footnotesize Products you will meet: Ignition, WinCC OA, AVEVA System Platform, EcoStruxure Geo SCADA.}
 \note{
-  Stress that SCADA is a \emph{role}, not a product --- it polls/aggregates, drives HMIs, and feeds the historian. The MTU (Master Terminal Unit) is the polling head; RTUs in the field answer. Pre-empt the misconception ``SCADA controls the process'' --- no, the PLC/RTU controls; SCADA \emph{supervises}. A war story: a water utility I once visited polled 400 RTUs over a single VSAT link; when the satellite rain-faded, the SCADA screens went red but the RTUs kept the pumps running for hours --- that local autonomy is the point. Name the big four vendors on the source line so they can recognise screenshots later. Transition: next slide zooms into the HMI surface that operators actually stare at.
+  Stress that SCADA is a \emph{role}, not a product --- it polls/aggregates, drives HMIs, and feeds the historian. The MTU (Master Terminal Unit) is the polling head; RTUs in the field answer. Pre-empt the misconception ``SCADA controls the process'' --- no, the PLC/RTU controls; SCADA \emph{supervises}. A war story: a water utility I once visited polled 400 RTUs over a single VSAT link; when the satellite rain-faded, the SCADA screens went red but the RTUs kept the pumps running for hours --- that local autonomy is the point. Name the big four vendors on the product line so they can recognise screenshots later. Transition: next slide zooms into the HMI surface that operators actually stare at.
 }
 \end{frame}
 
 \begin{frame}{HMI -- Human Machine Interface}
 \centering
 \begin{tikzpicture}
-  \draw[thick, fill=black] (0,0) rectangle (10,5);
+  \draw[thick, fill=icsgraphite] (0,0) rectangle (10,5);
   \draw[thick, fill=isLight] (0.2,0.2) rectangle (9.8,4.8);
   % tank
   \draw[thick, fill=isOT!20] (1,1) rectangle (3,3.8);
-  \node[font=\tiny] at (2,2.4) {Tank 01};
-  \node[font=\tiny] at (2,1.3) {72\%};
+  \node[font=\scriptsize] at (2,2.4) {Tank 01};
+  \node[font=\scriptsize] at (2,1.3) {72\%};
   % valve
-  \draw[thick] (3.2,2.3) -- (4,2.3) -- (4,3);
+  \draw[thick] (3,2.3) -- (3.8,2.3);
   \draw[thick, fill=isAccent] (3.8,2) rectangle (4.2,2.6);
-  \node[font=\tiny] at (4.6,2.3) {V-12};
-  % pump
+  \node[font=\scriptsize, anchor=south] at (4,2.65) {V-12};
+  % pump (fed from V-12)
+  \draw[thick] (4.2,2.3) -- (5,2.3) -- (5,1.5cm+8pt);
   \draw[thick, fill=isHMI!40] (5,1.5) circle (8pt);
-  \node[font=\tiny] at (5,1) {P-21 ON};
+  \node[font=\scriptsize] at (5,0.95) {P-21 ON};
   % trend
   \draw[thick] (6,3.5) rectangle (9.5,4.5);
   \draw[thick, isOT] (6.1,3.7) -- (6.6,4.1) -- (7.1,3.9) -- (7.6,4.3) -- (8.1,4.1) -- (8.6,4.2) -- (9.1,4.0);
-  \node[font=\tiny] at (7.7,4.65) {Trend P-21};
+  \node[font=\scriptsize, fill=isLight, inner sep=1pt] at (7.75,4.5) {Trend P-21};
   % alarm bar
-  \draw[thick, fill=isAttack!50] (5.5,0.4) rectangle (9.5,0.9);
-  \node[font=\tiny, white] at (7.5,0.65) {ALARM: T2 HIGH (5 min)};
+  \draw[thick, fill=isAttack] (5.9,0.4) rectangle (9.5,0.9);
+  \node[font=\scriptsize\bfseries, text=icspaper] at (7.7,0.65) {ALARM: T01 HIGH (5 min)};
 \end{tikzpicture}
 \par\vspace{2mm}
-{\footnotesize Mimic diagrams, trends, alarm bars. Bad HMI design $=$ accidents (Three Mile Island, 1979).}
+{\footnotesize Mimic diagrams, trends, alarm bars. Bad HMI design = accidents (Three Mile Island, 1979).}
+\par\vspace{1mm}
 \source{President's Commission on the Accident at Three Mile Island (Kemeny Commission), \emph{Report}, 1979.}
 \note{
-  Three Mile Island is the canonical bad-HMI story: hundreds of alarms went off simultaneously and the operators could not see which one mattered --- ISA-101 was written so this would not happen again. Modern guidance (also from the High Performance HMI movement) is greyscale by default and colour reserved for abnormal state, which is the opposite of what students expect from web UI. Pre-empt the misconception ``the HMI is the control system'' --- it is just a window; pull the cable and the PLC keeps running. War story worth telling: Stuxnet specifically replayed normal-looking values to the WinCC HMI while spinning the centrifuges to destruction --- operators saw green screens. Optional question: ``which colour should a normally-open valve be?'' --- ISA-101 says muted grey, not green. Transition: where do those trend lines come from? The historian, next.
+  Three Mile Island is the canonical bad-HMI story: hundreds of alarms went off simultaneously and the operators could not see which one mattered --- the Kemeny report singled out the control-room design, and the discipline that became ISA-101 grew out of lessons like it. Modern guidance (also from the High Performance HMI movement) is greyscale by default and colour reserved for abnormal state, which is the opposite of what students expect from web UI. Pre-empt the misconception ``the HMI is the control system'' --- it is just a window; pull the cable and the PLC keeps running. War story worth telling: Stuxnet specifically replayed normal-looking values to the WinCC HMI while spinning the centrifuges to destruction --- operators saw green screens. Optional question: ``which colour should a normally-open valve be?'' --- high-performance HMI practice says muted grey, not green. Transition: where do those trend lines come from? The historian, next.
 }
 \end{frame}
 
-\begin{frame}{ISA-101 --- HMI Design Discipline}
+\begin{frame}{ISA-101 -- HMI Design Discipline}
 \centering
 \begin{tikzpicture}[node distance=2mm]
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small, align=left] (a)
     {\textbf{Greyscale by default} --- colour reserved for \emph{abnormal} state};
   \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=110mm, font=\small, align=left, below=of a] (b)
-    {\textbf{Hierarchical layout} --- L1 overview $\to$ L2 unit $\to$ L3 detail $\to$ L4 trends};
+    {\textbf{Hierarchical layout} --- L1 overview $\to$ L2 unit $\to$ L3 detail $\to$ L4 diagnostics};
   \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=110mm, font=\small, align=left, below=of b] (c)
     {\textbf{Alarm rationalisation} --- every alarm has a defined operator response};
   \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=110mm, font=\small, align=left, below=of c] (d)
@@ -316,7 +335,7 @@ A compromised HMI that follows ISA-101 stands out; a vendor HMI with 500 blinkin
 \end{notebox}
 \source{ISA-101.01-2015 (Human-Machine Interfaces for Process Automation Systems) \textbar{} B.\ Hollifield et al., \emph{High Performance HMI Handbook}, PAS, 2008.}
 \note{
-  ISA-101 was written in direct response to Three Mile Island (1979) and Deepwater Horizon (2010), both of which had operator-error contributing factors traceable to bad HMI design. The greyscale-by-default rule is the hardest one for IT students to accept --- they expect green to mean ``running'' but ISA-101 says everything normal should be \emph{muted} so the eye is drawn to abnormal red/yellow. The hierarchical L1--L4 layout matches the way an operator moves attention: glance at the overview, drill into a unit if something looks off, drill into a single device only when triaging. Pre-empt the question ``what about modern web-style HMIs?'' --- Inductive Automation Ignition Perspective, AVEVA HMI Studio, and Siemens WinCC Unified all support ISA-101 styling but ship with non-compliant templates by default. Transition: ``The data flowing through those displays goes to the historian.''
+  ISA-101 codifies lessons from incidents such as Three Mile Island (1979), where investigators traced operator error partly to a confusing control-room and alarm design. The greyscale-by-default rule is the hardest one for IT students to accept --- they expect green to mean ``running'' but ISA-101 says everything normal should be \emph{muted} so the eye is drawn to abnormal red/yellow. The hierarchical L1--L4 layout (overview, unit, detail, diagnostics) matches the way an operator moves attention: glance at the overview, drill into a unit if something looks off, drill into a single device only when triaging. Pre-empt the question ``what about modern web-style HMIs?'' --- Inductive Automation Ignition Perspective, AVEVA HMI Studio, and Siemens WinCC Unified all support ISA-101 styling but ship with non-compliant templates by default. Transition: ``The data flowing through those displays goes to the historian.''
 }
 \end{frame}
 
@@ -328,12 +347,12 @@ A compromised HMI that follows ISA-101 stands out; a vendor HMI with 500 blinkin
   \node[plc, below=of p2] (p3) {PLC};
   \node[server, right=20mm of p2] (coll) {Collector};
   \node[server, right=of coll, fill=isHMI!10, draw=isHMI] (hist) {Historian DB};
-  \node[isbox, above right=of hist, font=\scriptsize] (rep) {Reports};
-  \node[isbox, right=of hist, font=\scriptsize] (trend) {Trending};
-  \node[isbox, below right=of hist, font=\scriptsize] (ml) {ML / analytics};
+  \node[isbox, right=of hist, minimum width=28mm] (trend) {Trending};
+  \node[isbox, above=5mm of trend, minimum width=28mm] (rep) {Reports};
+  \node[isbox, below=5mm of trend, minimum width=28mm] (ml) {ML / analytics};
   \foreach \p in {p1,p2,p3}{\draw[flow] (\p) -- (coll);}
   \draw[flow] (coll) -- (hist);
-  \foreach \n in {rep,trend,ml}{\draw[flow] (hist) -- (\n);}
+  \foreach \n in {rep,trend,ml}{\draw[flow] (hist.east) -- (\n.west);}
 \end{tikzpicture}
 \par\vspace{1mm}
 {\footnotesize Historians bridge OT and IT; a frequent pivot point for attackers.}
@@ -348,41 +367,43 @@ A compromised HMI that follows ISA-101 stands out; a vendor HMI with 500 blinkin
 \centering
 \begin{tikzpicture}[node distance=14mm]
   \node[plc, fill=isPLC!15, align=center] (bpcs) {BPCS\\(PLC/DCS)};
-  \node[plc, fill=isAttack!15, draw=isAttack, align=center, right=44mm of bpcs] (sis) {SIS\\(SIL-rated)};
-  \node[process, minimum width=80mm, below=18mm of bpcs.south, xshift=14mm] (proc) {Process};
-  \draw[<->, thick, isPLC] (bpcs.south) -- (bpcs.south |- proc.north);
-  \draw[<->, thick, isAttack] (sis.south) -- (sis.south |- proc.north);
-  \draw[dashed, isAttack, thick] (bpcs.east) -- node[above=2pt, font=\scriptsize, isAttack, fill=white, inner sep=2pt]{must stay independent} (sis.west);
+  \node[plc, fill=isSafety!15, draw=isSafety, align=center, right=44mm of bpcs] (sis) {SIS\\(SIL-rated)};
+  \coordinate (mid) at ($(bpcs.south)!0.5!(sis.south)$);
+  \node[process, minimum width=90mm, below=18mm of mid] (proc) {Process};
+  \draw[{Stealth[length=2.5mm]}-{Stealth[length=2.5mm]}, very thick, isOT] (bpcs.south) -- (bpcs.south |- proc.north);
+  \draw[{Stealth[length=2.5mm]}-{Stealth[length=2.5mm]}, very thick, isSafety] (sis.south) -- (sis.south |- proc.north);
+  \draw[dashed, isSafety, thick] (bpcs.east) -- node[above=2pt, font=\scriptsize, text=isSafety, fill=white, inner sep=2pt]{must stay independent} (sis.west);
 \end{tikzpicture}
 \vspace{2mm}
 \begin{notebox}{Safety layer}
 The SIS brings the process to a safe state on demand. \textbf{IEC 61511 / 61508}, SIL 1--4.
 \end{notebox}
-\source{IEC 61508 (2010, ed.\,2.0), IEC 61511 (2016--17, ed.\,2.0) \textbar{} TRITON: Dragos \emph{TRISIS Malware Analysis}, 2017.}
+\source{IEC 61508 (2010, ed.\,2.0), IEC 61511 (2016--17, ed.\,2.0) \textbar{} TRITON: Dragos, \emph{TRISIS Malware: Analysis of Safety System Targeted Malware}, Dec 2017.}
 \note{
-  This is the most-misunderstood slide in the deck for IT-trained students --- hammer it: SIS is \emph{not} just another PLC. It is a separately certified box (Schneider Triconex, Siemens HIMA, Rockwell ICS Triplex, Emerson DeltaV~SIS), often with triple-modular-redundant CPUs voting 2-out-of-3, and it must remain independent from the Basic Process Control System per IEC 61511. The dashed line in the diagram is the key visual: shared anything --- engineering workstation, network segment, even time source --- erodes the independence. War story is TRITON (2017), which compromised a Triconex specifically to disable safety so a later physical attack would not trip the shutdown; the malware was discovered only because it accidentally tripped the SIS into a safe state. Pre-empt: ``why not just put safety logic in the DCS?'' --- because then a single common-mode bug or attack defeats both layers. Transition: back to the programming languages that make all of these controllers tick.
+  This is the most-misunderstood slide in the deck for IT-trained students --- hammer it: SIS is \emph{not} just another PLC. It is a separately certified box (Schneider Electric Triconex, HIMA HIMax, Rockwell ICS Triplex, Emerson DeltaV~SIS), often with triple-modular-redundant CPUs voting 2-out-of-3, and it must remain independent from the Basic Process Control System per IEC 61511. The dashed line in the diagram is the key visual: shared anything --- engineering workstation, network segment, even time source --- erodes the independence. War story is TRITON (2017), which compromised a Triconex controller, apparently so that a later physical attack would not trip the shutdown; the intrusion was discovered because a faulty payload tripped the SIS into a safe state. Pre-empt: ``why not just put safety logic in the DCS?'' --- because then a single common-mode bug or attack defeats both layers. Transition: back to the programming languages that make all of these controllers tick.
 }
 \end{frame}
 
 \begin{frame}{IEC 61131-3 -- PLC Programming Languages}
 \centering
-\begin{tikzpicture}[x=2.4cm]
+\begin{tikzpicture}[x=2.5cm]
   \foreach \i/\code/\name/\col in {
-    0/LD/{Ladder Diagram}/isOT,
-    1/ST/{Structured Text}/isPLC,
-    2/FBD/{Function Block}/isAccent,
-    3/SFC/{Sequential}/isNet,
-    4/IL/{IL (deprecated)}/isMute}{
-    \node[isbox, fill=\col!15, draw=\col, font=\scriptsize, minimum width=22mm, minimum height=18mm, align=center] at (\i,0)
+    0/LD/{Ladder\\Diagram}/isOT,
+    1/ST/{Structured\\Text}/isPLC,
+    2/FBD/{Function Block\\Diagram}/isAccent,
+    3/SFC/{Sequential\\Function Chart}/isNet,
+    4/IL/{Instruction List\\(removed, Ed.\,4)}/isMute}{
+    \node[isbox, fill=\col!15, draw=\col, font=\scriptsize, text width=21mm, minimum height=18mm, align=center, text depth=0.3em] at (\i,0)
       {\textbf{\code}\\\name};
   }
 \end{tikzpicture}
 \vspace{2mm}
 \begin{notebox}{The big two in the wild}
-LD dominates discrete manufacturing; ST is the cross-vendor portable choice for new development.
+LD dominates discrete manufacturing; ST is the portable choice for new code.
 \end{notebox}
+\source{IEC 61131-3:2025, \emph{Programmable controllers -- Part 3: Programming languages}, Ed.\,4.0 (IL removed; deprecated in Ed.\,3, 2013).}
 \note{
-  IEC 61131-3 standardises the five languages but \emph{not} the toolchain, so a Rockwell .ACD file does not open in TIA Portal and never will --- vendor lock-in is by design. In the wild you mostly meet two: ladder for discrete manufacturing (because electricians can read it) and Structured Text for anything math-heavy or motion-control. FBD is the DCS world's favourite (Emerson DeltaV, ABB 800xA). Instruction List is officially deprecated in the 2013 edition --- mention only as a historical curiosity. Pre-empt the misconception ``ST is just Pascal'' --- syntactically yes, semantically no: it runs inside the scan cycle, so there are no blocking calls, no malloc, no recursion in practice. Optional question: ``why is recursion a bad idea in a PLC program?'' --- unbounded stack growth versus a fixed cycle budget. Transition: who writes these programs and from which machine --- the engineering workstation.
+  IEC 61131-3 standardises the languages (ST, LD, FBD plus SFC elements; IL is legacy) but \emph{not} the toolchain, so a Rockwell .ACD file does not open in TIA Portal and never will --- vendor lock-in is by design. In the wild you mostly meet two: ladder for discrete manufacturing (because electricians can read it) and Structured Text for anything math-heavy or motion-control. FBD is the DCS world's favourite (Emerson DeltaV, ABB 800xA). Instruction List was deprecated in the 2013 edition and removed in Edition 4.0 (2025) --- mention it only as legacy you may still find in old projects. Pre-empt the misconception ``ST is just Pascal'' --- syntactically yes, semantically no: it runs inside the scan cycle, so there are no blocking calls, no malloc, no recursion in practice. Optional question: ``why is recursion a bad idea in a PLC program?'' --- unbounded stack growth versus a fixed cycle budget. Transition: who writes these programs and from which machine --- the engineering workstation.
 }
 \end{frame}
 
@@ -394,15 +415,15 @@ LD dominates discrete manufacturing; ST is the cross-vendor portable choice for 
   \node[plc, right=of p1] (p2) {PLC 2};
   \node[server, right=of p2, fill=isHMI!12] (sis) {SIS};
   \draw[flow] (ws.east) -- (p1.west);
-  \draw[flow] (ws.north east) to[bend left=20] (p2.north);
-  \draw[flow] (ws.north east) to[bend left=30] (sis.north);
+  \draw[flow] ([xshift=-4mm]ws.north east) to[bend left=20] (p2.north);
+  \draw[flow] ([xshift=-14mm]ws.north east) to[bend left=30] (sis.north);
 \end{tikzpicture}
 \vspace{2mm}
 \begin{warnbox}{Why attackers love it}
 The engineering WS holds the credentials, project files, and the ability to \emph{re-flash logic}. Treat it as the crown jewel of the plant.
 \end{warnbox}
 \note{
-  An engineering workstation is almost always a Windows box running TIA Portal, Studio\,5000, EcoStruxure Control Expert or TwinCAT --- and it usually carries the only copy of the master project file plus the cached PLC password. Compromise it and you can download arbitrary logic into the PLC, including the SIS if the network was not actually segmented. War story to tell: Stuxnet specifically targeted STEP\,7 engineering workstations and injected its payload via the s7otbxdx.dll wrapper --- it never touched the PLC over the wire directly, it waited for an engineer to plug in. Pre-empt the misconception ``it is just a laptop, we can re-image it'' --- you cannot re-image the trust the PLC places in it, and you may not even have the original project file outside that laptop. Optional question: ``where should the engineering WS live in the Purdue model?'' --- level 2, never roaming, never dual-homed. Transition: zoom out one more time to what kind of plant we are protecting.
+  An engineering workstation is almost always a Windows box running TIA Portal, Studio\,5000, EcoStruxure Control Expert or TwinCAT --- and it usually carries the only copy of the master project file plus the cached PLC password. Compromise it and you can download arbitrary logic into the PLC, including the SIS if the network was not actually segmented. War story to tell: Stuxnet specifically targeted STEP\,7 engineering workstations and hooked STEP\,7's communication library (s7otbxdx.dll) --- it rode the engineer's own STEP\,7 connection to write its code into the PLC and to hide that code from later reads. Pre-empt the misconception ``it is just a laptop, we can re-image it'' --- you cannot re-image the trust the PLC places in it, and you may not even have the original project file outside that laptop. Optional question: ``where should the engineering WS live in the Purdue model?'' --- level 2, never roaming, never dual-homed. Transition: zoom out one more time to what kind of plant we are protecting.
 }
 \end{frame}
 
@@ -410,7 +431,7 @@ The engineering WS holds the credentials, project files, and the ability to \emp
 \centering
 \renewcommand{\arraystretch}{1.3}
 \footnotesize
-\begin{tabular}{|p{3cm}|p{3.5cm}|p{5cm}|}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3cm}|>{\raggedright\arraybackslash}p{3.5cm}|>{\raggedright\arraybackslash}p{5cm}|}
 \hline
 \rowcolor{slidePanel}
 \textbf{Type} & \textbf{Examples} & \textbf{Control system flavour} \\
@@ -429,30 +450,29 @@ Different processes have different ``safe states'' -- shutdown is fine for discr
 }
 \end{frame}
 
-\begin{frame}{From Field Wire to Cloud --- the Modern Data Path}
+\begin{frame}{From Field Wire to Cloud -- the Modern Data Path}
 \centering
-\begin{tikzpicture}[node distance=3mm, every node/.style={font=\scriptsize}, scale=0.86, transform shape]
-  \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=22mm, minimum height=12mm, align=center] (s) {Sensor\\4--20\,mA};
-  \node[isbox, fill=isPLC!20, draw=isPLC, minimum width=22mm, minimum height=12mm, align=center, right=of s] (plc) {PLC\\(scan loop)};
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=22mm, minimum height=12mm, align=center, right=of plc] (hmi) {HMI\\(L2)};
-  \node[isbox, fill=isOT!20, draw=isOT, minimum width=22mm, minimum height=12mm, align=center, right=of hmi] (hist) {Historian\\(L3)};
-  \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=22mm, minimum height=12mm, align=center, right=of hist] (gw) {Edge GW\\(L3.5)};
-  \node[isbox, fill=isIT!15, draw=isIT, minimum width=22mm, minimum height=12mm, align=center, right=of gw] (cloud) {Cloud\\(L4/5)};
-  \foreach \x/\y in {s/plc, plc/hmi, hmi/hist, hist/gw, gw/cloud}{\draw[flow] (\x) -- (\y);}
-  \node[font=\tiny, below=2mm of s] {analog};
-  \node[font=\tiny, below=2mm of plc] {Modbus};
-  \node[font=\tiny, below=2mm of hmi] {OPC UA};
-  \node[font=\tiny, below=2mm of hist] {SQL};
-  \node[font=\tiny, below=2mm of gw] {MQTT/TLS};
-  \node[font=\tiny, below=2mm of cloud] {REST};
+\begin{tikzpicture}[node distance=5mm, every node/.style={font=\scriptsize}, scale=0.9, transform shape]
+  \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=18mm, minimum height=12mm, align=center] (s) {Sensor\\(L0)};
+  \node[isbox, fill=isPLC!20, draw=isPLC, minimum width=18mm, minimum height=12mm, align=center, right=of s] (plc) {PLC\\(L1)};
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=18mm, minimum height=12mm, align=center, right=of plc] (hmi) {HMI\\(L2)};
+  \node[isbox, fill=isOT!20, draw=isOT, minimum width=18mm, minimum height=12mm, align=center, right=of hmi] (hist) {Historian\\(L3)};
+  \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=18mm, minimum height=12mm, align=center, right=of hist] (gw) {Edge GW\\(L3.5)};
+  \node[isbox, fill=isIT!15, draw=isIT, minimum width=18mm, minimum height=12mm, align=center, right=of gw] (cloud) {Cloud\\(L4/5)};
+  \foreach \x/\y/\proto in {s/plc/{4--20\,mA}, plc/hmi/{Modbus/TCP}, hmi/hist/{OPC UA}, hist/gw/{SQL / REST}, gw/cloud/{MQTT/TLS}}{
+    \draw[flow] (\x) -- (\y);
+    \coordinate (m) at ($(\x.east)!0.5!(\y.west)$);
+    \draw[isMute, densely dotted] ([yshift=-1mm]m) -- ([yshift=-9mm]m);
+    \node[font=\scriptsize, text=isMute, anchor=north, yshift=-9.5mm] at (m) {\proto};
+  }
 \end{tikzpicture}
 \par\vspace{2mm}
-\begin{importantbox}{Six protocols, six trust boundaries}
-Each arrow is a different protocol \emph{and} a different security domain. The edge gateway is where most modern attacks land.
+\begin{importantbox}{Five hops, five trust boundaries}
+Each arrow is a different protocol \emph{and} a different security domain. The edge gateway bridges plant and cloud, so it is a prime target.
 \end{importantbox}
-\source{Section 03 (Network Architecture) and Section 04 (Protocols) revisit each hop in depth.}
+{\centering\footnotesize Sections 03 (network architecture) and 04 (protocols) revisit each hop in depth.\par}
 \note{
-  This is the ``one slide that explains the rest of the course'' slide. The data path from a 4--20\,mA sensor wire to a cloud REST endpoint passes through six protocols and six trust boundaries; every later section in this course is about defending one or two of those hops. Walk left-to-right and ask the room ``which hop is hardest to authenticate?'' --- usually the Modbus one, because the protocol has no notion of identity. Point at the edge gateway and tell them this is where most modern attacks land in 2024 --- compromised gateway with a stolen cloud key, exfiltrate or inject. Pre-empt the question ``does every plant look like this?'' --- many still stop at the historian and have no cloud arrow; an equal number have started with the cloud arrow and have not yet built the historian. Transition: ``We have seen the static picture. Section 03 now puts a network underneath it.''
+  This is the ``one slide that explains the rest of the course'' slide. The data path from a 4--20\,mA sensor wire to a cloud REST endpoint passes five hops, each with its own protocol and trust boundary; every later section in this course is about defending one or two of those hops. Walk left-to-right and ask the room ``which hop is hardest to authenticate?'' --- usually the Modbus one, because the protocol has no notion of identity. Point at the edge gateway: it holds credentials for both the plant and the cloud, so a compromised gateway with a stolen cloud key can exfiltrate or inject. Pre-empt the question ``does every plant look like this?'' --- many still stop at the historian and have no cloud arrow; an equal number have started with the cloud arrow and have not yet built the historian. Transition: ``We have seen the static picture. Section 03 now puts a network underneath it.''
 }
 \end{frame}
 
@@ -471,16 +491,19 @@ Each arrow is a different protocol \emph{and} a different security domain. The e
 \end{frame}
 
 \referencesframe{
-  \item \emph{Cross-reference (deepened in Master):} Master \S\,01 (\emph{Firmware RE}) and \S\,02 (\emph{PLC Ladder RE}) deepen the controller-internals view.
-  \item IEC 61131-3:2013. \emph{Programmable controllers -- Part 3: Programming languages}.
+  \item IEC 61131-3:2025 (Ed.\,4.0). \emph{Programmable controllers -- Part 3: Programming languages}.
   \item IEC 61508 (ed.\,2.0, 2010). \emph{Functional safety of E/E/PE safety-related systems}.
   \item IEC 61511 (ed.\,2.0, 2016/17). \emph{Functional safety -- SIS for the process industry sector}.
-  \item Morley, D. \emph{The history of the PLC}. Modicon, 2003 (interview/archive).
-  \item Dragos. \emph{TRISIS Malware Analysis of Safety System Targeted Malware}, Dec 2017.
+  \item Schneider Electric. \emph{The ``PLC'' -- born out of a customer's need to maximize profitability}, blog, 15 Jun 2018.
+  \item Falliere, N., Murchu, L.O., Chien, E. \emph{W32.Stuxnet Dossier}, v1.4. Symantec, Feb 2011.
+  \item Dragos. \emph{TRISIS Malware: Analysis of Safety System Targeted Malware}, Dec 2017.
   \item ISA. \emph{ISA-101 Human Machine Interfaces for Process Automation Systems}, 2015.
   \item ISA-88. \emph{Batch Control Standards}.
   \item Krutz, R.L. \emph{Securing SCADA Systems}, Wiley, 2006.
   \item Macaulay, T., Singer, B. \emph{Cybersecurity for Industrial Control Systems}, CRC Press, 2012.
+\end{itemize}
+\vspace{2pt}\par\noindent{\color{isMute}\emph{Cross-reference (deepened in Master):} Master \S\,01 (\emph{Firmware RE}) and \S\,02 (\emph{PLC Ladder RE}) deepen the controller view.}
+\begin{itemize}\item[]
 }
 
 \closingframe

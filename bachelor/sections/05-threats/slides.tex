@@ -6,6 +6,7 @@
 \def\sectionTitle{Threat Landscape}
 
 \input{../../../template/slides-preamble.tex}
+\tikzset{defend/.style={isnode, fill=isNet!12, draw=isNet, font=\scriptsize, minimum height=6mm, inner xsep=2mm}}
 
 \begin{document}
 
@@ -22,16 +23,16 @@
 
 \begin{frame}{Threat Actor Categories}
 \centering
-\begin{tikzpicture}[node distance=4mm]
+\begin{tikzpicture}[node distance=2.5mm]
   \node[isbox, fill=isAttack!25, draw=isAttack, minimum width=110mm] (a) {\textbf{Nation-state APTs} -- Sandworm, Volt Typhoon, Lazarus};
   \node[isbox, fill=isAttack!20, draw=isAttack, minimum width=110mm, below=of a] (b) {\textbf{Cybercrime / Ransomware} -- LockBit, BlackCat, Conti};
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=110mm, below=of b] (c) {\textbf{Hacktivists} -- CyberAv3ngers, GhostSec};
+  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=110mm, below=of b] (c) {\textbf{Hacktivists} -- CyberAv3ngers (IRGC-affiliated persona), GhostSec};
   \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=110mm, below=of c] (d) {\textbf{Insiders} -- disgruntled employees, contractors};
   \node[isbox, fill=isAttack!7, draw=isAttack, minimum width=110mm, below=of d] (e) {\textbf{Opportunists} -- script kiddies, Shodan hunters};
   \node[isbox, fill=isMute!10, draw=isMute, minimum width=110mm, below=of e] (f) {\textbf{Competitors} -- industrial espionage};
 \end{tikzpicture}
 \note{
-  Walk the ladder top-down and tie each tier to one named campaign the students will recognise later in the deck. For nation-state, pick Sandworm vs.\ Volt Typhoon as the contrast pair: Sandworm \emph{breaks} things (Ukraine, NotPetya), Volt Typhoon \emph{waits}. For ransomware, Colonial / DarkSide is the canonical OT-adjacent case. Hacktivists like CyberAv3ngers prove that low-skill actors with default credentials still take real water plants down. Stress that the categories are not exclusive --- a single incident often involves a state actor renting a criminal botnet or hiring out wiper development. Insiders remain the highest-trust, lowest-noise threat: Maroochy Shire is the example we return to in the cross-cutting section.
+  Walk the ladder top-down and tie each tier to one named campaign the students will recognise later in the deck. For nation-state, pick Sandworm vs.\ Volt Typhoon as the contrast pair: Sandworm \emph{breaks} things (Ukraine, NotPetya), Volt Typhoon \emph{waits}. For ransomware, Colonial / DarkSide is the canonical OT-adjacent case. Hacktivists like CyberAv3ngers (a hacktivist persona that CISA AA23-335A ties to the IRGC) prove that low-skill actors with default credentials still take real water plants down. Stress that the categories are not exclusive --- a single incident often involves a state actor renting a criminal botnet or hiring out wiper development. Insiders remain the highest-trust, lowest-noise threat: Maroochy Shire is the example we return to in the cross-cutting section.
 }
 \end{frame}
 
@@ -45,7 +46,7 @@
     3/Priv.\ Esc.,
     4/Evasion,
     5/Discovery}{
-    \node[isbox, fill=isOT!10, draw=isOT, minimum width=20mm, minimum height=8mm, font=\tiny] (t\i) at ({\i*2.15cm-5.5cm}, 0.7) {\name};
+    \node[isbox, fill=isOT!10, draw=isOT, minimum width=20mm, text width=18mm, align=center, minimum height=9mm, inner sep=1pt, font=\scriptsize, text depth=0.3em] (t\i) at ({\i*2.15cm-5.5cm}, 0.7) {\name};
   }
   \foreach \i/\name in {
     0/Lateral Movement,
@@ -54,13 +55,14 @@
     3/Inhibit Response,
     4/Impair Process,
     5/Impact}{
-    \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=20mm, minimum height=8mm, font=\tiny] (b\i) at ({\i*2.15cm-5.5cm}, -0.7) {\name};
+    \node[isbox, fill=isOT!10, draw=isOT, minimum width=20mm, text width=18mm, align=center, minimum height=9mm, inner sep=1pt, font=\scriptsize, text depth=0.3em] (b\i) at ({\i*2.15cm-5.5cm}, -0.7) {\name};
   }
 \end{tikzpicture}
 \par\vspace{3mm}
 \begin{notebox}{Why this matters}
 ATT\&CK for ICS gives a shared vocabulary for techniques, detections, and incident discussion across teams and vendors.
 \end{notebox}
+\source{MITRE, \emph{ATT\&CK for ICS} matrix (12 tactics), \url{https://attack.mitre.org/matrices/ics/}.}
 \note{
   Read the matrix left-to-right as an attacker's life cycle: get in, run code, stick, escalate, hide, look around, then move into the OT-specific bottom row --- Lateral Movement through ICS networks, Collection of process data, C\&C, then the three columns that distinguish ICS from enterprise ATT\&CK: \emph{Inhibit Response Function}, \emph{Impair Process Control}, and \emph{Impact}. Those last three are where safety and process engineering meet adversary tradecraft, and they are what the case studies later in this deck will keep landing in. Mention that ATT\&CK for ICS started life as a 2020 spin-off from enterprise ATT\&CK based on a 2018 Dragos technique catalogue. Tell the TA to push students to map each incident we cover onto two or three concrete techniques rather than just naming the tactic --- e.g.\ Stuxnet's HMI replay is T0856 ``Spoof Reporting Message'', not just ``Evasion''. Encourage referencing the live matrix on \texttt{attack.mitre.org/matrices/ics/} during exercises.
 }
@@ -85,6 +87,7 @@ ATT\&CK for ICS gives a shared vocabulary for techniques, detections, and incide
 Code that produces a \emph{physical} effect (mass, energy, motion) by acting on a control system -- distinct from data theft or denial of service.
 \end{defbox}
 \end{columns}
+\par\vspace{1mm}
 \source{D.\ Albright, P.\ Brannan, C.\ Walrond, \emph{Did Stuxnet Take Out 1{,}000 Centrifuges at Natanz?}, ISIS, 22 Dec 2010 \textbar{} R.\ Langner, \emph{To Kill a Centrifuge}, 2013.}
 \note{
   Frame this slide as the ``why'' before the ``how''. The strategic problem in 2007--2010 was that the diplomatic track on Iran's nuclear programme had stalled and an Israeli air-strike on Natanz was on the table. Stuxnet was the alternative. Make sure students grasp that the target was not Iran in general, not Natanz in general, but specifically the IR-1 cascade configuration --- the malware fingerprinted the exact number of centrifuges per cascade (164) before firing. The IR-1 itself is a 1970s Pakistani design (P-1), already at the edge of its mechanical envelope, which is what made small over-speed and under-speed excursions catastrophic. The ISIS estimate of $\sim$1\,000 decommissioned IR-1s is the most defensible number we have; avoid quoting higher figures that circulated in the press. Save ``Olympic Games'' attribution for the next slide if a student asks early.
@@ -93,28 +96,30 @@ Code that produces a \emph{physical} effect (mass, energy, motion) by acting on 
 
 \begin{frame}{Stuxnet -- Mechanism}
 \centering
-\begin{tikzpicture}[node distance=2mm]
-  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=15mm, font=\scriptsize] (a) {1. USB};
-  \node[isbox, fill=isAttack!10, draw=isAttack, right=of a, minimum width=17mm, font=\scriptsize] (b) {2. 4 0-days};
-  \node[isbox, fill=isAttack!10, draw=isAttack, right=of b, minimum width=18mm, font=\scriptsize] (c) {3. Stolen certs};
-  \node[isbox, fill=isAttack!10, draw=isAttack, right=of c, minimum width=16mm, font=\scriptsize] (d) {4. Step7};
-  \node[isbox, fill=isAttack!10, draw=isAttack, right=of d, minimum width=14mm, font=\scriptsize] (e) {5. PLC};
-  \node[isbox, fill=isAttack!10, draw=isAttack, right=of e, minimum width=20mm, font=\scriptsize] (f) {6. VFD sabotage};
-  \node[isbox, fill=isAttack!10, draw=isAttack, right=of f, minimum width=16mm, font=\scriptsize] (g) {7. HMI replay};
+\begin{tikzpicture}[node distance=4.2mm, scale=0.86, transform shape, st/.style={isbox, fill=isAttack!10, draw=isAttack, minimum width=12mm, inner xsep=1.5mm, font=\scriptsize}]
+  \node[st] (a) {1. USB};
+  \node[st, right=of a] (b) {2. Four 0-days};
+  \node[st, right=of b] (c) {3. Stolen certs};
+  \node[st, right=of c] (d) {4. Step7 hook};
+  \node[st, right=of d] (e) {5. PLC code};
+  \node[st, right=of e] (f) {6. VFD sabotage};
+  \node[st, right=of f] (g) {7. HMI replay};
   \draw[attack] (a)--(b); \draw[attack] (b)--(c); \draw[attack] (c)--(d);
   \draw[attack] (d)--(e); \draw[attack] (e)--(f); \draw[attack] (f)--(g);
+  \node[defend, below=3mm of e] (det) {Detect: compare PLC logic with a known-good baseline, read from a \emph{clean} workstation};
 \end{tikzpicture}
 \par\vspace{2mm}
-\begin{itemize}\setlength{\itemsep}{1pt}
-  \item \textbf{4 Windows zero-days} (LNK CVE-2010-2568, print-spooler, two privilege escalations) -- unprecedented for a single payload.
+\begin{itemize}\setlength{\itemsep}{1pt}\small
+  \item \textbf{Four Windows zero-days} (LNK CVE-2010-2568, print-spooler, two privilege escalations) -- unprecedented for a single payload.
   \item \textbf{Stolen code-signing certificates} from Realtek and JMicron used to sign kernel drivers.
-  \item \textbf{USB-borne propagation}, then lateral movement on engineering LANs; final stage hooks the Siemens Step7 / WinCC DLLs to inject custom ladder logic.
+  \item \textbf{USB-borne propagation}, then lateral movement on engineering LANs; final stage hooks the Siemens Step7 DLL to inject rogue code blocks into the S7 PLCs.
   \item \textbf{Sabotage logic:} drove the Fararo Paya / Vacon VFDs (variable-frequency motor drives) outside spec -- alternating $\sim$1\,410\,Hz and $\sim$2\,Hz bursts (normal: $\sim$807--1\,210\,Hz), stressing rotors over weeks.
   \item \textbf{HMI deception:} 21 seconds of \emph{recorded normal} sensor data played back during attacks -- operators saw a healthy plant.
 \end{itemize}
+\par\vspace{1mm}
 \source{N.\ Falliere, L.\ Murchu, E.\ Chien, \emph{W32.Stuxnet Dossier} v1.4, Symantec, Feb 2011 \textbar{} R.\ Langner, \emph{To Kill a Centrifuge}, The Langner Group, Nov 2013.}
 \note{
-  Stress the operational genius of the recorded-replay trick: it is a worm that knew when to lie. Operators at Natanz reported nothing unusual for months while the centrifuges were dying. The 21-second replay window is documented in the Symantec dossier and is the detail that converted Stuxnet from ``a worm'' into ``a weapon.'' Walk them through why the four zero-days mattered together --- LNK got you onto the engineering station, the spooler bug let you spread, the two priv-esc bugs got you SYSTEM. Pre-empt the romantic narrative: this was not a clever hacker, this was a multi-year, multi-agency programme with the kind of intel a research team could not assemble alone. Note that the worm was discovered only because a buggy replication routine caused it to spread far beyond Natanz; VirusBlokAda in Belarus filed the first sample in June 2010 after Iranian customer machines kept bluescreening. Transition: ``so what does it take to find something like this in your network?''
+  Stress the operational genius of the recorded-replay trick: it is a worm that knew when to lie. Operators at Natanz reported nothing unusual for months while the centrifuges were dying. The 21-second replay window is documented in the Symantec dossier and is the detail that converted Stuxnet from ``a worm'' into ``a weapon.'' Walk them through why the four zero-days mattered together --- LNK got you onto the engineering station, the spooler bug let you spread, the two priv-esc bugs got you SYSTEM. Pre-empt the romantic narrative: this was not a clever hacker, this was a multi-year, multi-agency programme with the kind of intel a research team could not assemble alone. Note that the worm was discovered only because a buggy replication routine caused it to spread far beyond Natanz; VirusBlokAda in Belarus filed the first sample in June 2010 after Iranian customer machines kept bluescreening. The teal box is the matching detection: because the Step7 hook also hid the rogue blocks from the infected engineering station, a logic comparison only works when read from a clean workstation against a known-good baseline. Transition: ``so what does it take to find something like this in your network?''
 }
 \end{frame}
 
@@ -123,7 +128,7 @@ Code that produces a \emph{physical} effect (mass, energy, motion) by acting on 
 \begin{itemize}\setlength{\itemsep}{2pt}
   \item \textbf{Air gap is not a control.} USB sticks, engineer laptops, and vendor service notebooks cross it routinely. Treat it as a hurdle, not a boundary.
   \item \textbf{Supply chain matters.} Stolen vendor certificates defeated driver-signing checks. Trust placed in suppliers is trust placed in their security.
-  \item \textbf{PLCs run unverified code.} S7 PLCs accepted any signed Step7 download; no firmware-level integrity check on logic blocks. Most PLCs still do.
+  \item \textbf{PLCs run unverified code.} S7 PLCs accepted any (unsigned) Step7 download; no integrity check on logic blocks. Most PLCs still do.
   \item \textbf{The HMI is not ground truth.} A compromised controller can fake telemetry. Independent measurement (process tags, safety I/O, physical inspection) matters.
 \end{itemize}
 \end{takeawaybox}
@@ -153,7 +158,7 @@ Ukraine 2015 demonstrated that a remote actor could move from corporate IT to th
 
 \begin{frame}{Ukraine 2015 -- Tactics}
 \centering
-\begin{tikzpicture}[node distance=4mm, every node/.style={font=\scriptsize}]
+\begin{tikzpicture}[node distance=4mm, every node/.style={font=\scriptsize}, every node/.append style={inner xsep=2.5mm, inner ysep=1.5mm}]
   \node[isbox, fill=isAttack!12, draw=isAttack, minimum width=24mm] (ph)
     {1. Spearphish\\Word + macro};
   \node[isbox, fill=isAttack!12, draw=isAttack, right=of ph, minimum width=24mm] (be)
@@ -162,14 +167,15 @@ Ukraine 2015 demonstrated that a remote actor could move from corporate IT to th
     {3. Login to SCADA\\HMI (legitimate)};
   \node[isbox, fill=isAttack!12, draw=isAttack, right=of hmi, minimum width=24mm] (open)
     {4. Open breakers\\one by one};
-  \node[isbox, fill=isAttack!12, draw=isAttack, below=of be, minimum width=24mm] (kd)
+  \node[isbox, fill=isAttack!12, draw=isAttack, below=9mm of ph, minimum width=24mm] (kd)
     {5. KillDisk on\\workstations};
   \node[isbox, fill=isAttack!12, draw=isAttack, right=of kd, minimum width=24mm] (sce)
     {6. Brick serial$\rightarrow$Eth\\converters};
   \node[isbox, fill=isAttack!12, draw=isAttack, right=of sce, minimum width=24mm] (tdos)
     {7. TDoS the\\call centres};
   \draw[attack] (ph)--(be); \draw[attack] (be)--(hmi); \draw[attack] (hmi)--(open);
-  \draw[attack] (be) |- (kd); \draw[attack] (kd)--(sce); \draw[attack] (sce)--(tdos);
+  \draw[attack] (open.south) -- ++(0,-4.5mm) -| (kd.north); \draw[attack] (kd)--(sce); \draw[attack] (sce)--(tdos);
+  \node[defend, minimum height=9mm, minimum width=24mm] (mfa) at (open |- tdos) {Defend: strong MFA\\on remote access};
 \end{tikzpicture}
 \par\vspace{2mm}
 \begin{importantbox}{The human-in-the-loop attack}
@@ -177,14 +183,14 @@ Operators reportedly watched their own mouse cursors move and breakers trip -- a
 \end{importantbox}
 \source{R.\ M.\ Lee et al., SANS/E-ISAC, Mar 2016 \textbar{} ICS-CERT \emph{IR-ALERT-H-16-056-01}, 25 Feb 2016.}
 \note{
-  This is the slide where students realise the attackers did not use exotic malware to open breakers --- they used the operators' own HMI clients, logged in with stolen VPN credentials, after six months of quiet reconnaissance. Walk left-to-right and stop on step three: this is hands-on-keyboard, human attackers driving SCADA software live. Then highlight the post-impact moves, because they are the genuinely novel part. Bricking the serial-to-Ethernet converters at the substations meant that even when IT was restored, operators could not remote-command the breakers --- they had to physically travel. The telephony denial-of-service against the call centres meant customers could not report outages, slowing situational awareness. Together those are an attack on the \emph{response} capability, which is exactly the ATT\&CK for ICS ``Inhibit Response Function'' tactic. If asked about the phishing lure --- it was a malicious Excel macro carried by a Word doc impersonating the Rada (parliament).
+  This is the slide where students realise the attackers did not use exotic malware to open breakers --- they used the operators' own HMI clients, logged in with stolen VPN credentials, after six months of quiet reconnaissance. Walk left-to-right and stop on step three: this is hands-on-keyboard, human attackers driving SCADA software live. Then highlight the post-impact moves, because they are the genuinely novel part. Bricking the serial-to-Ethernet converters at the substations meant that even when IT was restored, operators could not remote-command the breakers --- they had to physically travel. The telephony denial-of-service against the call centres meant customers could not report outages, slowing situational awareness. Together those are an attack on the \emph{response} capability, which is exactly the ATT\&CK for ICS ``Inhibit Response Function'' tactic. The teal box is the ICS-CERT alert's headline recommendation: strong multi-factor authentication on remote access, so stolen VPN passwords alone do not open the SCADA network. If asked about the phishing lure --- it was a malicious Excel macro carried by a Word doc impersonating the Rada (parliament).
 }
 \end{frame}
 
 % --- Ukraine 2016 / Industroyer (2 slides) --------------------------
 
 \begin{frame}{Ukraine 2016 -- Industroyer / CrashOverride}
-\begin{itemize}\setlength{\itemsep}{2pt}
+\begin{itemize}\setlength{\itemsep}{0pt}\small
   \item \textbf{When:} 17 December 2016, just before midnight.
   \item \textbf{Where:} Pivnichna 330\,kV transmission substation, north of Kyiv.
   \item \textbf{Impact:} $\sim$200\,MW dropped; $\sim$1 hour outage in parts of Kyiv. Smaller than 2015 in scope -- but qualitatively different.
@@ -198,33 +204,38 @@ Operators reportedly watched their own mouse cursors move and breakers trip -- a
   \node[isbox, fill=isAttack!12, draw=isAttack, right=of m1, minimum width=18mm] (m2) {IEC 60870-5-104};
   \node[isbox, fill=isAttack!12, draw=isAttack, right=of m2, minimum width=18mm] (m3) {IEC 61850\\MMS};
   \node[isbox, fill=isAttack!12, draw=isAttack, right=of m3, minimum width=14mm] (m4) {OPC DA};
-  \node[isbox, fill=isAttack!12, draw=isAttack, below=4mm of m2, minimum width=42mm] (sip) {SIPROTEC DoS exploit (CVE-2015-5374)};
+  \node[isbox, fill=isAttack!12, draw=isAttack, below=3mm of m2, minimum width=42mm] (sip) {SIPROTEC DoS exploit (CVE-2015-5374)};
   \node[isbox, fill=isAttack!12, draw=isAttack, right=4mm of sip, minimum width=22mm] (wp) {Data wiper};
+  \draw[attack] (core.south) -- (core.south |- sip.west) -- (sip.west);
+  \path (core.south |- sip.south) ++(0,-3mm) coordinate (wbus);
+  \draw[attack] (core.south |- sip.west) -- (wbus) -| (wp.south);
   \draw[attack] (core)--(m1);
-  \draw[attack] (core.north) -- ++(0,3mm) -| (m2.north);
-  \draw[attack] (core.north) -- ++(0,6mm) -| (m3.north);
-  \draw[attack] (core.north) -- ++(0,9mm) -| (m4.north);
+  \path (core.north) ++(0,4mm) coordinate (bus);
+  \draw[attack, -] (core.north) -- (bus) -- (bus -| m4.north);
+  \foreach \m in {m2, m3, m4}{\draw[attack] (bus -| \m.north) -- (\m.north);}
 \end{tikzpicture}
-\source{A.\ Cherepanov, \emph{Win32/Industroyer: A new threat for industrial control systems}, ESET, 12 Jun 2017 \textbar{} Dragos, \emph{CRASHOVERRIDE: Analysis of the Threat to Electric Grid Operations}, 2017.}
+\par\vspace{3mm}
+\source{A.\ Cherepanov, \emph{Win32/Industroyer: A new threat for industrial control systems}, ESET, 12 Jun 2017 \textbar{} Dragos, \emph{CRASHOVERRIDE}, 2017.}
 \note{
-  Contrast immediately with 2015: a year later, the same actor came back, but this time the attack ran itself. No operator in the loop; the malware spoke IEC 60870-5-101 (serial), 101's TCP cousin 104, IEC 61850 MMS, and OPC DA --- the four protocols you need to operate a European or Ukrainian substation. Anatoly Cherepanov of ESET and Dragos's Joe Slowik / Robert Lee published the parallel analyses in June 2017; ESET named it Industroyer, Dragos named it CRASHOVERRIDE, and the community now uses both. Use the diagram to make the framework point concrete: \emph{core + launcher + protocol module} mirrors a Metasploit-style architecture. Mention that the SIPROTEC CVE-2015-5374 module crashed Siemens protection relays with a single malformed UDP packet --- a deliberate attempt to take the safety layer down before tripping breakers, so reclosing would cause damage. The outage itself was modest in scope, but the message was strategic.
+  Contrast immediately with 2015: a year later, the same actor came back, but this time the attack ran itself. No operator in the loop; the malware spoke IEC 60870-5-101 (serial), 101's TCP cousin 104, IEC 61850 MMS, and OPC DA --- the four protocols you need to operate a European or Ukrainian substation. Anton Cherepanov of ESET and Dragos's Joe Slowik / Robert Lee published the parallel analyses in June 2017; ESET named it Industroyer, Dragos named it CRASHOVERRIDE, and the community now uses both. Use the diagram to make the framework point concrete: \emph{core + launcher + protocol module} mirrors a Metasploit-style architecture. Mention that the SIPROTEC CVE-2015-5374 module crashed Siemens protection relays with a single malformed UDP packet --- a deliberate attempt to take the safety layer down before tripping breakers, so reclosing would cause damage. The outage itself was modest in scope, but the message was strategic.
 }
 \end{frame}
 
 \begin{frame}{Industroyer -- Significance and Attribution}
 \begin{columns}[T,onlytextwidth]
 \column{0.52\linewidth}
-\begin{itemize}\setlength{\itemsep}{2pt}
-  \item Earlier ICS malware (Stuxnet, Havex) was \emph{target-specific}. Industroyer is a \emph{framework} -- swap a payload, hit a different protocol.
+\begin{itemize}\setlength{\itemsep}{2pt}\small
+  \item Earlier ICS malware was bespoke sabotage (Stuxnet) or broad OPC espionage (Havex). Industroyer is a \emph{framework}~-- swap a payload, hit a different protocol.
   \item Built-in protocol handlers send legitimate-looking control commands; defenders see normal SCADA traffic.
   \item The SIPROTEC DoS module attempted to take protective relays \emph{offline} ahead of the breaker operations -- a deliberate attack on the safety layer.
-  \item Attributed to \textbf{Sandworm} (Russian GRU Unit 74455).
+  \item Attributed to \textbf{Sandworm} (GRU Unit~74455).
 \end{itemize}
 \column{0.46\linewidth}
 \begin{warningbox}{Reusable grid weaponry}
-With Industroyer, ICS attack tooling crossed the line from bespoke ordnance to a \emph{platform}. Subsequent variants (Industroyer2, 2022) reused the architecture against a Ukrainian substation -- and were stopped before impact.
+With Industroyer, ICS attack tooling went from bespoke ordnance to a \emph{platform}. Subsequent variants (Industroyer2, 2022) reused the architecture against Ukrainian substations and were foiled.
 \end{warningbox}
 \end{columns}
+\par\vspace{1mm}
 \source{A.\ Cherepanov, ESET, 2017 \textbar{} Dragos, \emph{CRASHOVERRIDE}, 2017 \textbar{} ESET \& CERT-UA, \emph{Industroyer2}, 12 Apr 2022.}
 \note{
   Attribution to Sandworm / GRU Unit 74455 holds up because the same group's infrastructure, code overlaps, and operational tempo connect Industroyer to BlackEnergy, NotPetya, the 2018 Olympic Destroyer false-flag, and Industroyer2 in 2022. The 2020 US DoJ indictment of six GRU officers named the unit explicitly. The Industroyer2 episode is worth telling: in April 2022, six weeks into the full-scale invasion of Ukraine, ESET and CERT-UA caught a hard-coded Industroyer2 binary aimed at a Ukrainian high-voltage substation; CERT-UA, working with ESET and Microsoft, stopped it before execution. The lesson for students is that ICS attack tooling now has a development lineage --- frameworks get versioned, modularised, and re-used. The takeaway box should land hard: defenders should expect future ICS malware to look more like Industroyer than like Stuxnet.
@@ -237,41 +248,42 @@ With Industroyer, ICS attack tooling crossed the line from bespoke ordnance to a
 \begin{columns}[T,onlytextwidth]
 \column{0.42\linewidth}
 \centering
-\begin{tikzpicture}[node distance=4mm, transform shape, scale=0.85]
+\begin{tikzpicture}[node distance=4mm]
   \node[process, minimum width=18mm, font=\scriptsize] (proc) {Petrochemical\\process};
   \node[plc, above left=3mm and 1mm of proc, font=\scriptsize, minimum width=12mm] (bpcs) {BPCS};
   \node[plc, above right=3mm and 1mm of proc, fill=isAttack!25, draw=isAttack, font=\scriptsize, minimum width=14mm] (sis) {Triconex\\SIS};
   \node[attacker, above=10mm of sis, font=\scriptsize\bfseries, minimum width=14mm] (atk) {Attacker};
   \draw[flow] (bpcs) -- (proc); \draw[flow] (sis) -- (proc);
-  \draw[attack] (atk) -- node[right=2pt, font=\tiny, align=center, fill=white, inner sep=1pt]{TriStation\\(UDP/1502)} (sis);
+  \draw[attack] (atk) -- node[right=2pt, font=\scriptsize, align=center, fill=white, inner sep=1pt]{TriStation\\(UDP/1502)} (sis);
 \end{tikzpicture}
 \column{0.55\linewidth}
 \begin{itemize}\setlength{\itemsep}{1pt}\small
-  \item \textbf{Where:} Saudi petrochemical plant (Tasnee/Sadara reported), Aug 2017.
+  \item \textbf{Where:} Saudi petrochemical plant (reported: Petro Rabigh), Aug 2017.
   \item \textbf{Hit:} Schneider \textbf{Triconex} SIS -- the last-resort trip-to-safe layer.
   \item \textbf{Goal:} disable SIS so a separate process attack could cause a release, fire, or explosion.
   \item \textbf{Outcome:} payload logic error caused SIS to fail-safe trip -- shutting the plant down and exposing the operation.
 \end{itemize}
 \end{columns}
-\source{Dragos, \emph{TRISIS Malware Analysis}, Dec 2017 \textbar{} Mandiant/FireEye, \emph{Attackers Deploy New ICS Attack Framework ``TRITON''}, 14 Dec 2017.}
+\par\vspace{1mm}
+\source{Dragos, \emph{TRISIS Malware}, Dec 2017 \textbar{} FireEye, \emph{Attackers Deploy New ICS Attack Framework ``TRITON''}, 14 Dec 2017 \textbar{} B.\ Sobczak, \emph{The inside story of the world's most dangerous malware}, E\&E News, Mar 2019.}
 \note{
-  Set the scene first: a petrochemical plant has at least two independent control layers, the BPCS (Basic Process Control System) that runs the process day-to-day and the SIS (Safety Instrumented System) that exists only to trip the plant to a safe state if the BPCS or the process itself fails. Schneider's Triconex is a triple-redundant SIS used in tens of thousands of high-hazard facilities worldwide. The attacker did not want to break the SIS for its own sake --- they wanted to \emph{neutralise} it so a separate, future attack on the BPCS could push the process past a dangerous limit without any trip. That is the part that makes responders' blood run cold. The operation was outed only because the payload contained a logic bug that caused two Triconex controllers to fail-safe and shut the plant in August 2017. Without that bug, we might not know about TRITON yet. Saudi attribution of the site (Tasnee or Petro Rabigh / Sadara) comes from reporting by Nicole Perlroth (NYT, 2018).
+  Set the scene first: a petrochemical plant has at least two independent control layers, the BPCS (Basic Process Control System) that runs the process day-to-day and the SIS (Safety Instrumented System) that exists only to trip the plant to a safe state if the BPCS or the process itself fails. Schneider's Triconex is a triple-redundant SIS used in tens of thousands of high-hazard facilities worldwide. The attacker did not want to break the SIS for its own sake --- they wanted to \emph{neutralise} it so a separate, future attack on the BPCS could push the process past a dangerous limit without any trip. That is the part that makes responders' blood run cold. The operation was outed only because the payload contained a logic bug that caused two Triconex controllers to fail-safe and shut the plant in August 2017. Without that bug, we might not know about TRITON yet. The site identification (Petro Rabigh) comes from press reporting (B.\ Sobczak, E\&E News, 2019) and the INL CyOTE case study; it has never been officially confirmed.
 }
 \end{frame}
 
 \begin{frame}{TRITON -- Mechanism and Why It Matters}
 \begin{itemize}\setlength{\itemsep}{1pt}\small
   \item Attackers reached an engineering workstation with TriStation software, then pivoted onto the SIS network.
-  \item Payload (\texttt{trilog.exe} + \texttt{library.zip}) spoke the proprietary \textbf{TriStation} protocol; exploited a Triconex weakness (CVE-2018-7522) to inject malicious \emph{ladder logic} into the safety controller's RAM.
-  \item Once resident, the implant could rewrite SIS logic -- including \emph{neutralising} trip set-points -- and restore the original on demand.
+  \item Payload (\texttt{trilog.exe} + \texttt{library.zip}) spoke the proprietary \textbf{TriStation} protocol; exploited a Triconex firmware flaw (CVE-2018-7522) to plant a \emph{RAM-resident backdoor} in the controller's firmware.
+  \item Once resident, the implant could rewrite SIS logic (including \emph{neutralising} trip set-points) and restore the original on demand.
   \item Attribution: \textbf{TEMP.Veles} (Mandiant) / \textbf{XENOTIME} (Dragos); US Treasury sanctioned TsNIIKhM (Russia) in 2020.
 \end{itemize}
 \begin{importantbox}{First public attack on a safety layer}
-TRITON crossed a long-assumed red line: targeting the SIS deliberately, with intent to disable the layer that prevents loss of life. Subsequent victim discoveries (Schneider, 2019) showed the framework was not a one-off.
+TRITON crossed a long-assumed red line: targeting the SIS deliberately, with intent to disable the layer that prevents loss of life. A second intrusion reported by FireEye (Apr 2019) showed the framework was not a one-off.
 \end{importantbox}
-\source{Mandiant, \emph{TRITON Attribution: Russian Government Research Institute Connected to the Attacks}, 23 Oct 2018 \textbar{} U.S.\ Treasury OFAC press release, 23 Oct 2020.}
+\source{FireEye, \emph{TRITON Attribution}, 23 Oct 2018 \textbar{} FireEye, \emph{TRITON Actor TTP Profile}, 10 Apr 2019 \textbar{} US Treasury OFAC, 23 Oct 2020.}
 \note{
-  This is the most technically dense case study in the deck --- slow down. The implant's value is that it can read, write, and \emph{revert} safety logic on the Triconex MP3008 main processor, all over the proprietary TriStation UDP/1502 protocol that Schneider never published. Reverse-engineering that protocol is what made the Mandiant and Dragos analyses landmark publications. Attribution is unusually solid: Mandiant traced infrastructure and tooling back to TsNIIKhM, the Central Scientific Research Institute of Chemistry and Mechanics in Moscow, and the US Treasury sanctioned TsNIIKhM by name in October 2020 --- one of the very few times a state research institute has been publicly named for an ICS attack. Mention the follow-on Schneider discovery in 2019 (a second victim, never named publicly) which proved TRITON was a programme, not a one-shot. Close by pointing forward to PIPEDREAM: same modular pattern, broader vendor coverage, caught even earlier.
+  This is the most technically dense case study in the deck --- slow down. The implant's value is that it can read, write, and \emph{revert} safety logic on the Triconex MP3008 main processor, all over the proprietary TriStation UDP/1502 protocol that Schneider never published. Reverse-engineering that protocol is what made the Mandiant and Dragos analyses landmark publications. Attribution is unusually solid: Mandiant traced infrastructure and tooling back to TsNIIKhM, the Central Scientific Research Institute of Chemistry and Mechanics in Moscow, and the US Treasury sanctioned TsNIIKhM by name in October 2020 --- one of the very few times a state research institute has been publicly named for an ICS attack. Mention FireEye's April 2019 report of a second intrusion by the same actor (victim never named publicly) which proved TRITON was a programme, not a one-shot. Close by pointing forward to PIPEDREAM: same modular pattern, broader vendor coverage, caught even earlier.
 }
 \end{frame}
 
@@ -284,12 +296,13 @@ TRITON crossed a long-assumed red line: targeting the SIS deliberately, with int
   \item \textbf{Pseudo-ransomware:} encrypted the MFT, demanded \$300 BTC, but ``decryption IDs'' were random. Intent was destruction.
   \item \textbf{OT-adjacent impact (IT outage took OT down):}
     \begin{itemize}\setlength{\itemsep}{0pt}
-      \item \textbf{Maersk:} $\sim$\$300\,M; rebuilt 4\,000 servers, 45\,000 PCs in 10 days; container terminals halted.
+      \item \textbf{Maersk:} $\sim$\$300\,M; 4\,000 servers + 45\,000 PCs rebuilt in 10 days; terminals halted.
       \item \textbf{Merck:} $\sim$\$870\,M; vaccine production disrupted.
       \item \textbf{Mondelez, FedEx/TNT, Reckitt, Saint-Gobain:} hundreds of millions each.
     \end{itemize}
   \item Total damage estimated at \$10\,B+; attributed by US/UK/EU to \textbf{Sandworm} (GRU).
 \end{itemize}
+\par\vspace{1mm}
 \source{A.\ Greenberg, \emph{Sandworm}, Doubleday, 2019 \textbar{} White House attribution statement, 15 Feb 2018 \textbar{} CISA \emph{TA17-181A}, 1 Jul 2017.}
 \note{
   Open by killing the ``ransomware'' framing: the ransom note was theatre. The encryption was one-way; the ``personal installation key'' shown to victims was random bytes. NotPetya was a wiper dressed as ransomware to muddy attribution and discourage immediate state response. The supply-chain vector matters: M.E.Doc was the Ukrainian equivalent of TurboTax for businesses, so by trojanising one update server the GRU achieved near-total coverage of Ukrainian corporate IT. The collateral was the lesson: Maersk, Merck, FedEx/TNT, Mondelez, Reckitt, Saint-Gobain were not the target, they were bystanders connected to Ukrainian subsidiaries. Andy Greenberg's \emph{Sandworm} has the Maersk recovery story in detail --- the entire domain controller fleet was wiped, and a single surviving DC in Ghana (offline during the attack for an unrelated power outage) was the only seed left to rebuild from. Use this slide to introduce the section's recurring theme: OT can be lost without OT being touched, if the IT it depends on is wiped.
@@ -299,26 +312,29 @@ TRITON crossed a long-assumed red line: targeting the SIS deliberately, with int
 \begin{frame}{Colonial Pipeline (2021) -- IT/OT Coupling}
 \centering
 \begin{tikzpicture}[node distance=4mm, every node/.style={font=\scriptsize}, transform shape, scale=0.95]
-  \node[attacker, font=\scriptsize\bfseries, minimum width=16mm] (atk) {DarkSide};
+  \node[attacker, minimum width=16mm] (atk) {DarkSide};
   \node[server, right=of atk, minimum width=16mm] (vpn) {VPN\\no MFA};
   \node[server, right=of vpn, minimum width=16mm] (it) {IT \&\\billing};
-  \node[isbox, fill=isAttack!20, draw=isAttack, right=of it, minimum width=18mm] (enc) {Ransomware\\encryption};
-  \node[isbox, fill=isAccent!20, draw=isAccent, below=7mm of it, minimum width=36mm] (shut) {Operator shuts down OT};
-  \node[isbox, fill=isAttack!10, draw=isAttack, right=4mm of shut, minimum width=36mm] (impact) {5-day US east-coast fuel outage};
-  \draw[attack] (atk) -- (vpn) -- (it) -- (enc);
-  \draw[flow] (enc.south) |- (shut.east); \draw[flow] (shut) -- (impact);
+  \node[isbox, fill=isAttack!20, draw=isAttack, right=of it, minimum width=18mm, inner xsep=2.5mm] (enc) {Ransomware\\encryption};
+  \node[isbox, fill=isAccent!20, draw=isAccent, below=6mm of enc.south east, anchor=north east, minimum width=36mm] (shut) {Operator shuts down OT};
+  \node[isbox, fill=isAttack!10, draw=isAttack, right=8mm of shut, minimum width=36mm] (impact) {5-day US east-coast fuel outage};
+  \draw[attack] (atk) -- (vpn); \draw[attack] (vpn) -- (it); \draw[attack] (it) -- (enc);
+  \draw[flow] (enc.south) -- (enc.south |- shut.north); \draw[flow] (shut) -- (impact);
+  \node[defend, below=6mm of vpn] (mfa) {Defend: MFA on VPN};
+  \draw[conduit] (mfa) -- (vpn);
 \end{tikzpicture}
+\par\vspace{1mm}
 \begin{itemize}\setlength{\itemsep}{0pt}\footnotesize
   \item Access via leaked VPN password \textbf{29 Apr 2021}; ransomware \textbf{7 May}; no MFA.
-  \item OT was \emph{not} compromised. Colonial halted the 8\,850\,km pipeline because billing/dispatch IT was down.
+  \item OT was \emph{not} compromised. Colonial halted the 8\,850\,km pipeline because its billing IT was~down.
   \item \$4.4\,M ransom paid; $\sim$half later recovered by the FBI; fuel shortages in 17 states.
 \end{itemize}
 \begin{takeawaybox}{IT/OT dependencies cut both ways}
 You can shut down OT without touching it -- if the IT it depends on goes down.
 \end{takeawaybox}
-\source{FBI, \emph{Statement on Colonial Pipeline}, 10 May 2021 \textbar{} GAO-22-104746, 2022.}
+\source{FBI, \emph{Statement on Colonial Pipeline}, 10 May 2021 \textbar{} GAO-21-105263, 27 Jul 2021.}
 \note{
-  This is the case study to use when an executive asks ``why do we care about OT security if the attack only hits IT?'' The answer is in the takeaway box: Colonial chose to halt the pipeline. The decision was driven by their billing and dispatch systems being encrypted --- they could move fuel but they could not invoice for it, and they could not be sure the OT network had not been touched, so they shut down. That is a perfectly rational business decision that produced a five-day fuel crisis on the US east coast and panic-buying as far inland as Tennessee. The initial-access detail is unglamorous and important: one legacy VPN account, no MFA, password found in a previously leaked credential dump. Mandiant did the IR. The FBI recovered roughly half of the \$4.4\,M ransom (about 63.7 BTC) by tracing the DarkSide wallet --- a rare positive note. The DHS/TSA response was the first binding cybersecurity directive on US pipeline operators (SD Pipeline-2021-01 and -02).
+  This is the case study to use when an executive asks ``why do we care about OT security if the attack only hits IT?'' The answer is in the takeaway box: Colonial chose to halt the pipeline. The decision was driven by their billing and dispatch systems being encrypted --- they could move fuel but they could not invoice for it, and they could not be sure the OT network had not been touched, so they shut down. That is a perfectly rational business decision that produced a five-day fuel crisis on the US east coast and panic-buying as far inland as Tennessee. The initial-access detail is unglamorous and important (the teal box): one legacy VPN account, no MFA, password found in a previously leaked credential dump. Mandiant did the IR. The FBI recovered roughly half of the \$4.4\,M ransom (about 63.7 BTC) by tracing the DarkSide wallet --- a rare positive note. The DHS/TSA response was the first binding cybersecurity directive on US pipeline operators (SD Pipeline-2021-01 and -02).
 }
 \end{frame}
 
@@ -326,16 +342,17 @@ You can shut down OT without touching it -- if the IT it depends on goes down.
 
 \begin{frame}{Oldsmar Water (Feb 2021) -- the Almost-Incident}
 \centering
-\begin{tikzpicture}[node distance=4mm, scale=0.85, transform shape]
+\begin{tikzpicture}[node distance=4mm, scale=0.95, transform shape, every node/.append style={inner xsep=2.5mm}]
   \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=22mm, font=\scriptsize, align=center] (a) {Shared TeamViewer\\(no MFA)};
   \node[isbox, fill=isAccent!15, draw=isAccent, right=of a, minimum width=22mm, font=\scriptsize, align=center] (b) {Operator HMI};
   \node[isbox, fill=isOT!15, draw=isOT, right=of b, minimum width=28mm, font=\scriptsize, align=center] (c) {NaOH setpoint\\100 $\to$ 11\,100 ppm};
   \node[isbox, fill=isNet!15, draw=isNet, right=of c, minimum width=28mm, font=\scriptsize, align=center] (d) {Operator reverted\\within minutes};
-  \foreach \s/\e in {a/b, b/c, c/d}{\draw[attack] (\s) -- (\e);}
+  \foreach \s/\e in {a/b, b/c}{\draw[attack] (\s) -- (\e);}
+  \draw[conduit] (c) -- (d);
 \end{tikzpicture}
 \begin{itemize}\setlength{\itemsep}{0pt}\footnotesize
   \item \textbf{5 Feb 2021:} unauthorised access into the Oldsmar (FL) water-treatment HMI via a TeamViewer session shared by multiple operators; no MFA.
-  \item NaOH (lye) setpoint moved 100 $\to$ 11\,100 ppm; the operator saw the cursor move and reverted before any chemical change reached distribution.
+  \item NaOH (lye) setpoint raised from 100 to 11\,100 ppm; the operator saw the cursor move and reverted it before any change reached distribution.
   \item \emph{Attribution remains unresolved} -- the FBI/CISA bulletin described unauthorised remote access; no external actor was ever publicly confirmed.
 \end{itemize}
 \begin{takeawaybox}{Shared remote access is the recurring footgun}
@@ -351,24 +368,25 @@ A single shared TeamViewer credential reused across operators is the cheapest, m
 
 \begin{frame}{PIPEDREAM / INCONTROLLER (2022)}
 \centering
-\begin{tikzpicture}[node distance=8mm]
-  \node[attacker] (atk) {CHERNOVITE\\toolkit};
-  \node[plc, fill=isAttack!15, draw=isAttack, above right=2mm and 14mm of atk, minimum width=28mm, font=\scriptsize] (s1) {Schneider M580 / M340\\(\textsc{evilscholar})};
-  \node[plc, fill=isAttack!15, draw=isAttack, right=14mm of atk, minimum width=28mm, font=\scriptsize] (om) {Omron NX / NJ\\(\textsc{badomen})};
-  \node[plc, fill=isAttack!15, draw=isAttack, below right=2mm and 14mm of atk, minimum width=28mm, font=\scriptsize] (o) {OPC UA servers\\(\textsc{mousehole})};
-  \node[plc, fill=isAttack!15, draw=isAttack, right=14mm of om, minimum width=28mm, font=\scriptsize] (cdo) {CODESYS runtime\\(\textsc{lazycargo})};
-  \draw[attack] (atk.east) -- (s1.west);
-  \draw[attack] (atk.east) -- (om.west);
-  \draw[attack] (atk.east) -- (o.west);
-  \draw[attack] (om.east) -- (cdo.west);
+\begin{tikzpicture}[every node/.append style={font=\scriptsize, inner xsep=2mm}]
+  \node[attacker, minimum width=22mm, minimum height=12mm] (atk) at (0,0) {PIPEDREAM\\(CHERNOVITE)};
+  \node[plc, fill=isAttack!15, draw=isAttack, minimum width=34mm, minimum height=10mm] (s1) at (-4.55,0.7) {Schneider Modicon PLCs\\\texttt{EVILSCHOLAR}};
+  \node[plc, fill=isAttack!15, draw=isAttack, minimum width=34mm, minimum height=10mm] (om) at (-4.55,-0.7) {Omron Sysmac NJ / NX\\\texttt{BADOMEN}};
+  \node[plc, fill=isAttack!15, draw=isAttack, minimum width=34mm, minimum height=10mm] (o) at (4.55,0.7) {OPC UA servers\\\texttt{MOUSEHOLE}};
+  \node[server, fill=isAttack!15, draw=isAttack, minimum width=34mm, minimum height=10mm] (ew) at (4.55,-0.7) {Windows eng.\ workstation\\\texttt{LAZYCARGO} (ASRock driver)};
+  \draw[attack] (atk.west) -- ++(-5mm,0) |- (s1.east);
+  \draw[attack] (atk.west) -- ++(-5mm,0) |- (om.east);
+  \draw[attack] (atk.east) -- ++(5mm,0) |- (o.west);
+  \draw[attack] (atk.east) -- ++(5mm,0) |- (ew.west);
+  \node[defend, below=5mm of atk] (det) {Detect: unusual driver loads\\Defend: isolate ICS, MFA};
 \end{tikzpicture}
 \vspace{1mm}
 \begin{importantbox}{Caught before deployment}
-PIPEDREAM is the first modular ICS attack framework discovered \emph{before any victim impact}. Pre-built modules for Schneider, Omron and OPC UA; capable of scanning, parameter changes, logic upload, and denial of control. Interdicted via early reporting by a partner.
+PIPEDREAM is the first modular ICS attack framework discovered \emph{before any victim impact}. Pre-built modules for Schneider, Omron and OPC UA, plus a kernel exploit (\mbox{CVE-2020-15368}) for Windows workstations; capable of scanning, parameter changes, logic upload, and denial of control. Interdicted via early reporting by a partner.
 \end{importantbox}
-\source{CISA \emph{AA22-103A}, ``APT Cyber Tools Targeting ICS/SCADA Devices'', 13 Apr 2022 \textbar{} Dragos, \emph{PIPEDREAM/CHERNOVITE} report, Apr 2022 \textbar{} Mandiant, \emph{INCONTROLLER}, Apr 2022.}
+\source{CISA \emph{AA22-103A}, ``APT Cyber Tools Targeting ICS/SCADA Devices'', 13 Apr 2022 \textbar{} Dragos, \emph{CHERNOVITE/PIPEDREAM}, Apr 2022 \textbar{} Mandiant, \emph{INCONTROLLER}, Apr~2022.}
 \note{
-  The headline is in the importantbox: this is the first ICS-specific attack framework we found \emph{before} it was used in anger. Dragos calls the toolkit PIPEDREAM and the actor CHERNOVITE; Mandiant uses INCONTROLLER; the joint CISA/DOE/NSA/FBI advisory AA22-103A is the official wrapper. The modules are vendor-specific: \textsc{evilscholar} targets Schneider M580/M340 Modicon controllers, \textsc{badomen} targets Omron NX/NJ (and can drop a custom agent on the controller), \textsc{mousehole} abuses OPC UA servers as an OT-to-OT pivot, and \textsc{lazycargo} drops a vulnerable signed driver to gain kernel access on the engineering workstation. Stress the OPC UA module --- because OPC UA is the lingua franca of modern ICS data exchange, a framework that speaks it natively is vendor-agnostic by construction. Attribution is still public-officially undisclosed; Dragos's analysis leans Russia-state, which fits the February 2022 timing. Pivot into the next slide: low-skill actors do not need this kind of toolkit because default credentials still work.
+  The headline is in the importantbox: this is the first ICS-specific attack framework we found \emph{before} it was used in anger. Dragos calls the toolkit PIPEDREAM and the actor CHERNOVITE; Mandiant uses INCONTROLLER; the joint CISA/DOE/NSA/FBI advisory AA22-103A is the official wrapper. The modules are vendor-specific: \textsc{evilscholar} targets Schneider Modicon / Modicon Nano controllers (via CODESYS and Modbus), \textsc{badomen} targets Omron NX/NJ (and can drop a custom agent on the controller), \textsc{mousehole} abuses OPC UA servers as an OT-to-OT pivot, and \textsc{lazycargo} drops a vulnerable signed driver to gain kernel access on the engineering workstation. Stress the OPC UA module --- because OPC UA is the lingua franca of modern ICS data exchange, a framework that speaks it natively is vendor-agnostic by construction. Attribution is still public-officially undisclosed; Dragos's analysis leans Russia-state, which fits the February 2022 timing. Teal box = AA22-103A mitigations: watch for unusual (ASRock) driver loads, isolate ICS, MFA on remote access. Pivot into the next slide: low-skill actors do not need this kind of toolkit because default credentials still work.
 }
 \end{frame}
 
@@ -378,24 +396,26 @@ PIPEDREAM is the first modular ICS attack framework discovered \emph{before any 
 \begin{warningbox}{The basics still get exploited}
 \textbf{Default credentials} (\texttt{1111}) and \textbf{direct Internet exposure} of PLCs are still common -- and still get exploited by low-skill actors at scale.
 \end{warningbox}
-\vspace{1mm}
+\vspace{0mm}
 \centering
-\begin{tikzpicture}[node distance=8mm]
-  \node[attacker] (atk) {CyberAv3ngers\\(IRGC-linked)};
-  \node[inetnode, fill=isAttack!10, right=of atk] (inet) {Internet};
-  \node[plc, fill=isAttack!15, draw=isAttack, right=of inet, font=\scriptsize] (plc) {Unitronics Vision\\PCOM tcp/20256\\pwd \texttt{1111}};
-  \node[isbox, fill=isAttack!10, draw=isAttack, right=of plc] (def) {HMI defaced\\``Down with Israel''};
-  \draw[attack] (atk) -- (inet) -- (plc) -- (def);
+\begin{tikzpicture}[node distance=7mm, every node/.append style={font=\scriptsize, inner xsep=2.5mm, inner ysep=1.5mm}]
+  \node[attacker, font=\scriptsize\bfseries, minimum height=11mm] (atk) {CyberAv3ngers\\(IRGC-linked)};
+  \node[inetnode, fill=isAttack!10, right=of atk, minimum width=20mm] (inet) {Internet};
+  \node[plc, fill=isAttack!15, draw=isAttack, right=of inet, minimum height=11mm, font=\scriptsize] (plc) {Unitronics Vision\\PCOM tcp/20256\\pwd \texttt{1111}};
+  \node[isbox, fill=isAttack!10, draw=isAttack, right=of plc, minimum height=11mm, font=\scriptsize, align=center] (def) {HMI defaced\\``Down with Israel''};
+  \draw[attack] (atk) -- (inet); \draw[attack] (inet) -- (plc); \draw[attack] (plc) -- (def);
+  \node[defend, below=4mm of inet.south east, anchor=north] (fix) {Defend: replace default password; take PLC off the Internet};
 \end{tikzpicture}
-\par\vspace{1mm}
-\begin{itemize}\setlength{\itemsep}{1pt}
+\par\vspace{0.5mm}
+\begin{itemize}\setlength{\itemsep}{0pt}\footnotesize
   \item \textbf{25 Nov 2023:} Municipal Water Authority of Aliquippa, PA -- booster station PLC defaced, manual fallback used; no contamination.
-  \item Same actor hit \emph{multiple} US water utilities and other CNI sites using identical access pattern: scan, log in with default password, deface, optionally wipe.
+  \item Same pattern at \emph{multiple} US water and other CNI sites: scan, default-password login, deface.
   \item No process damage observed -- but with engineering access to a Vision PLC, the attacker \emph{could} have manipulated setpoints.
 \end{itemize}
+\par\vspace{1mm}
 \source{CISA \emph{AA23-335A}, ``IRGC-Affiliated Cyber Actors Exploiting PLCs in Multiple Sectors, Including U.S.\ Water and Wastewater Systems Facilities'', 1 Dec 2023.}
 \note{
-  Use this as the deliberate anti-climax after PIPEDREAM. CyberAv3ngers --- an IRGC-linked persona that emerged after 7 October 2023 --- did not need zero-days or custom frameworks. They scanned the Internet for Unitronics Vision PLCs (an Israeli-made line), connected on TCP/20256 (PCOM), and tried the factory-default password \texttt{1111}. That worked at the Aliquippa, PA water authority and at municipal and small industrial sites across at least half a dozen US states. The defacement was symbolic, but the underlying access let them push arbitrary ladder logic. Aliquippa fell back to manual operation within hours; no contamination occurred. The lesson for students is not glamorous but it is the most actionable in the entire deck: an Internet-exposed PLC with a default password is the most common ICS vulnerability in the world, and the cost to fix it is zero. CISA's AA23-335A is the authoritative reference.
+  Use this as the deliberate anti-climax after PIPEDREAM. CyberAv3ngers --- an IRGC-linked persona that emerged after 7 October 2023 --- did not need zero-days or custom frameworks. They scanned the Internet for Unitronics Vision PLCs (an Israeli-made line), connected on TCP/20256 (PCOM), and tried the factory-default password \texttt{1111}. That worked at the Aliquippa, PA water authority and at municipal and small industrial sites across at least half a dozen US states. The defacement was symbolic, but the underlying access let them push arbitrary ladder logic. Aliquippa fell back to manual operation within hours; no contamination occurred. The lesson for students is not glamorous but it is the most actionable in the entire deck: an Internet-exposed PLC with a default password is the most common ICS vulnerability in the world, and the cost to fix it is zero. The teal box is AA23-335A's own first two mitigations: replace the default password and disconnect the PLC from the public Internet (or at least put it behind a firewall). CISA's AA23-335A is the authoritative reference.
 }
 \end{frame}
 
@@ -419,14 +439,15 @@ Volt Typhoon's target list (water, power, ports) and its persistence in OT-adjac
 
 \begin{frame}{Volt Typhoon -- Living off the Land}
 \centering
-\begin{tikzpicture}[node distance=4mm, every node/.style={font=\scriptsize}]
+\begin{tikzpicture}[node distance=7mm, every node/.style={font=\scriptsize}, every node/.append style={inner xsep=2.5mm}, scale=0.94, transform shape]
   \node[isbox, fill=isAttack!12, draw=isAttack, minimum width=30mm] (edge) {SOHO router / VPN\\edge device (Fortinet, Cisco)};
   \node[isbox, fill=isAttack!12, draw=isAttack, right=8mm of edge, minimum width=28mm] (lol) {LOLBins: \texttt{wmic},\\\texttt{ntdsutil}, PowerShell};
   \node[isbox, fill=isAttack!12, draw=isAttack, right=of lol, minimum width=24mm] (cred) {NTDS.dit dump,\\Kerberoasting};
-  \node[isbox, fill=isAttack!12, draw=isAttack, below=of lol, minimum width=28mm] (rdp) {RDP / SMB to OT\\jump hosts};
+  \node[isbox, fill=isAttack!12, draw=isAttack, below=5mm of lol, minimum width=28mm] (rdp) {RDP / SMB to OT\\jump hosts};
   \node[isbox, fill=isAttack!12, draw=isAttack, right=of rdp, minimum width=24mm] (recon) {Recon of HMIs,\\historians};
   \draw[attack] (edge) -- (lol); \draw[attack] (lol) -- (cred);
   \draw[attack] (lol) -- (rdp); \draw[attack] (rdp) -- (recon);
+  \node[defend, minimum width=30mm, text width=28mm] (base) at (edge |- rdp) {Detect: baseline tools, accounts and traffic};
 \end{tikzpicture}
 \par\vspace{2mm}
 \begin{itemize}\setlength{\itemsep}{1pt}
@@ -434,9 +455,10 @@ Volt Typhoon's target list (water, power, ports) and its persistence in OT-adjac
   \item \textbf{Living off the land:} almost no custom malware -- built-in Windows tools, signed binaries, multi-hop proxying through compromised SOHO routers (the ``KV-botnet'').
   \item \textbf{Behaviour, not signatures:} the hardest threat to detect is the one that looks like a normal admin task.
 \end{itemize}
+\par\vspace{1mm}
 \source{CISA \emph{AA24-038A}, 7 Feb 2024 \textbar{} Lumen Black Lotus Labs, \emph{KV-botnet}, Dec 2023 \textbar{} Microsoft, May 2023.}
 \note{
-  ``Living off the land'' means the operator carries no malware; they use what is already on the box. That is \texttt{wmic} for remote execution, \texttt{ntdsutil} to dump the domain database, \texttt{netsh} for port-forwarding, PowerShell for everything else --- all signed Microsoft binaries that no anti-virus will block. Detection has to be \emph{behavioural}: who normally runs \texttt{ntdsutil ifm create full} at 3am? The KV-botnet detail is worth telling: Lumen Black Lotus Labs in December 2023 documented hundreds of compromised Cisco RV-series and Netgear ProSAFE SOHO routers in the US that were being used as proxy hops to obscure the actor's true origin. The FBI took the botnet down by court order in late January 2024 --- one of the few overt counter-strikes against this actor. Close the slide with the doctrinal point: anti-malware does not detect Volt Typhoon. Identity monitoring, EDR behavioural rules, and aggressive credential hygiene do. This is also why the OT/IT boundary matters --- once they have domain admin, an OT jump host with cached IT credentials is the doorway.
+  ``Living off the land'' means the operator carries no malware; they use what is already on the box. That is \texttt{wmic} for remote execution, \texttt{ntdsutil} to dump the domain database, \texttt{netsh} for port-forwarding, PowerShell for everything else --- all signed Microsoft binaries that no anti-virus will block. Detection has to be \emph{behavioural}: who normally runs \texttt{ntdsutil ifm create full} at 3am? The KV-botnet detail is worth telling: Lumen Black Lotus Labs in December 2023 documented hundreds of compromised Cisco RV-series and Netgear ProSAFE SOHO routers in the US that were being used as proxy hops to obscure the actor's true origin. The FBI took the botnet down by court order in late January 2024 --- one of the few overt counter-strikes against this actor. The teal box is AA24-038A's mitigation: establish and maintain a baseline of installed tools, account behaviour and network traffic, so deviations stand out. Close the slide with the doctrinal point: anti-malware does not detect Volt Typhoon. Identity monitoring, EDR behavioural rules, and aggressive credential hygiene do. This is also why the OT/IT boundary matters --- once they have domain admin, an OT jump host with cached IT credentials is the doorway.
 }
 \end{frame}
 
@@ -452,11 +474,18 @@ Volt Typhoon's target list (water, power, ports) and its persistence in OT-adjac
   \draw[attack] (dev) -- (cmp);
   \draw[flow] (cmp) -- (upd);
   \draw[flow] (upd) -- (cust);
-  \node[font=\scriptsize, below=10mm of upd]
-    {SolarWinds, 3CX, MOVEit -- and OT-relevant cases such as Codesys runtime CVEs (\emph{CoDe16}).};
 \end{tikzpicture}
+\par\vspace{4mm}
+\begin{itemize}\setlength{\itemsep}{1pt}\small
+  \item \textbf{SolarWinds Orion (2020):} trojanised DLL in the vendor build, signed with the vendor's own certificate.
+  \item \textbf{3CX (2023):} backdoored desktop softphone shipped through the vendor's regular update channel.
+  \item \textbf{MOVEit Transfer (2023):} CL0P mass-exploits a SQL injection (CVE-2023-34362) in a file-transfer product.
+  \item \textbf{OT-relevant -- CoDe16 (2023):} 16 vulnerabilities in the CODESYS V3 SDK, embedded in PLCs from many vendors.
+\end{itemize}
+\par\vspace{1mm}
+\source{CISA \emph{AA20-352A}, 17 Dec 2020 \textbar{} CISA alert ``Supply Chain Attack Against 3CXDesktopApp'', 30 Mar 2023 \textbar{} CISA \emph{AA23-158A}, 7 Jun 2023 \textbar{} Microsoft Threat Intelligence, \emph{Multiple high severity vulnerabilities in CODESYS V3 SDK could lead to RCE or DoS}, 10 Aug 2023.}
 \note{
-  Use this as the bridge from named incidents to systemic risk. Three IT-world supply-chain cases are useful anchors --- SolarWinds Orion (2020, trojanised build pipeline pushed signed updates to 18\,000 organisations), 3CX (2023, a double supply-chain compromise where a trojanised X\textsubscript{TRADER} app from Trading Technologies infected a 3CX developer who in turn shipped a backdoored softphone), and MOVEit (2023, Clop's mass-exploitation of a managed-file-transfer SQL-injection bug). The OT-relevant case is \emph{CoDe16} (Microsoft / Team82 Claroty, 2022): sixteen CVEs in the CODESYS V3 runtime, which is OEM'd into PLCs from dozens of vendors --- one bug, hundreds of product lines affected. The point for the room: in OT you do not just trust your vendor, you trust the dozen upstream component vendors they trust. SBOM is not a checkbox here, it is the only way to answer ``am I affected'' inside a normal change window.
+  Use this as the bridge from named incidents to systemic risk. Three IT-world supply-chain cases are useful anchors --- SolarWinds Orion (2020, trojanised build pipeline pushed signed updates to 18\,000 organisations), 3CX (2023, a double supply-chain compromise where a trojanised X\textsubscript{TRADER} app from Trading Technologies infected a 3CX developer who in turn shipped a backdoored softphone), and MOVEit (2023, Clop's mass-exploitation of a managed-file-transfer SQL-injection bug). The OT-relevant case is \emph{CoDe16} (Microsoft Threat Intelligence, August 2023): sixteen CVEs in the CODESYS V3 SDK, which is OEM'd into PLCs from dozens of vendors --- one bug, hundreds of product lines affected. The point for the room: in OT you do not just trust your vendor, you trust the dozen upstream component vendors they trust. SBOM is not a checkbox here, it is the only way to answer ``am I affected'' inside a normal change window.
 }
 \end{frame}
 
@@ -464,61 +493,76 @@ Volt Typhoon's target list (water, power, ports) and its persistence in OT-adjac
 \centering
 \begin{tikzpicture}[node distance=10mm]
   \node[workstation] (in) {Insider};
-  \node[plc, right=of in] (plc) {PLC};
+  \node[plc, right=24mm of in] (plc) {PLC};
   \node[process, right=of plc] (proc) {Process};
-  \draw[attack] (in) -- node[above=4pt, font=\tiny, align=center, fill=white, inner sep=1pt]{knows passwords\\\& topology} (plc);
+  \draw[attack] (in) -- node[above=2pt, font=\scriptsize, align=center, inner sep=1pt]{knows passwords\\\& topology} (plc);
   \draw[flow] (plc) -- (proc);
-  \node[font=\scriptsize, below=12mm of plc, align=center, text width=10cm]
-    {Maroochy Shire (2000): ex-contractor with a stolen radio modem released sewage 46 times.};
+  \node[font=\footnotesize, below=12mm of plc, align=center]
+    {Maroochy Shire (2000): an ex-contractor with a radio modem made 46 intrusions\\and spilled about 800\,000\,L of sewage.};
 \end{tikzpicture}
+\par\vspace{2mm}
+\begin{tipbox}{Insider controls (the Maroochy lessons)}
+Revoke accounts and recover equipment when staff or contractors leave; authenticate field commands; log and alarm on unexpected control actions -- the insider already knows the perimeter.
+\end{tipbox}
 \source{J.\ Slay \& M.\ Miller, ``Lessons learned from the Maroochy Water breach'', \emph{Critical Infrastructure Protection}, IFIP, 2008.}
 \note{
-  Maroochy Shire (Queensland, Australia, 2000) is the canonical ICS insider case and the easiest one to remember. Vitek Boden had worked for the contractor that installed the Hunter Watertech radio-controlled SCADA at 142 pumping stations; after being refused a council job he kept the company laptop and a stolen radio modem, drove around the shire, and impersonated pumping station 4. Over two months, between January and April 2000, he triggered 46 separate sewage releases into parks, waterways and a Hyatt Regency hotel grounds before being caught with the gear in his car. He was sentenced to two years. Use this to make three points: insiders bring \emph{authentic} credentials, they know the topology, and they know what is monitored. Standard perimeter controls do nothing against them. Slay \& Miller's IFIP paper is the academic write-up; the original prosecution narrative is in \emph{R v Boden} (2002) QCA 164 if a student wants the legal record.
+  Maroochy Shire (Queensland, Australia, 2000) is the canonical ICS insider case and the easiest one to remember. Vitek Boden had worked for the contractor that installed the Hunter Watertech radio-controlled SCADA at 142 pumping stations; after being refused a council job he kept the company laptop and a stolen radio modem, drove around the shire, and impersonated pumping station 4. Between February and April 2000 he made at least 46 radio intrusions, spilling about 800\,000 litres of raw sewage into parks, waterways and the grounds of a Hyatt Regency hotel, before being caught with the gear in his car. He was sentenced to two years. Use this to make three points: insiders bring \emph{authentic} credentials, they know the topology, and they know what is monitored. Standard perimeter controls do nothing against them; the tip box lists what does --- revoking access and recovering kit on exit, authenticating field commands (Boden simply impersonated pumping station~4), and monitoring for unexpected control actions. Slay \& Miller's IFIP paper is the academic write-up; the original prosecution narrative is in \emph{R v Boden} (2002) QCA 164 if a student wants the legal record.
 }
 \end{frame}
 
 \begin{frame}{Common Initial Access Vectors in ICS}
 \centering
-\begin{tikzpicture}[x=3cm, y=1.6cm]
-  \node[isbox, fill=isAttack!15, draw=isAttack, font=\tiny, text width=24mm, minimum height=12mm, align=center, inner sep=2pt] at (0,0) {Spearphish corporate IT};
-  \node[isbox, fill=isAttack!15, draw=isAttack, font=\tiny, text width=24mm, minimum height=12mm, align=center, inner sep=2pt] at (1,0) {Compromised vendor};
-  \node[isbox, fill=isAttack!15, draw=isAttack, font=\tiny, text width=24mm, minimum height=12mm, align=center, inner sep=2pt] at (2,0) {Internet-exposed PLC / HMI};
-  \node[isbox, fill=isAttack!15, draw=isAttack, font=\tiny, text width=24mm, minimum height=12mm, align=center, inner sep=2pt] at (3,0) {USB / removable media};
-  \node[isbox, fill=isAttack!15, draw=isAttack, font=\tiny, text width=24mm, minimum height=12mm, align=center, inner sep=2pt] at (0,-1) {Stolen / shared credentials};
-  \node[isbox, fill=isAttack!15, draw=isAttack, font=\tiny, text width=24mm, minimum height=12mm, align=center, inner sep=2pt] at (1,-1) {Vendor remote access};
-  \node[isbox, fill=isAttack!15, draw=isAttack, font=\tiny, text width=24mm, minimum height=12mm, align=center, inner sep=2pt] at (2,-1) {VPN with no MFA};
-  \node[isbox, fill=isAttack!15, draw=isAttack, font=\tiny, text width=24mm, minimum height=12mm, align=center, inner sep=2pt] at (3,-1) {Insider with physical access};
+\begin{tikzpicture}[x=3.1cm, y=1.6cm, every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}}]
+  \node[isbox, fill=isAttack!15, draw=isAttack, font=\footnotesize, text width=26mm, minimum height=13mm, align=center, inner sep=2pt] at (0,0) {Spearphish corporate IT};
+  \node[isbox, fill=isAttack!15, draw=isAttack, font=\footnotesize, text width=26mm, minimum height=13mm, align=center, inner sep=2pt] at (1,0) {Compromised vendor};
+  \node[isbox, fill=isAttack!15, draw=isAttack, font=\footnotesize, text width=26mm, minimum height=13mm, align=center, inner sep=2pt] at (2,0) {Internet-exposed PLC / HMI};
+  \node[isbox, fill=isAttack!15, draw=isAttack, font=\footnotesize, text width=26mm, minimum height=13mm, align=center, inner sep=2pt] at (3,0) {USB / removable media};
+  \node[isbox, fill=isAttack!15, draw=isAttack, font=\footnotesize, text width=26mm, minimum height=13mm, align=center, inner sep=2pt] at (0,-1) {Stolen / shared credentials};
+  \node[isbox, fill=isAttack!15, draw=isAttack, font=\footnotesize, text width=26mm, minimum height=13mm, align=center, inner sep=2pt] at (1,-1) {Vendor remote access};
+  \node[isbox, fill=isAttack!15, draw=isAttack, font=\footnotesize, text width=26mm, minimum height=13mm, align=center, inner sep=2pt] at (2,-1) {VPN with no MFA};
+  \node[isbox, fill=isAttack!15, draw=isAttack, font=\footnotesize, text width=26mm, minimum height=13mm, align=center, inner sep=2pt] at (3,-1) {Insider with physical access};
+  \node[defend, text width=116mm, minimum height=7mm] at (1.5,-1.8) {Defend: isolate ICS from IT and Internet \textbar{} MFA on remote access \textbar{} replace default passwords};
 \end{tikzpicture}
-\source{Dragos \emph{Year in Review 2024} -- initial access vectors observed across 23 OT-targeting groups.}
+\par\vspace{2mm}
+\source{Vectors drawn from this section's case studies (sources on the respective slides) \textbar{} Dragos, \emph{OT Cybersecurity Year in Review 2026}: 26 threat groups tracked \textbar{} controls: CISA \emph{AA22-103A}, 13 Apr 2022; \emph{AA23-335A}, 1 Dec 2023.}
 \note{
-  This is the slide to tie the case studies back into a defender's prioritisation list. Map each tile to a case the students have just seen: spearphish-corporate-IT $\rightarrow$ Ukraine 2015; compromised-vendor $\rightarrow$ NotPetya via M.E.Doc; Internet-exposed PLC $\rightarrow$ CyberAv3ngers; USB $\rightarrow$ Stuxnet; stolen/shared credentials $\rightarrow$ Colonial; vendor remote access $\rightarrow$ Volt Typhoon's edge appliances; VPN without MFA $\rightarrow$ Colonial again; insider with physical access $\rightarrow$ Maroochy. The Dragos \emph{Year in Review} is the best public data set for relative frequency --- in their 2024 numbers, exploitation of Internet-facing services and abuse of valid accounts dominate. Ask the room which of these their own organisation would catch in detection, which in prevention, and which in response. Then close: the rest of the course is the toolkit for answering that question.
+  This is the slide to tie the case studies back into a defender's prioritisation list. Map each tile to a case the students have just seen: spearphish-corporate-IT $\rightarrow$ Ukraine 2015; compromised-vendor $\rightarrow$ NotPetya via M.E.Doc; Internet-exposed PLC $\rightarrow$ CyberAv3ngers; USB $\rightarrow$ Stuxnet; stolen/shared credentials $\rightarrow$ Colonial; vendor remote access $\rightarrow$ Volt Typhoon's edge appliances; VPN without MFA $\rightarrow$ Colonial again; insider with physical access $\rightarrow$ Maroochy. The Dragos \emph{Year in Review} is the best public data set for relative frequency --- in their 2024 numbers, exploitation of Internet-facing services and abuse of valid accounts dominate. Ask the room which of these their own organisation would catch in detection, which in prevention, and which in response. The teal bar is the short answer CISA keeps repeating across AA22-103A and AA23-335A: isolate ICS networks, enforce MFA on remote access, and replace default passwords. Then close: the rest of the course is the toolkit for answering that question.
 }
 \end{frame}
 
 %% Frame 1: IEC 62443 anchor for §05
 \begin{frame}{IEC 62443 anchor for this section}
 \centering
-\begin{tikzpicture}[node distance=2mm, scale=0.85, transform shape]
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small, align=left] (a)
-    {\textbf{62443-1-1} \ Reference model \& threat-actor taxonomy};
-  \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=110mm, font=\small, align=left, below=of a] (b)
+\begin{tikzpicture}[node distance=2mm]
+  \node[isbox, fill=isOT!15, draw=isOT, text width=118mm, font=\footnotesize, align=left] (a)
+    {\textbf{62443-1-1} \ Concepts, models \& terminology};
+  \node[isbox, fill=isPLC!15, draw=isPLC, text width=118mm, font=\footnotesize, align=left, below=of a] (b)
     {\textbf{62443-3-3} \ System security requirements --- Security Levels SL\,1--4};
-  \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=110mm, font=\small, align=left, below=of b] (c)
+  \node[isbox, fill=isAccent!15, draw=isAccent, text width=118mm, font=\footnotesize, align=left, below=of b] (c)
     {\textbf{62443-4-2} \ Component requirements --- the SL a single PLC/HMI/SIS is built to};
 \end{tikzpicture}
 \par\vspace{2mm}
 \scriptsize
-\begin{tabular}{p{12mm}p{50mm}p{60mm}}
-\textbf{SL} & \textbf{Adversary (62443-1-1)} & \textbf{Real-world tier} \\
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|p{9mm}|>{\raggedright\arraybackslash}p{50mm}|>{\raggedright\arraybackslash}p{56mm}|}
+\hline
+\rowcolor{isMute!20}
+\textbf{SL} & \textbf{Adversary (62443-3-3)} & \textbf{Real-world tier} \\
 \hline
 SL\,1 & casual / coincidental violation & curious insider, accidental misuse \\
-SL\,2 & low resources, generic skills & opportunist, script kiddie (CyberAv3ngers) \\
-SL\,3 & moderate resources, ICS-specific skills & cybercrime crew, hacktivist with toolkit \\
-SL\,4 & extended resources, ICS-specific, motivated & nation-state APT (Sandworm, Volt Typhoon, CHERNOVITE) \\
+\hline
+SL\,2 & simple means, low resources & opportunist, script kiddie (CyberAv3ngers) \\
+\hline
+SL\,3 & sophisticated, moderate resources & cybercrime crew, hacktivist with toolkit \\
+\hline
+SL\,4 & sophisticated, extended resources & nation-state APT (Sandworm, CHERNOVITE) \\
+\hline
 \end{tabular}
-\source{IEC 62443-1-1:2009 (threat actor model) \textbar{} IEC 62443-3-3:2013 (system SL) \textbar{} IEC 62443-4-2:2019 (component SL-C).}
+\par\vspace{1mm}
+\source{IEC 62443-1-1:2009 (concepts) \textbar{} IEC 62443-3-3:2013 (SL definitions, system SL) \textbar{} IEC 62443-4-2:2019 (component SL-C).}
 \note{
-  62443-1-1 gives ``threat actor'' an ICS-specific meaning; 62443-3-3 turns that into four capability tiers (SL\,1--4) that a \emph{system} can be designed against; 62443-4-2 carries the same scale down to a single component as SL-C/SL-T. The case studies in this deck are concrete instances of SL\,2--SL\,4 adversaries: CyberAv3ngers hitting Unitronics on default credentials is SL\,2; Sandworm with Industroyer2 is SL\,4. IT-student bridge: SL = ``what attacker model is this segment designed to resist,'' like TLS cipher choice. Pre-empt: an SL\,4 \emph{component} does not buy an SL\,4 \emph{system} --- chain only as strong as the weakest zone.
+  62443-1-1 sets up the concepts and vocabulary; 62443-3-3 defines four attacker-capability tiers (SL\,1--4) that a \emph{system} can be designed against; 62443-4-2 carries the same scale down to a single component as SL-C/SL-T. The case studies in this deck are concrete instances of SL\,2--SL\,4 adversaries: CyberAv3ngers hitting Unitronics on default credentials is SL\,2; Sandworm with Industroyer2 is SL\,4. IT-student bridge: SL = ``what attacker model is this segment designed to resist,'' like TLS cipher choice. Pre-empt: an SL\,4 \emph{component} does not buy an SL\,4 \emph{system} --- chain only as strong as the weakest zone.
 }
 \end{frame}
 
@@ -528,8 +572,8 @@ SL\,4 & extended resources, ICS-specific, motivated & nation-state APT (Sandworm
   \item Threat actors range from script kiddies to nation-state APTs, each with different capabilities and intent.
   \item MITRE ATT\&CK for ICS provides a shared vocabulary for techniques and detections.
   \item Stuxnet $\rightarrow$ Ukraine 2015 $\rightarrow$ Industroyer $\rightarrow$ TRITON $\rightarrow$ PIPEDREAM shows escalating capability and willingness to harm.
-  \item NotPetya and Colonial Pipeline show that IT/OT coupling can take OT down without any OT compromise.
-  \item Volt Typhoon shows that pre-positioning inside CNI -- not espionage -- is now an explicit objective.
+  \item NotPetya and Colonial: IT/OT coupling can take OT down with no OT compromise.
+  \item Volt Typhoon: pre-positioning inside CNI~-- not espionage~-- is now an explicit goal.
   \item Supply chain and insider risk demand controls beyond the network perimeter.
 \end{itemize}
 \end{takeawaybox}
@@ -539,36 +583,46 @@ SL\,4 & extended resources, ICS-specific, motivated & nation-state APT (Sandworm
 \end{frame}
 
 \referencesframe{
-  \item \emph{Cross-reference (deepened in Master):} Master \S\,04 (\emph{Offensive ICS in Authorised Labs}) and \S\,06 (\emph{Threat Intelligence}) operationalise this material.
   \item Falliere, N., Murchu, L., Chien, E. \emph{W32.Stuxnet Dossier}, v1.4. Symantec, Feb 2011.
   \item Langner, R. \emph{To Kill a Centrifuge}, The Langner Group, Nov 2013.
   \item Albright, D., Brannan, P., Walrond, C. \emph{Did Stuxnet take out 1{,}000 centrifuges at Natanz?} ISIS, 22 Dec 2010.
   \item Zetter, K. \emph{Countdown to Zero Day: Stuxnet and the Launch of the World's First Digital Weapon.} Crown, 2014.
-  \item Lee, R.M., Assante, M.J., Conway, T. \emph{Analysis of the Cyber Attack on the Ukrainian Power Grid}, SANS/E-ISAC, 18 Mar 2016.
+  \item Lee, R.M., Assante, M.J., Conway, T. \emph{Analysis of the Cyber Attack on the Ukrainian Power Grid}, SANS/E-ISAC, 18~Mar~2016.
   \item ICS-CERT. \emph{IR-ALERT-H-16-056-01: Cyber-Attack Against Ukrainian Critical Infrastructure}, 25 Feb 2016.
   \item Cherepanov, A. \emph{Win32/Industroyer: A new threat for industrial control systems}, ESET, 12 Jun 2017.
   \item Dragos. \emph{CRASHOVERRIDE: Analysis of the Threat to Electric Grid Operations}, 2017.
   \item ESET and CERT-UA. \emph{Industroyer2: Industroyer reloaded}, 12 Apr 2022.
-  \item Dragos. \emph{TRISIS Malware Analysis of Safety System Targeted Malware}, Dec 2017.
+  \item Dragos. \emph{TRISIS Malware: Analysis of Safety System Targeted Malware}, Dec 2017.
   \item Mandiant/FireEye. \emph{Attackers Deploy New ICS Attack Framework ``TRITON''}, 14 Dec 2017.
-  \item Mandiant. \emph{TRITON Attribution: Russian Government Research Institute Connected to the Attacks}, 23 Oct 2018.
+\framebreak
+  \item FireEye. \emph{TRITON Attribution: Russian Government Research Institute Connected to the Attacks}, 23 Oct 2018.
+  \item FireEye. \emph{TRITON Actor TTP Profile, Custom Attack Tools, Detections, and ATT\&CK Mapping}, 10 Apr 2019.
+  \item Sobczak, B. \emph{The inside story of the world's most dangerous malware}, E\&E News, Mar 2019.
   \item U.S.\ Treasury OFAC. Press release on TsNIIKhM sanctions (TRITON), 23 Oct 2020.
   \item CISA \emph{TA17-181A}. ``Petya Ransomware'', 1 Jul 2017.
   \item White House. Statement attributing NotPetya to the Russian Government, 15 Feb 2018.
-  \item Greenberg, A. \emph{Sandworm: A New Era of Cyberwar and the Hunt for the Kremlin's Most Dangerous Hackers.} Doubleday, 2019.
+  \item Greenberg, A. \emph{Sandworm: A New Era of Cyberwar and the Hunt for the Kremlin's Most Dangerous Hackers.} Doubleday,~2019.
   \item FBI. \emph{Statement on the Colonial Pipeline attack}, 10 May 2021.
-  \item GAO-22-104746. \emph{Critical Infrastructure Protection: Federal Authorities -- Colonial Pipeline Response}, 2022.
+  \item GAO-21-105263. \emph{Critical Infrastructure Protection: TSA Is Taking Steps to Address Some Pipeline Security Program Weaknesses}, 27 Jul 2021.
   \item TSA. \emph{Security Directive Pipeline-2021-01}, May 2021.
   \item CISA \emph{AA22-103A}. ``APT Cyber Tools Targeting ICS/SCADA Devices'' (PIPEDREAM/INCONTROLLER), 13 Apr 2022.
   \item Mandiant. \emph{INCONTROLLER: New State-Sponsored Cyber Attack Tools}, Apr 2022.
-  \item Dragos. \emph{PIPEDREAM/CHERNOVITE}, Apr 2022.
+  \item Dragos. \emph{CHERNOVITE/PIPEDREAM} intelligence briefing (webinar slides), 26 Apr 2022.
   \item CISA \emph{AA23-335A}. ``IRGC-Affiliated Cyber Actors Exploiting PLCs in Multiple Sectors'', 1 Dec 2023.
+\framebreak
   \item CISA \emph{AA24-038A}. ``PRC State-Sponsored Actors Compromise and Maintain Persistent Access to U.S.\ Critical Infrastructure'' (Volt Typhoon), 7 Feb 2024.
-  \item Microsoft Threat Intelligence. \emph{Volt Typhoon targets US critical infrastructure with living-off-the-land techniques}, 24 May 2023.
+  \item Microsoft Threat Intelligence. \emph{Volt Typhoon targets US critical infrastructure with living-off-the-land techniques}, 24~May~2023.
   \item Lumen Black Lotus Labs. \emph{KV-botnet: Don't call it a comeback}, Dec 2023.
+  \item CISA \emph{AA20-352A}. ``Advanced Persistent Threat Compromise of Government Agencies, Critical Infrastructure, and Private Sector Organizations'' (SolarWinds Orion), 17 Dec 2020.
+  \item CISA. ``Supply Chain Attack Against 3CXDesktopApp'', alert, 30 Mar 2023.
+  \item CISA \emph{AA23-158A}. ``\#StopRansomware: CL0P Ransomware Gang Exploits CVE-2023-34362 MOVEit Vulnerability'', 7~Jun~2023.
+  \item Microsoft Threat Intelligence. \emph{Multiple high severity vulnerabilities in CODESYS V3 SDK could lead to RCE or DoS}, 10~Aug~2023.
   \item Slay, J., Miller, M. ``Lessons learned from the Maroochy Water breach.'' In \emph{Critical Infrastructure Protection}, IFIP, 2008.
   \item MITRE. \emph{ATT\&CK for ICS}, knowledge base, \url{https://attack.mitre.org/matrices/ics/}.
-  \item Dragos. \emph{Year in Review}, annual reports.
+  \item Dragos. \emph{OT Cybersecurity Year in Review 2026}, Feb 2026.
+\end{itemize}
+\vspace{2pt}\par\noindent{\color{isMute}\emph{Cross-reference (deepened in Master):} Master \S\,04 (\emph{Offensive ICS}) and \S\,06 (\emph{Threat Intelligence}) operationalise this material.}
+\begin{itemize}\item[]
 }
 
 \closingframe

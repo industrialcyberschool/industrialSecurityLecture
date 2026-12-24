@@ -27,12 +27,12 @@ Most industrial protocols in production today were \textbf{designed before the I
 \end{importantbox}
 \vspace{1mm}
 \centering
-\begin{tikzpicture}[node distance=4mm]
-  \node[isbox, fill=isMute!10, draw=isMute, minimum width=36mm, minimum height=18mm, align=center, font=\scriptsize] (then)
+\begin{tikzpicture}[node distance=4mm, every node/.append style={inner xsep=2.5mm}]
+  \node[isbox, fill=isMute!10, draw=isMute, minimum width=38mm, minimum height=18mm, align=center, font=\footnotesize] (then)
     {Designed 1970s--90s\\for serial links};
-  \node[isbox, fill=isPLC!10, draw=isPLC, minimum width=36mm, minimum height=18mm, right=of then, align=center, font=\scriptsize] (req)
+  \node[isbox, fill=isPLC!10, draw=isPLC, minimum width=38mm, minimum height=18mm, right=of then, align=center, font=\footnotesize] (req)
     {Optimised:\\small payloads, low CPU,\\deterministic};
-  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=36mm, minimum height=18mm, right=of req, align=center, font=\scriptsize] (gap)
+  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=38mm, minimum height=18mm, right=of req, align=center, font=\footnotesize] (gap)
     {Missing:\\authentication, encryption,\\integrity};
   \draw[flow] (then) -- (req);
   \draw[flow] (req) -- (gap);
@@ -48,15 +48,15 @@ Most industrial protocols in production today were \textbf{designed before the I
 \centering
 \begin{tikzpicture}[node distance=10mm]
   \node[server] (m) {Master / Client};
-  \node[plc, right=24mm of m] (s1) {Slave 1};
-  \node[plc, below=of s1] (s2) {Slave 2};
-  \node[plc, above=of s1] (s3) {Slave 3};
-  \draw[-{Stealth[length=2.5mm]}, thick] (m.east) to[bend left=22] node[midway, sloped, above=2pt, font=\tiny, fill=white, inner sep=1pt]{request} (s1.west);
-  \draw[-{Stealth[length=2.5mm]}, thick] (s1.west) to[bend left=22] node[midway, sloped, above=2pt, font=\tiny, fill=white, inner sep=1pt]{response} (m.east);
+  \node[plc, right=24mm of m] (s1) {Slave 2};
+  \node[plc, below=of s1] (s2) {Slave 3};
+  \node[plc, above=of s1] (s3) {Slave 1};
+  \draw[-{Stealth[length=2.5mm]}, thick] ([yshift=1.5mm]m.east) -- node[midway, above, yshift=0.5mm, font=\scriptsize, inner sep=1pt]{request} ([yshift=1.5mm]m.east -| s1.west);
+  \draw[-{Stealth[length=2.5mm]}, thick] ([yshift=-1.5mm]m.east -| s1.west) -- node[midway, below, yshift=-0.5mm, font=\scriptsize, inner sep=1pt]{response} ([yshift=-1.5mm]m.east);
   \draw[-{Stealth[length=2.5mm]}, thick] (m) -- (s2);
   \draw[-{Stealth[length=2.5mm]}, thick] (m) -- (s3);
   \node[font=\scriptsize, below=18mm of m, align=left]
-    {Variants: \texttt{Modbus RTU} (serial), \texttt{Modbus TCP} (port 502)\\
+    {Variants: Modbus RTU (serial), Modbus TCP (port 502)\\
      Address space ($\approx$ tiny KV store at 16-bit offsets):\\
      \quad coils, discrete inputs, input regs, holding regs\\
      No auth, no encryption -- by design (1979)};
@@ -80,7 +80,7 @@ Most industrial protocols in production today were \textbf{designed before the I
     10.8/2.0/{Count}/{00 0A}/isPLC}{
     \draw[fill=\col!15, draw=\col, thick] (\x,0) rectangle ++(\w,1);
     \node[align=center] at (\x+\w/2,0.7) {\name};
-    \node[font=\tiny\ttfamily, anchor=center] at (\x+\w/2,0.25) {\hex};
+    \node[font=\scriptsize\ttfamily, anchor=center] at (\x+\w/2,0.27) {\hex};
   }
   \draw[brace] (0,1.05) -- (7.4,1.05) node[midway,above=4pt]{MBAP header (incl.\ Unit, 7\,B)};
   \draw[brace] (7.4,1.05) -- (12.8,1.05) node[midway,above=4pt]{PDU};
@@ -99,51 +99,56 @@ Most industrial protocols in production today were \textbf{designed before the I
 \begin{frame}{Siemens S7comm}
 \centering
 \begin{tikzpicture}[node distance=2mm]
-  \node[isbox, fill=isOT!10, draw=isOT, minimum width=70mm, minimum height=8mm] (eth) {Ethernet};
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=70mm, minimum height=8mm, above=of eth] (ip) {IP};
-  \node[isbox, fill=isOT!20, draw=isOT, minimum width=70mm, minimum height=8mm, above=of ip] (tcp) {TCP (port 102)};
-  \node[isbox, fill=isPLC!20, draw=isPLC, minimum width=70mm, minimum height=8mm, above=of tcp] (cotp) {ISO 8073 (TPKT/COTP)};
-  \node[isbox, fill=isPLC!30, draw=isPLC, minimum width=70mm, minimum height=8mm, above=of cotp] (s7) {S7comm};
+  \node[isbox, fill=isOT!10, draw=isOT, minimum width=70mm, minimum height=7mm] (eth) {Ethernet};
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=70mm, minimum height=7mm, above=of eth] (ip) {IP};
+  \node[isbox, fill=isOT!20, draw=isOT, minimum width=70mm, minimum height=7mm, above=of ip] (tcp) {TCP (port 102)};
+  \node[isbox, fill=isPLC!20, draw=isPLC, minimum width=70mm, minimum height=7mm, above=of tcp] (cotp) {ISO 8073 (TPKT/COTP)};
+  \node[isbox, fill=isPLC!30, draw=isPLC, minimum width=70mm, minimum height=7mm, above=of cotp] (s7) {S7comm};
 \end{tikzpicture}
 \par\vspace{2mm}
-\footnotesize Read/write variables, upload/download programs, start/stop CPU. S7commPlus added session keys -- still broken in practice.
+\footnotesize Read/write variables, upload/download programs, start/stop CPU. S7commPlus added integrity and anti-replay -- researchers still impersonated engineering stations.
+\source{E.\ Biham et al., \emph{Rogue7: Rogue Engineering-Station Attacks on S7 Simatic PLCs}, Black Hat USA, 2019 \textbar{} C.\ Lei et al., \emph{The Spear to Break the Security Wall of S7CommPlus}, Black Hat USA, 2017.}
 \note{
-  Walk up the stack from Ethernet to S7comm so students see why classic packet captures show TPKT/COTP framing first --- it is ISO transport over TCP because Siemens reused their pre-IP stack. The war story: S7comm has no authentication on classic S7-300/400, and the protocol was reverse-engineered well enough that Snap7 and python-snap7 give you full PLC control in a few lines. S7commPlus added an anti-replay handshake on S7-1200/1500, but researchers (Lei \emph{et al.}, Biham, Plc-blaster) showed the key material was derivable; Siemens has rotated it several times. Misconception: ``a firmware upgrade fixes it.'' Often the upgrade silently changes the wire format and breaks third-party tools without actually adding cryptographic identity. Transition cue: ``the utilities sector hit the same wall but answered differently.''
+  Walk up the stack from Ethernet to S7comm so students see why classic packet captures show TPKT/COTP framing first --- it is ISO transport over TCP because Siemens reused their pre-IP stack. The war story: S7comm has no authentication on classic S7-300/400, and the protocol was reverse-engineered well enough that Snap7 and python-snap7 give you full PLC control in a few lines. S7commPlus added an anti-replay handshake on S7-1200/1500, but researchers broke it twice: Lei \emph{et al.}\ (Black Hat USA 2017) reversed the S7CommPlus handshake, and Biham, Wool \emph{et al.}\ (``Rogue7'', Black Hat USA 2019) built a rogue engineering station that reprogrammed S7-1500 PLCs because all of them shared the same key. Misconception: ``a firmware upgrade fixes it.'' Often the upgrade silently changes the wire format and breaks third-party tools without actually adding cryptographic identity. Transition cue: ``the utilities sector hit the same wall but answered differently.''
 }
 \end{frame}
 
 \begin{frame}{DNP3 and IEC 60870-5-104}
 \centering
-\begin{tikzpicture}[node distance=12mm]
+\begin{tikzpicture}[node distance=12mm, every node/.append style={inner xsep=2.5mm}]
   \node[server] (master) {Master};
   \node[plc] (out1) at (4,1) {Outstation 1};
   \node[plc] (out2) at (4,-1) {Outstation 2};
   \node[plc] (out3) at (4,-3) {Outstation 3};
-  \draw[flow] (master.east) to[bend left=30] node[pos=0.5, above=4pt, font=\tiny, fill=white, inner sep=2pt]{poll} (out1.west);
-  \draw[flow] (out1.west) to[bend left=30] node[pos=0.5, above=4pt, font=\tiny, fill=white, inner sep=2pt]{unsolicited} (master.east);
-  \draw[flow] (master) -- (out2);
-  \draw[flow] (master) -- (out3);
+  \draw[flow] ([yshift=3mm]master.east) -- node[pos=0.5, sloped, above, yshift=0.5mm, font=\scriptsize, inner sep=1pt]{poll} ([yshift=3mm]out1.west);
+  \draw[flow, {Stealth[length=2.5mm]}-] ([yshift=-1mm]master.east) -- node[pos=0.55, sloped, below, yshift=-1mm, font=\scriptsize, inner sep=1pt]{unsolicited} ([yshift=-1mm]out1.west);
+  \draw[flow] (master.south east) -- (out2.west);
+  \draw[flow] (master.south) -- (out3.west);
 \end{tikzpicture}
 \par\vspace{1mm}
-{\footnotesize DNP3 dominant in NA utilities; IEC 60870-5-104 in Europe. Both ride TCP today; both added Secure Authentication (SAv5) on top, but encryption is optional.}
-\source{IEEE 1815-2012 (DNP3) \textbar{} IEC 60870-5-104:2006 + Amd.\,1:2016.}
+{\footnotesize DNP3 dominates NA utilities, IEC 60870-5-104 Europe; both ride TCP today. DNP3 has Secure Authentication v5, IEC~104 uses IEC~62351-5: both authenticate, neither encrypts without TLS.}
+\par\vspace{1mm}
+\source{IEEE 1815-2012 (DNP3, SAv5) \textbar{} IEC 60870-5-104:2006 + Amd.\,1:2016 \textbar{} IEC 62351-3 (TLS), IEC 62351-5 (authentication).}
 \note{
-  Highlight the master/outstation model and the \emph{unsolicited response} pattern --- outstations push event data back without being polled, which is essential when a substation has a fault to report. War story: DNP3 SAv5 was standardised in IEEE 1815-2012 with HMAC-based challenge/response, and over a decade later real-world adoption in the field is still measured in single-digit percentages; utilities cite key-management overhead and the fact that the link layer is often a leased serial circuit they already trust. Misconception: ``SAv5 means encrypted.'' No --- it provides authentication only; confidentiality requires bump-in-the-wire TLS or IPsec. Class question: ``why might a utility leave SAv5 off even after they buy capable RTUs?'' Transition cue: ``Rockwell took yet another approach with EtherNet/IP.''
+  Highlight the master/outstation model and the \emph{unsolicited response} pattern --- outstations push event data back without being polled, which is essential when a substation has a fault to report. War story: DNP3 SAv5 was standardised in IEEE 1815-2012 with HMAC-based challenge/response, and over a decade later real-world adoption in the field is still low; utilities cite key-management overhead and the fact that the link layer is often a leased serial circuit they already trust. Misconception: ``SAv5 means encrypted.'' No --- it provides authentication only; confidentiality requires bump-in-the-wire TLS or IPsec. Class question: ``why might a utility leave SAv5 off even after they buy capable RTUs?'' Transition cue: ``Rockwell took yet another approach with EtherNet/IP.''
 }
 \end{frame}
 
 \begin{frame}{EtherNet/IP and CIP}
 \centering
 \begin{tikzpicture}[node distance=10mm]
-  \node[server] (scan) {Scanner};
-  \node[plc, right=of scan] (dev) {CIP Device};
-  \draw[-{Stealth[length=2mm]}, thick] (scan) to[bend left=22] node[midway, sloped, above=2pt, font=\tiny, fill=white, inner sep=1pt]{Explicit TCP/44818} (dev);
-  \draw[-{Stealth[length=2mm]}, thick] (scan) to[bend right=22] node[midway, sloped, below=2pt, font=\tiny, fill=white, inner sep=1pt]{Implicit UDP/2222} (dev);
-  \node[isbox, fill=isAccent!10, draw=isAccent, below=18mm of scan, font=\scriptsize, align=left, minimum width=90mm]
+  \node[server, inner xsep=2.5mm] (scan) {Scanner};
+  \node[plc, right=30mm of scan, inner xsep=2.5mm] (dev) {CIP Device};
+  \draw[-{Stealth[length=2mm]}, thick] (scan) to[bend left=22] node[midway, sloped, above=2pt, font=\scriptsize, fill=white, inner sep=1pt]{Explicit TCP/44818} (dev);
+  \draw[-{Stealth[length=2mm]}, thick] (scan) to[bend right=22] node[midway, sloped, below=2pt, font=\scriptsize, fill=white, inner sep=1pt]{Implicit UDP/2222} (dev);
+  \coordinate (mid) at ($(scan.south)!0.5!(dev.south)$);
+  \node[isbox, fill=isAccent!10, draw=isAccent, below=18mm of mid, font=\scriptsize, align=left, minimum width=90mm, inner xsep=3mm, inner ysep=2mm]
     {CIP carries object-oriented messages (assemblies, parameters, identity).\\CIP Security adds TLS/DTLS and certificate-based authentication.};
 \end{tikzpicture}
+\par\vspace{2mm}
+\source{ODVA, \emph{The CIP Networks Library}, Vol.\,2 (EtherNet/IP) and Vol.\,8 (CIP Security, first published 2015).}
 \note{
-  Make the split explicit: \emph{explicit} messaging is request/response over TCP/44818 for configuration and diagnostics; \emph{implicit} (a.k.a.\ I/O) is cyclic UDP/2222 multicast for the actual control data --- which is why blocking 44818 alone does not stop a running line. CIP itself is an object model; EtherNet/IP is just CIP-over-Ethernet. War story: ODVA standardised CIP Security in 2015 with TLS for explicit and DTLS for implicit traffic, but Rockwell only ships it on newer ControlLogix 5580 / CompactLogix 5380 firmware, and rolling certificates across hundreds of drives is a project few sites have funded. Misconception: ``EtherNet/IP is just industrial Ethernet.'' No --- the name is a marketing collision; it is CIP encapsulated in Ethernet frames, nothing to do with the EtherNet trademark. Transition cue: ``Siemens did the same idea differently with Profinet.''
+  Make the split explicit: \emph{explicit} messaging is request/response over TCP/44818 for configuration and diagnostics; \emph{implicit} (a.k.a.\ I/O) is cyclic UDP/2222 multicast for the actual control data --- which is why blocking 44818 alone does not stop a running line. CIP itself is an object model; EtherNet/IP is just CIP-over-Ethernet. War story: ODVA published CIP Security (Volume 8) in late 2015 with TLS for explicit and DTLS for implicit traffic, but Rockwell only ships it on newer ControlLogix 5580 / CompactLogix 5380 firmware, and rolling certificates across hundreds of drives is a project few sites have funded. Misconception: ``EtherNet/IP is just industrial Ethernet.'' No --- the name is a marketing collision; it is CIP encapsulated in Ethernet frames, nothing to do with the EtherNet trademark. Transition cue: ``Siemens did the same idea differently with Profinet.''
 }
 \end{frame}
 
@@ -154,14 +159,19 @@ Most industrial protocols in production today were \textbf{designed before the I
   \node[plc, right=of ctl] (dev1) {Device};
   \node[plc, right=of dev1] (dev2) {Device};
   \node[plc, right=of dev2] (dev3) {Device};
-  \draw[-{Stealth[length=2mm]}, thick, isOT] (ctl) -- node[midway, above, font=\tiny, yshift=1mm]{RT} (dev1);
+  \draw[-{Stealth[length=2mm]}, thick, isOT] (ctl) -- node[midway, above, font=\scriptsize, yshift=1mm]{RT} (dev1);
   \draw[-{Stealth[length=2mm]}, thick, isOT] (dev1) -- (dev2);
   \draw[-{Stealth[length=2mm]}, thick, isOT] (dev2) -- (dev3);
-  \node[font=\scriptsize, below=10mm of dev2, align=center]
+  \node[font=\scriptsize, align=center, anchor=north] at ($(ctl.south)!0.5!(dev3.south)+(0,-8mm)$)
     {EtherType 0x8892 -- bypasses IP for real time.\\IRT needs hardware switching for sub-ms cycles.};
 \end{tikzpicture}
+\par\vspace{2mm}
+\begin{notebox}{DCP: configuration without authentication}
+Plain PROFINET DCP lets any host on the segment rename a device, change its IP address or reset it to factory settings. PI's security classes answer this: Class\,1 can set DCP to read-only and signs GSD files; Classes\,2 and\,3 add cryptographic integrity, authenticity and confidentiality.
+\end{notebox}
+\source{IEC 61158 (Type 10, PROFINET) \textbar{} IEC 61784-2 (CPF\,3, real-time Ethernet profiles) \textbar{} PI, \emph{PROFINET Protocol Security}, White Paper v1.05, 12 Feb 2019.}
 \note{
-  Stress that Profinet RT lives at layer 2 --- EtherType 0x8892, no IP, no TCP --- specifically because the IP stack adds jitter that breaks deterministic cycles. Profinet IRT goes further and requires switches with hardware time-slotting (typically IEEE 1588 PTP) for sub-millisecond updates. Security war story: Profinet has long-standing weaknesses around DCP (Discovery and Configuration Protocol), which lets anyone on the local segment rename or reset a device; multiple advisories (CERT@VDE, Claroty's OT:ICEFALL set in 2022) catalogued this. Misconception: ``it is layer 2 so it cannot be attacked remotely.'' True --- but most Profinet networks share VLANs with the engineering laptops, and a compromised laptop is on the wire. Transition cue: ``so what does a protocol look like when security is designed in from day one?''
+  Stress that Profinet RT lives at layer 2 --- EtherType 0x8892, no IP, no TCP --- specifically because the IP stack adds jitter that breaks deterministic cycles. Profinet IRT goes further and requires switches with hardware time-slotting (typically IEEE 1588 PTP) for sub-millisecond updates. Security war story: Profinet has long-standing weaknesses around DCP (Discovery and Configuration Protocol), which lets anyone on the local segment rename or reset a device --- DCP has no authentication, so this is a design property, not a bug. The callout gives PI's answer from its 2019 security white paper: Class~1 (robustness) allows read-only DCP and signed GSD files; Class~2 adds cryptographic integrity and authenticity; Class~3 adds confidentiality. Misconception: ``it is layer 2 so it cannot be attacked remotely.'' True --- but most Profinet networks share VLANs with the engineering laptops, and a compromised laptop is on the wire. Transition cue: ``so what does a protocol look like when security is designed in from day one?''
 }
 \end{frame}
 
@@ -173,14 +183,14 @@ Most industrial protocols in production today were \textbf{designed before the I
   \node[server, fill=isHMI!15, draw=isHMI] (srv) {OPC UA Server};
   \node[hmi, above left=14mm and 10mm of srv] (c1) {Client (HMI)};
   \node[hmi, above right=14mm and 10mm of srv] (c2) {Client (MES)};
-  \node[isbox, fill=isAccent!10, draw=isAccent, below=of srv, font=\scriptsize, minimum width=70mm, align=left]
-    {X.509 mutual auth (like TLS client certs) $\bullet$ message signing $\bullet$ encryption\\Rich information model ($\approx$ REST resource tree) $\bullet$ pub/sub since v1.04};
-  \draw[-{Stealth[length=2mm]}, thick] (c1) -- node[midway, sloped, above=2pt, font=\tiny, fill=white, inner sep=1pt]{TLS} (srv);
-  \draw[-{Stealth[length=2mm]}, thick] (c2) -- node[midway, sloped, above=2pt, font=\tiny, fill=white, inner sep=1pt]{TLS} (srv);
+  \node[isbox, fill=isAccent!10, draw=isAccent, below=of srv, font=\scriptsize, minimum width=70mm, align=left, inner xsep=2.5mm, inner ysep=1.5mm]
+    {X.509 mutual auth (like TLS client certs); message signing; encryption\\Rich information model ($\approx$ REST resource tree); pub/sub since v1.04};
+  \draw[-{Stealth[length=2mm]}, thick] (c1) -- node[pos=0.45, left=2mm, font=\scriptsize]{SecureChannel} (srv);
+  \draw[-{Stealth[length=2mm]}, thick] (c2) -- node[pos=0.45, right=2mm, font=\scriptsize]{SecureChannel} (srv);
 \end{tikzpicture}
-\source{IEC 62541 (multipart, OPC Foundation) \textbar{} OPC UA Specification Part 2 (Security Model).}
+\source{IEC 62541 / OPC UA Part 2 (Security Model), Part 6 (UA SecureConversation) \textbar{} M.\ Dahlmanns et al., \emph{Easing the Conscience with OPC UA}, ACM IMC, 2020.}
 \note{
-  Sell OPC UA as the ``protocol with seatbelts'' --- mutual X.509 authentication, signed messages, optional encryption, and a rich information model that lets you discover what a device \emph{is}, not just what registers it has. Critical war story: the specification is over a dozen parts and a thousand pages; surveys (e.g.\ Kaspersky ICS-CERT, Claroty Team82 ``OPC UA Deep Dive'') repeatedly find that a large share of real-world deployments run with security policy ``None'' and anonymous user tokens because that is the default in many configurators. Misconception: ``OPC UA always uses TLS.'' No --- the binary transport has its own message-level crypto, and you must explicitly pick a SecurityPolicy like \texttt{Basic256Sha256} or \texttt{Aes256\_Sha256\_RsaPss}; ``None'' is a valid choice. Class question: ``how would you audit a plant to find anonymous-mode OPC UA servers?'' Transition cue: ``OPC UA is heavy --- MQTT is the lighter modern option.''
+  Sell OPC UA as the ``protocol with seatbelts'' --- mutual X.509 authentication, signed messages, optional encryption, and a rich information model that lets you discover what a device \emph{is}, not just what registers it has. Critical war story: the specification is over a dozen parts and a thousand pages; an Internet-wide scan by Dahlmanns \emph{et al.}\ (ACM IMC 2020) found 92\,\% of 1\,114 reachable OPC UA servers deficiently configured --- about a quarter with communication security disabled, many with anonymous access --- because that is the default in many configurators. Misconception: ``OPC UA always uses TLS.'' No --- the binary transport uses its own message-level crypto (UA SecureConversation over a SecureChannel), and you must explicitly pick a SecurityPolicy like \texttt{Basic256Sha256} or \texttt{Aes256\_Sha256\_RsaPss}; ``None'' is a valid choice. Class question: ``how would you audit a plant to find anonymous-mode OPC UA servers?'' Transition cue: ``OPC UA is heavy --- MQTT is the lighter modern option.''
 }
 \end{frame}
 
@@ -188,18 +198,18 @@ Most industrial protocols in production today were \textbf{designed before the I
 \centering
 \begin{tikzpicture}[node distance=10mm]
   \node[server, fill=isSCADA!12, draw=isSCADA, minimum width=22mm] (br) {Broker};
-  \node[sensor, above left=10mm and 16mm of br] (s1) {Sensor};
-  \node[sensor, left=22mm of br] (s2) {Sensor};
-  \node[sensor, below left=10mm and 16mm of br] (s3) {Sensor};
+  \node[sensor, above left=10mm and 16mm of br, font=\small, minimum height=8mm] (s1) {Sensor};
+  \node[sensor, left=22mm of br, font=\small, minimum height=8mm] (s2) {Sensor};
+  \node[sensor, below left=10mm and 16mm of br, font=\small, minimum height=8mm] (s3) {Sensor};
   \node[hmi, above right=10mm and 16mm of br] (sub1) {HMI};
   \node[hmi, right=22mm of br] (sub2) {Analytics};
   \node[hmi, below right=10mm and 16mm of br] (sub3) {Cloud};
-  \foreach \n in {s1,s2,s3}{\draw[flow] (\n) -- node[midway, sloped, above=2pt, font=\tiny, fill=white, inner sep=1pt]{pub} (br);}
-  \foreach \n in {sub1,sub2,sub3}{\draw[flow] (br) -- node[midway, sloped, above=2pt, font=\tiny, fill=white, inner sep=1pt]{sub} (\n);}
+  \foreach \n in {s1,s2,s3}{\draw[flow] (\n) -- node[midway, sloped, above=2pt, font=\scriptsize, fill=white, inner sep=1pt]{pub} (br);}
+  \foreach \n in {sub1,sub2,sub3}{\draw[flow] (br) -- node[midway, sloped, above=2pt, font=\scriptsize, fill=white, inner sep=1pt]{sub} (\n);}
   \node[font=\scriptsize, below=22mm of br, align=center] {Pub/sub broker ($\approx$ Kafka / Redis pub/sub). Default 1883 plaintext / 8883 with TLS.\\Sparkplug B adds OT semantics (birth/death, structured payloads).};
 \end{tikzpicture}
 \note{
-  Frame MQTT as the publish/subscribe answer for IIoT: the broker is the choke point, sensors publish topics, anything authorised subscribes. Note the two ports --- 1883 plaintext and 8883 with TLS --- and remind students that Shodan finds hundreds of thousands of brokers on 1883 with no authentication and \texttt{\#} wildcard subscriptions open. War story: in 2018 Avast scanned the open MQTT space and found brokers leaking smart-home, prison, and industrial telemetry; the situation has improved but not vanished. Sparkplug B (Eclipse Foundation) is worth mentioning because it adds the OT semantics MQTT lacks --- state, birth/death certificates, structured payloads --- and it is what most modern Unified Namespace deployments use. Misconception: ``MQTT 5 is encrypted by default.'' No --- MQTT 5 added user properties and better error codes, not transport security; you still need TLS underneath. Transition cue: ``let us put everything side by side.''
+  Frame MQTT as the publish/subscribe answer for IIoT: the broker is the choke point, sensors publish topics, anything authorised subscribes. Note the two ports --- 1883 plaintext and 8883 with TLS --- and remind students that Shodan finds large numbers of brokers on 1883 with no authentication and \texttt{\#} wildcard subscriptions open. War story: in 2018 Avast scanned the open MQTT space and found brokers leaking smart-home, prison, and industrial telemetry; the situation has improved but not vanished. Sparkplug B (Eclipse Foundation) is worth mentioning because it adds the OT semantics MQTT lacks --- state, birth/death certificates, structured payloads --- and it is what most modern Unified Namespace deployments use. Misconception: ``MQTT 5 is encrypted by default.'' No --- MQTT 5 added user properties and better error codes, not transport security; you still need TLS underneath. Transition cue: ``let us put everything side by side.''
 }
 \end{frame}
 
@@ -212,17 +222,20 @@ Most industrial protocols in production today were \textbf{designed before the I
 \rowcolor{isMute!20}
 \textbf{Protocol} & \textbf{Auth} & \textbf{Integrity} & \textbf{Confid.} & \textbf{Notes} \\
 \hline
-Modbus       & \cellcolor{isAttack!20}$\times$ & \cellcolor{isAttack!20}$\times$ & \cellcolor{isAttack!20}$\times$ & 1979, ubiquitous \\
-S7comm       & \cellcolor{isAttack!20}$\times$ & \cellcolor{isAttack!20}$\times$ & \cellcolor{isAttack!20}$\times$ & Siemens-proprietary \\
-DNP3         & \cellcolor{isAccent!20}opt SAv5 & \cellcolor{isAccent!20}opt     & \cellcolor{isAttack!20}$\times$ & Utilities \\
-EtherNet/IP  & \cellcolor{isAccent!20}opt CIP  & \cellcolor{isAccent!20}opt     & \cellcolor{isAccent!20}opt      & Rockwell \\
-Profinet     & \cellcolor{isAttack!20}weak     & \cellcolor{isAttack!20}$\times$ & \cellcolor{isAttack!20}$\times$ & Siemens / IRT \\
-OPC UA       & \cellcolor{isNet!25}X.509       & \cellcolor{isNet!25}sign       & \cellcolor{isNet!25}TLS         & modern default \\
-MQTT         & \cellcolor{isAccent!20}+TLS     & \cellcolor{isNet!25}TLS         & \cellcolor{isNet!25}TLS         & IIoT messaging \\
+Modbus       & \cellcolor{isOT!20}$\times$ & \cellcolor{isOT!20}$\times$ & \cellcolor{isOT!20}$\times$ & 1979, ubiquitous \\
+S7comm       & \cellcolor{isOT!20}$\times$ & \cellcolor{isOT!20}$\times$ & \cellcolor{isOT!20}$\times$ & Siemens-proprietary \\
+DNP3         & \cellcolor{isIT!15}opt SAv5 & \cellcolor{isIT!15}opt     & \cellcolor{isOT!20}$\times$ & Utilities \\
+EtherNet/IP  & \cellcolor{isIT!15}opt CIP  & \cellcolor{isIT!15}opt     & \cellcolor{isIT!15}opt      & Rockwell \\
+Profinet     & \cellcolor{isOT!20}weak     & \cellcolor{isOT!20}$\times$ & \cellcolor{isOT!20}$\times$ & Siemens / IRT \\
+OPC UA       & \cellcolor{isNet!25}X.509       & \cellcolor{isNet!25}sign       & \cellcolor{isNet!25}encrypt     & SecureChannel \\
+MQTT         & \cellcolor{isIT!15}+TLS     & \cellcolor{isIT!15}+TLS        & \cellcolor{isIT!15}+TLS        & IIoT messaging \\
 \hline
 \end{tabular}
+\par\vspace{2mm}
+{\scriptsize Slate: absent \quad Blue: optional \quad Teal: built in (still configurable to ``None'').\par}
+\source{Modbus Org., \emph{Modbus/TCP Security}, 2018 \textbar{} IEEE 1815-2012 \textbar{} ODVA CIP Vol.\,8 \textbar{} IEC 62541-2 \textbar{} OASIS MQTT 5.0, 2019.}
 \note{
-  Use the table to make a single argument: the security column is mostly a story about \emph{defaults}. The protocols marked ``opt'' (DNP3 SAv5, CIP Security, MQTT+TLS) technically support strong crypto, but the boxes ship without it and the engineers configuring them rarely turn it on. Only OPC UA was designed with a non-trivial default --- and even then operators routinely downgrade to SecurityPolicy ``None'' to fix interoperability. Misconception to puncture: ``the green cells are safe protocols.'' No, they are protocols where safety is possible; whether you got it depends on the deployment. Ask the class: ``of these seven, which one would you put on a new greenfield project and why?'' --- there is no single right answer, the trade-off is determinism vs.\ security vs.\ ecosystem. Transition cue: ``one application area pushes all of this to extremes --- substations.''
+  Use the table to make a single argument: the security column is mostly a story about \emph{defaults}. The protocols marked ``opt'' (DNP3 SAv5, CIP Security, MQTT+TLS) technically support strong crypto, but the boxes ship without it and the engineers configuring them rarely turn it on. Only OPC UA was designed with a non-trivial default --- and even then operators routinely downgrade to SecurityPolicy ``None'' to fix interoperability. Misconception to puncture: ``the teal cells are safe protocols.'' No, they are protocols where safety is possible; whether you got it depends on the deployment. Ask the class: ``of these seven, which one would you put on a new greenfield project and why?'' --- there is no single right answer, the trade-off is determinism vs.\ security vs.\ ecosystem. Transition cue: ``one application area pushes all of this to extremes --- substations.''
 }
 \end{frame}
 
@@ -232,182 +245,190 @@ MQTT         & \cellcolor{isAccent!20}+TLS     & \cellcolor{isNet!25}TLS        
   \node[plc, fill=isOT!15, minimum width=24mm] (ied1) {IED};
   \node[plc, fill=isOT!15, minimum width=24mm, right=of ied1] (ied2) {IED};
   \node[plc, fill=isOT!15, minimum width=24mm, right=of ied2] (ied3) {IED};
-  \node[switch, below=10mm of ied2, minimum width=28mm] (sw) {Process bus};
+  \node[switch, below=10mm of ied2, minimum width=28mm] (sw) {Station bus};
   \node[server, fill=isHMI!15, draw=isHMI, below=8mm of sw, minimum width=44mm, font=\small] (scada) {Station HMI / SCADA};
-  \draw[netline] (ied1.south) -- (ied1.south |- sw.north);
+  \draw[netline] (ied1.south) |- (sw.west);
   \draw[netline] (ied2.south) -- (sw.north);
-  \draw[netline] (ied3.south) -- (ied3.south |- sw.north);
+  \draw[netline] (ied3.south) |- (sw.east);
   \draw[netline] (sw.south) -- (scada.north);
 \end{tikzpicture}
 \vspace{1mm}
 \begin{notebox}{The substation stack}
-\textbf{MMS} for client/server; \textbf{GOOSE} for sub-4\,ms trip messages; \textbf{Sampled Values} for measurements. Goose has \emph{no} authentication by default.
+\textbf{MMS} for client/server; \textbf{GOOSE} for sub-4\,ms trip messages; \textbf{Sampled Values} for measurements. GOOSE has \emph{no} authentication by default.
 \end{notebox}
 \source{IEC 61850 (multipart) \textbar{} IEC 62351 (security for IEC TC 57 protocols).}
 \note{
-  Walk through the three services in order of latency budget: MMS for slow client/server, GOOSE for fast trip and interlock signals (layer 2 multicast, target end-to-end under 4\,ms), and Sampled Values streaming raw current and voltage at the sampling rate of the merging unit. War story: a spoofed GOOSE frame can trip a breaker because the receiver only checks the state number and sequence; this exact attack family was demonstrated by Hoyos \emph{et al.}\ and later operationalised by the CRASHOVERRIDE/Industroyer malware against the Ukrainian grid in 2016. IEC 62351-6 specifies authentication for GOOSE and SV, but few merging units actually implement it and switching it on adds latency the protection engineer may not tolerate. Misconception: ``GOOSE is just multicast Ethernet, not a security concern.'' It is exactly the lack of crypto on a high-trust safety bus that makes it interesting. Transition cue: ``let us pull the section together.''
+  Walk through the three services in order of latency budget: MMS for slow client/server, GOOSE for fast trip and interlock signals (layer 2 multicast, target end-to-end under 4\,ms), and Sampled Values streaming raw current and voltage at the sampling rate of the merging unit. War story: a spoofed GOOSE frame can trip a breaker because the receiver only checks the state number and sequence; this attack family was demonstrated by Hoyos \emph{et al.}\ (2012). Industroyer/CRASHOVERRIDE (Ukraine, 2016) also carried an IEC~61850 module, though it used MMS rather than GOOSE. IEC 62351-6 specifies authentication for GOOSE and SV, but few merging units actually implement it and switching it on adds latency the protection engineer may not tolerate. Misconception: ``GOOSE is just multicast Ethernet, not a security concern.'' It is exactly the lack of crypto on a high-trust safety bus that makes it interesting. Transition cue: ``let us pull the section together.''
 }
 \end{frame}
 
 %% Frame 1: IEC 62443 anchor for §04
 \begin{frame}{IEC 62443 anchor for this section}
 \centering
-\begin{tikzpicture}[node distance=2mm, scale=0.82, transform shape]
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small, align=left] (a)
-    {\textbf{62443-3-3} \ System security requirements --- the seven \emph{Foundational Requirements} (FR\,1--7)};
-  \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=110mm, font=\small, align=left, below=of a] (b)
-    {\textbf{FR\,1} IAC \textbar{} \textbf{FR\,2} Use ctrl \textbar{} \textbf{FR\,3} Integ. \textbar{} \textbf{FR\,4} Conf. \textbar{} \textbf{FR\,5} Data flow \textbar{} \textbf{FR\,6} Timely \textbar{} \textbf{FR\,7} Avail.};
-  \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=110mm, font=\small, align=left, below=of b] (c)
+\begin{tikzpicture}[node distance=2mm]
+  \node[isbox, fill=isOT!15, draw=isOT, text width=118mm, font=\footnotesize, align=left] (a)
+    {\textbf{62443-3-3} \ System security requirements ---\\ the seven \emph{Foundational Requirements} (FR\,1--7)};
+  \node[isbox, fill=isPLC!15, draw=isPLC, text width=118mm, font=\footnotesize, align=left, below=of a] (b)
+    {\textbf{FR\,1} IAC \textbar{} \textbf{FR\,2} Use ctrl \textbar{} \textbf{FR\,3} Integ. \textbar{} \textbf{FR\,4} Conf.\\ \textbf{FR\,5} Data flow \textbar{} \textbf{FR\,6} Timely \textbar{} \textbf{FR\,7} Avail.};
+  \node[isbox, fill=isAccent!15, draw=isAccent, text width=118mm, font=\footnotesize, align=left, below=of b] (c)
     {\textbf{62443-4-2} \ Component requirements --- CRs per device class (PLC, gateway, app)};
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=110mm, font=\small, align=left, below=of c] (d)
-    {\textbf{SL-C\,1--4} \ 1\,=\,casual, 2\,=\,intentional, 3\,=\,skilled, 4\,=\,nation-state};
+  \node[isbox, fill=isNet!15, draw=isNet, text width=118mm, font=\footnotesize, align=left, below=of c] (d)
+    {\textbf{SL-C\,1--4} \ 1\,=\,casual, 2\,=\,simple means, 3\,=\,sophisticated means, 4\,=\,extended resources};
 \end{tikzpicture}
 \par\vspace{2mm}
-{\footnotesize Each protocol on the next slides is candidate evidence for an FR/CR pair --- e.g.\ \emph{Modbus alone cannot satisfy CR\,1.5 (authenticator strength)}.}
-\source{IEC 62443-3-3:2013 \textbar{} IEC 62443-4-2:2019 \textbar{} ISA/IEC 62443 Quick Start Guide, ISA Global Cybersecurity Alliance, 2020.}
+{\footnotesize Each protocol on the next slides is candidate evidence for an FR/CR pair --- e.g.\ \emph{Modbus alone cannot satisfy CR\,1.2 (device authentication)}.}
+\par\vspace{1mm}
+\source{IEC 62443-3-3:2013 \textbar{} IEC 62443-4-2:2019 \textbar{} ISA Global Cybersecurity Alliance, \emph{Quick Start Guide: An Overview of ISA/IEC 62443 Standards}, 2020.}
 \note{
-  Anchor every protocol slide in §04 to two numbers: the 62443-3-3 FR it touches and the 62443-4-2 CR it must let a device meet. FR\,1--7 are like the OWASP Top-10 of OT --- a checklist of what \emph{must} be possible. Each CR carries an SL-C 1--4 capability rating: SL-C 1 deters casual misuse, SL-C 4 deters a nation-state. Pre-empt: ``Modbus is 62443-compliant behind a firewall'' --- no, the firewall is a compensating control; the protocol itself still fails CR\,1.5, 3.1 and 4.1. Class question: ``which FR does TLS satisfy and which not?'' (3 and 4 yes; 6 and 7 no.)
+  Anchor every protocol slide in §04 to two numbers: the 62443-3-3 FR it touches and the 62443-4-2 CR it must let a device meet. FR\,1--7 are like the OWASP Top-10 of OT --- a checklist of what \emph{must} be possible. Each CR carries an SL-C 1--4 capability rating: SL-C 1 resists casual misuse, SL-C 4 resists an attacker with sophisticated means and extended resources (think nation-state). Pre-empt: ``Modbus is 62443-compliant behind a firewall'' --- no, the firewall is a compensating control; the protocol itself still fails CR\,1.2 (software process and device authentication), CR\,3.1 (communication integrity) and CR\,4.1 (information confidentiality). Class question: ``which FR does TLS satisfy and which not?'' (3 and 4 yes; 6 and 7 no.)
 }
 \end{frame}
 
 %% Frame 2: HART Protocol
-\begin{frame}{HART --- Digital on Top of 4--20\,mA}
+\begin{frame}{HART -- Digital on Top of 4--20\,mA}
 \centering
 \begin{tikzpicture}[x=7mm, y=7mm, font=\scriptsize]
-  \draw[thick, isMute] (0,0) -- (12.5,0) node[right, font=\tiny]{time};
-  \draw[thick, isMute] (0,-1.2) -- (0,2.4) node[above, font=\tiny]{mA};
-  \node[font=\tiny, left] at (0,2.0) {20};
-  \node[font=\tiny, left] at (0,0.4) {4};
-  \draw[very thick, isOT] (0.2,1.2) -- (12.3,1.2) node[right, font=\tiny, isOT]{DC = process value};
+  \draw[thick, isMute] (0,0) -- (12.5,0) node[right, font=\scriptsize]{time};
+  \draw[thick, isMute] (0,0) -- (0,2.4) node[above, font=\scriptsize]{mA};
+  \foreach \y/\l in {0.4/4, 2.0/20}{\draw[thick, isMute] (-0.12,\y) -- (0.12,\y); \node[font=\scriptsize, left] at (-0.12,\y) {\l};}
+  \draw[very thick, isOT] (0.2,1.2) -- (12.3,1.2) node[right, font=\scriptsize, isOT]{DC = process value};
   \draw[thick, isAccent, decorate, decoration={snake, amplitude=2mm, segment length=3mm}]
     (2,1.2) -- (10,1.2);
-  \node[font=\tiny, isAccent, above] at (6,1.7) {1200/2200\,Hz FSK overlay = digital};
+  \node[font=\scriptsize, text=icsgraphite, above] at (6,1.7) {1200/2200\,Hz FSK overlay = digital};
 \end{tikzpicture}
-\par\vspace{2mm}
+\par\vspace{1mm}
 \begin{notebox}{IT analogue}
 Out-of-band signalling on a current loop --- like running SSH over the audio channel of a phone call. The DC level carries the value, an FSK tone carries config/diagnostics, neither disturbs the other.
 \end{notebox}
 \par\vspace{1mm}
-{\footnotesize \textbf{HART-IP} (since 2012) tunnels the same PDU over TCP/UDP port 5094; still no authentication. \textbf{WirelessHART} (IEC 62591) adds AES-128 per hop.}
-\source{FieldComm Group, \emph{HART 7.7 Specification}, 2020 \textbar{} IEC 62591:2016 (WirelessHART) \textbar{} CISA ICSA-22-263-02 (Emerson Rosemount HART advisory).}
+{\footnotesize \textbf{HART-IP}: same PDU over TCP/UDP 5094, unauthenticated. \textbf{WirelessHART} (IEC 62591): AES-128.}
+\source{FieldComm Group, \emph{HART Communication Protocol Specification} (HART\,7, incl.\ HART-IP) \textbar{} IEC 62591:2016 (WirelessHART).}
 \note{
   HART runs on $\sim$40 million field devices --- every modern smart transmitter speaks it. DC level (4--20\,mA) carries the analog value; HART adds an FSK modulation (1200\,Hz = 1, 2200\,Hz = 0) that an averaging input ignores. Out-of-band signalling on the same wire. War story: for 20 years plant cybersecurity ignored HART because ``it's just analog'' --- a handheld HART communicator at the marshalling cabinet can re-range a transmitter, exactly what a sensor-layer attack looks like. HART-IP carries the same untrusted PDU over Ethernet; UDP/5094 on Shodan = HART-IP gateway. Pre-empt: ``WirelessHART = HART over WiFi'' --- no, IEEE 802.15.4 mesh at 2.4\,GHz with AES-128 and per-network join key.
 }
 \end{frame}
 
 %% Frame 3: BACnet for Building Automation
-\begin{frame}{BACnet --- the Modbus of Building Automation}
+\begin{frame}{BACnet -- the Modbus of Building Automation}
 \centering
-\begin{tikzpicture}[node distance=3mm, scale=0.58, transform shape]
-  \node[server, fill=isHMI!15, draw=isHMI, minimum width=24mm] (bms) {BMS Server};
-  \node[plc, above left=8mm and 12mm of bms, minimum width=20mm, font=\scriptsize] (vav) {VAV box};
-  \node[plc, left=18mm of bms, minimum width=20mm, font=\scriptsize] (ahu) {AHU};
-  \node[plc, below left=8mm and 12mm of bms, minimum width=20mm, font=\scriptsize] (chl) {Chiller};
-  \node[plc, above right=8mm and 12mm of bms, minimum width=20mm, font=\scriptsize] (lit) {Lighting};
-  \node[plc, right=18mm of bms, minimum width=20mm, font=\scriptsize] (acc) {Access ctrl};
-  \node[plc, below right=8mm and 12mm of bms, minimum width=20mm, font=\scriptsize] (mtr) {Sub-meter};
-  \foreach \n in {vav,ahu,chl,lit,acc,mtr}{\draw[netline] (\n) -- (bms);}
+\begin{tikzpicture}[bd/.style={plc, minimum width=22mm, minimum height=5.5mm, font=\scriptsize}]
+  \node[server, fill=isHMI!15, draw=isHMI, minimum width=26mm, font=\small] (bms) at (0,0) {BMS Server};
+  \node[bd] (vav) at (-4.4, 0.8) {VAV box};
+  \node[bd] (ahu) at (-4.4, 0) {AHU};
+  \node[bd] (chl) at (-4.4,-0.8) {Chiller};
+  \node[bd] (lit) at ( 4.4, 0.8) {Lighting};
+  \node[bd] (acc) at ( 4.4, 0) {Access ctrl};
+  \node[bd] (mtr) at ( 4.4,-0.8) {Sub-meter};
+  \foreach \n in {vav,ahu,chl}{\draw[netline] (\n.east) -- (bms.west);}
+  \foreach \n in {lit,acc,mtr}{\draw[netline] (\n.west) -- (bms.east);}
 \end{tikzpicture}
 \par\vspace{2mm}
 \begin{notebox}{IT framing}
-Same gap as Modbus, different building: \,\texttt{BACnet/IP} on UDP/47808 is unauthenticated by default. Objects are the OT REST resources (\texttt{analogValue}, \texttt{binaryOutput}, \texttt{schedule}); services are the verbs (\texttt{ReadProperty}, \texttt{WriteProperty}).
+Same gap as Modbus, different building: BACnet/IP on UDP/47808 is unauthenticated by default. Objects are the OT REST resources (\texttt{analogValue}, \texttt{binaryOutput}, \texttt{schedule}); services are the verbs (\texttt{ReadProperty}, \texttt{WriteProperty}).
 \end{notebox}
 \par\vspace{1mm}
-{\footnotesize \textbf{Security:} \,\texttt{BACnet/SC} (Secure Connect, addendum 135-2020bj) wraps the data link in TLS over WebSockets --- adoption still single-digit percent. Shodan typically lists 30k+ open BACnet/IP devices.}
-\source{ASHRAE Standard 135-2020 (BACnet) \textbar{} ASHRAE 135-2020 Addendum bj (BACnet/SC) \textbar{} CISA ICSA-19-346-02 (Delta Controls enteliBUS BACnet RCE).}
+{\footnotesize \textbf{Security:} BACnet/SC (Secure Connect; Addendum bj to ASHRAE 135-2016, 2019) carries BACnet over TLS-secured WebSockets. Most installed devices predate it.}
+\par\vspace{1mm}
+\source{ASHRAE 135-2020 (BACnet) \textbar{} ASHRAE 135-2016 Addendum bj (BACnet/SC), Nov 2019 \textbar{} McAfee ATR, \emph{HVACking}, Aug 2019 / CISA ICSA-19-239-01 (Delta enteliBUS, CVE-2019-9569).}
 \note{
-  BACnet runs the building the data centre sits inside. ``Modbus for buildings'' with one big addition: an object model. Anonymous 16-bit registers in Modbus; typed objects (\texttt{analogInput}, \texttt{schedule}, \texttt{trendLog}) in BACnet --- close to a REST resource tree over UDP/47808. The 1995 spec assumed a trusted LAN; the 2008 BACnet Security addendum was almost never implemented; the 2020 BACnet/SC addendum that wraps in TLS over WebSockets is just shipping. War story: Delta Controls enteliBUS RCE (CISA ICSA-19-346-02) found in internet-reachable controllers because integrator port-forwarded UDP/47808 ``for remote support.'' Class: ``BACnet equivalent of a Modbus holding register write?'' (WriteProperty on present-value of an analogOutput.)
+  BACnet runs the building the data centre sits inside. ``Modbus for buildings'' with one big addition: an object model. Anonymous 16-bit registers in Modbus; typed objects (\texttt{analogInput}, \texttt{schedule}, \texttt{trendLog}) in BACnet --- close to a REST resource tree over UDP/47808. The 1995 spec assumed a trusted LAN; the earlier BACnet network-security addendum was almost never implemented; BACnet/SC (Addendum bj to 135-2016, approved Nov 2019) wraps the data link in TLS over WebSockets and is only now reaching installed bases. War story: McAfee ATR's ``HVACking'' research (Aug 2019) found a pre-authentication buffer overflow in Delta Controls' enteliBUS Manager (CVE-2019-9569, CISA ICSA-19-239-01) and nearly 600 vulnerable controllers reachable from the internet. Class: ``BACnet equivalent of a Modbus holding register write?'' (WriteProperty on present-value of an analogOutput.)
 }
 \end{frame}
 
 %% Frame 4: TLS in OT --- Why It's Hard
-\begin{frame}{TLS in OT --- Why It Is Genuinely Hard}
+\begin{frame}{TLS in OT -- Why It Is Genuinely Hard}
 \centering
 \begin{tikzpicture}[node distance=2mm]
-  \node[isbox, fill=isIT!15, draw=isIT, minimum width=54mm, minimum height=36mm, align=left, font=\scriptsize] (web)
+  \node[isbox, fill=isIT!15, draw=isIT, minimum width=58mm, minimum height=36mm, align=left, font=\footnotesize] (web)
     {\textbf{Web TLS}\\
-     \,$\bullet$ \,cert lifetime: 90 days (Let's Encrypt)\\
-     \,$\bullet$ \,renewed by cron + ACME\\
-     \,$\bullet$ \,trust = WebPKI (browser roots)\\
-     \,$\bullet$ \,server CPU: 16 vCPU, AES-NI\\
-     \,$\bullet$ \,downtime to reload: $\approx$0\\
-     \,$\bullet$ \,revocation: OCSP / CRL daily};
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=54mm, minimum height=36mm, align=left, font=\scriptsize, right=4mm of web] (ot)
+     {\color{slideMuted}\textendash}\ cert lifetime: 90 days (Let's Encrypt)\\
+     {\color{slideMuted}\textendash}\ renewed by cron + ACME\\
+     {\color{slideMuted}\textendash}\ trust = WebPKI (browser roots)\\
+     {\color{slideMuted}\textendash}\ server CPU: many cores, AES-NI\\
+     {\color{slideMuted}\textendash}\ downtime to reload: $\approx$0\\
+     {\color{slideMuted}\textendash}\ revocation: OCSP / CRL};
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=58mm, minimum height=36mm, align=left, font=\footnotesize, right=4mm of web] (ot)
     {\textbf{OT TLS} (PLC / RTU / IED)\\
-     \,$\bullet$ \,cert lifetime: 5--20 years\\
-     \,$\bullet$ \,no internet $\to$ manual roll\\
-     \,$\bullet$ \,trust = private PKI per plant\\
-     \,$\bullet$ \,CPU: 200\,MHz ARM, no AES-NI\\
-     \,$\bullet$ \,reload = scan-cycle jitter = trip\\
-     \,$\bullet$ \,handshake $\approx$ 10\% of cycle budget};
+     {\color{slideMuted}\textendash}\ cert lifetime: 5--20 years\\
+     {\color{slideMuted}\textendash}\ no internet $\to$ manual roll\\
+     {\color{slideMuted}\textendash}\ trust = private PKI per plant\\
+     {\color{slideMuted}\textendash}\ CPU: small ARM core, no AES-NI\\
+     {\color{slideMuted}\textendash}\ reload = scan-cycle jitter = trip\\
+     {\color{slideMuted}\textendash}\ handshake competes with the scan cycle};
 \end{tikzpicture}
 \par\vspace{2mm}
 \begin{warnbox}{Net effect}
-Many OT TLS deployments ship with 20-year self-signed certs, no revocation path, and a private CA whose root key sits on the integrator's laptop. The crypto is fine; the lifecycle is not.
+Many OT TLS deployments ship 20-year self-signed certs, no revocation path, and a CA root key on the integrator's laptop. The crypto is fine; the lifecycle is not.
 \end{warnbox}
-\source{IEC 62351-9:2017 (Key management for TC 57) \textbar{} NIST IR 8183 Rev.\,1, 2020 \textbar{} Claroty Team82, \emph{Race Conditions in OT PKI}, 2023.}
+\source{IEC 62351-9:2017 (key management for TC\,57 protocols) \textbar{} IEC 62443-4-2:2019, CR\,1.8 (PKI certificates) and CR\,1.9 (public-key authentication).}
 \note{
-  Web: a 90-day Let's Encrypt cert is renewed by cron before anyone notices. OT IED has to outlast a 20-year regulatory amortisation; ACME impossible (no internet, no DNS). Trust: WebPKI is shared root store; OT every plant runs its own CA, often a single Windows machine in a locked cabinet or worse, an OpenSSL invocation on the integrator's laptop. Compute: web has AES-NI and 16 cores; PLC has 200\,MHz ARM Cortex-A with no crypto accel and a hard scan-cycle budget --- a single RSA-2048 handshake can eat 10\% of cycle time, enough to trip a watchdog. Pre-empt: ``so we should not bother with TLS in OT?'' --- wrong. The point is design the lifecycle (issuance, rotation, revocation, recovery) before choosing the cipher suite. IEC 62351-9 is the standard for exactly this.
+  Web: a 90-day Let's Encrypt cert is renewed by cron before anyone notices. OT IED has to outlast a 20-year regulatory amortisation; ACME impossible (no internet, no DNS). Trust: WebPKI is shared root store; OT every plant runs its own CA, often a single Windows machine in a locked cabinet or worse, an OpenSSL invocation on the integrator's laptop. Compute: web has AES-NI and 16 cores; PLC has 200\,MHz ARM Cortex-A with no crypto accel and a hard scan-cycle budget --- a full RSA-2048 handshake can take a noticeable slice of the cycle budget, and an unplanned one can stretch a scan past its watchdog. Pre-empt: ``so we should not bother with TLS in OT?'' --- wrong. The point is design the lifecycle (issuance, rotation, revocation, recovery) before choosing the cipher suite. IEC 62351-9 is the standard for exactly this.
 }
 \end{frame}
 
 %% Frame 5: Sparkplug B and the Unified Namespace
 \begin{frame}{Sparkplug B and the Unified Namespace}
 \centering
-\begin{tikzpicture}[node distance=2mm, scale=0.62, transform shape]
-  \node[server, fill=isSCADA!15, draw=isSCADA, minimum width=30mm, minimum height=14mm, font=\small] (br) {MQTT Broker\\\scriptsize (HiveMQ / EMQX)};
-  \node[plc, above left=10mm and 18mm of br, minimum width=18mm, font=\scriptsize] (e1) {Edge node\\Plant\,A};
-  \node[plc, left=22mm of br, minimum width=18mm, font=\scriptsize] (e2) {Edge node\\Plant\,B};
-  \node[plc, below left=10mm and 18mm of br, minimum width=18mm, font=\scriptsize] (e3) {Edge node\\Plant\,C};
-  \node[hmi, above right=10mm and 18mm of br, minimum width=18mm, font=\scriptsize] (c1) {Ignition\\SCADA};
-  \node[hmi, right=22mm of br, minimum width=18mm, font=\scriptsize] (c2) {MES /\\ERP};
-  \node[hmi, below right=10mm and 18mm of br, minimum width=18mm, font=\scriptsize] (c3) {Cloud\\analytics};
-  \foreach \n in {e1,e2,e3}{\draw[flow] (\n) -- node[midway, sloped, above=1pt, font=\tiny, fill=white, inner sep=1pt]{pub} (br);}
-  \foreach \n in {c1,c2,c3}{\draw[flow] (br) -- node[midway, sloped, above=1pt, font=\tiny, fill=white, inner sep=1pt]{sub} (\n);}
-  \node[font=\tiny, below=9mm of br, align=center, fill=white, inner sep=2pt]
+\begin{tikzpicture}[scale=0.88, transform shape,
+    ed/.style={plc, minimum width=22mm, minimum height=9mm, inner xsep=2mm, inner ysep=1.5pt, font=\footnotesize, align=center},
+    cn/.style={hmi, minimum width=22mm, minimum height=9mm, inner xsep=2mm, inner ysep=1.5pt, font=\footnotesize, align=center}]
+  \node[server, fill=isSCADA!15, draw=isSCADA, minimum width=30mm, minimum height=11mm, font=\small, align=center] (br) at (0,0) {MQTT Broker\\\scriptsize (HiveMQ / EMQX)};
+  \node[ed] (e1) at (-5, 1.15) {Edge node\\Plant\,A};
+  \node[ed] (e2) at (-5, 0)   {Edge node\\Plant\,B};
+  \node[ed] (e3) at (-5,-1.15) {Edge node\\Plant\,C};
+  \node[cn] (c1) at ( 5, 1.15) {Ignition\\SCADA};
+  \node[cn] (c2) at ( 5, 0)   {MES /\\ERP};
+  \node[cn] (c3) at ( 5,-1.15) {Cloud\\analytics};
+  \foreach \n/\dy in {e1/2.5mm,e2/0mm,e3/-2.5mm}{\draw[flow] (\n.east) -- ([yshift=\dy]br.west);}
+  \foreach \n/\dy in {c1/2.5mm,c2/0mm,c3/-2.5mm}{\draw[flow] ([yshift=\dy]br.east) -- (\n.west);}
+  \node[font=\footnotesize, inner sep=1pt] at (-2.75,1.6) {publish};
+  \node[font=\footnotesize, inner sep=1pt] at (2.75,1.6) {subscribe};
+  \node[font=\scriptsize, anchor=north, align=center, inner sep=1pt] at (0,-1.75)
     {Topic: \,\texttt{spBv1.0/PlantA/DDATA/Line3/Pump21}\\NBIRTH / DBIRTH / NDATA / DDATA / NDEATH / DDEATH};
 \end{tikzpicture}
-\par\vspace{2mm}
+\par\vspace{0mm}
 \begin{notebox}{IT framing --- and the catch}
 Sparkplug\,B = MQTT + OT semantics (birth/death certificates, structured payloads, sequence numbers). The \emph{Unified Namespace} (UNS) says \emph{every} system reads/writes through this one tree. \textbf{The broker becomes the choke point}: own it and you own the plant's data plane.
 \end{notebox}
-\source{Eclipse Sparkplug Specification 3.0, Eclipse Foundation, 2023 \textbar{} Inductive Automation, \emph{Unified Namespace} whitepaper, 2022 \textbar{} HiveMQ, \emph{Sparkplug\,B for IIoT}, 2023.}
+\source{Eclipse Foundation, \emph{Sparkplug Specification} v3.0.0, Nov 2022 (published as ISO/IEC 20237, 2023) \textbar{} OASIS, \emph{MQTT Version 5.0}, 2019.}
 \note{
   Sparkplug B fixes four MQTT problems: (1) NBIRTH/NDEATH last-will certs so subscribers know if a publisher died vs went quiet; (2) Google Protobuf schema for typed payloads; (3) sequence numbers detect drops; (4) topic structure \texttt{spBv1.0/group/msgtype/edge/device}. The Unified Namespace pattern (Walker Reynolds, Inductive Automation): every system --- PLC, SCADA, MES, ERP, ML --- publishes to and subscribes from the same broker tree. IT analogue: Kafka topic spine for microservices. Security punchline: the broker is the choke point. Compromise it and you inject writes the HMI will display as truth. Defence: mTLS between every edge and broker, ACLs per topic prefix. Pre-empt: ``MQTT over TLS solves it'' --- TLS gives connection security; it does not stop an authenticated client from publishing where it should not.
 }
 \end{frame}
 
+% Plex Mono runs large next to Barlow: set table code a touch smaller
+\newcommand{\fptt}[1]{{\ttfamily\fontsize{6.6}{8}\selectfont #1}}
 %% Frame 6: Protocol Fingerprinting on the Wire
 \begin{frame}{Protocol Fingerprinting on the Wire}
 \centering
-\renewcommand{\arraystretch}{1.0}
+\renewcommand{\arraystretch}{1.15}
 \setlength{\tabcolsep}{3pt}
-\tiny
-\begin{tabular}{|p{20mm}|p{14mm}|p{30mm}|p{38mm}|}
+\scriptsize
+\begin{tabular}{|>{\raggedright\arraybackslash}p{21mm}|>{\raggedright\arraybackslash}p{14mm}|>{\raggedright\arraybackslash}p{46mm}|>{\raggedright\arraybackslash}p{38mm}|}
 \hline
 \rowcolor{isMute!20}
 \textbf{Protocol} & \textbf{Port} & \textbf{Passive fingerprint} & \textbf{Shodan / tooling} \\
 \hline
-Modbus TCP     & 502/tcp  & MBAP: \texttt{00 00} at offset 2--3 & \texttt{port:502 "Unit ID"} \\
+Modbus TCP     & 502/tcp  & MBAP: \fptt{00 00} at offset 2--3 & \fptt{port:502 "Unit ID"} \\
 \hline
-S7comm         & 102/tcp  & TPKT \texttt{03 00}, COTP \texttt{02 f0} & \texttt{port:102 "Siemens"} \\
+S7comm         & 102/tcp  & TPKT \fptt{03 00}, COTP \fptt{02 f0} & \fptt{port:102 "Siemens"} \\
 \hline
-DNP3           & 20000/tcp & sync bytes \texttt{05 64}            & \texttt{port:20000 "DNP3"} \\
+DNP3           & 20000/tcp & sync bytes \fptt{05 64}            & \fptt{port:20000 "DNP3"} \\
 \hline
-EtherNet/IP    & 44818/tcp & ListIdentity ``1756-\dots''   & \texttt{port:44818 product\_name} \\
+EtherNet/IP    & 44818/tcp & ListIdentity ``1756-\dots''   & \fptt{port:44818 product\_name} \\
 \hline
-BACnet/IP      & 47808/udp & APDU type 0x10 (Who-Is)              & \texttt{port:47808 "instance"} \\
+BACnet/IP      & 47808/udp & Unconfirmed-Request PDU (0x10), Who-Is service 0x08 & \fptt{port:47808 "instance"} \\
 \hline
-MQTT/Sparkplug & 1883/tcp & CONNECT topic \texttt{spBv1.0/\dots} & \texttt{port:1883 "MQTT"} \\
+MQTT/Sparkplug & 1883/tcp & CONNECT topic \fptt{spBv1.0/\dots} & \fptt{port:1883 "MQTT"} \\
 \hline
 \end{tabular}
 \par\vspace{2mm}
 \begin{tipbox}{Toolchain}
 Passive: \textbf{Zeek} + \textbf{ICSNPP} dissectors (CISA / INL, 12+ ICS protocols). Active (lab only): nmap NSE \texttt{modbus-discover}, \texttt{s7-info}, etc. Cookbook: \textbf{Malcolm} (CISA Zeek+Arkime).
 \end{tipbox}
-\source{Zeek Project Documentation, 2024 \textbar{} CISA / INL, \emph{ICSNPP Protocol Parsers}, 2023 \textbar{} D.\ Bodenheim, \emph{Internet-Accessible ICS}, SANS, 2020.}
+\source{Zeek Project Documentation, 2024 \textbar{} CISA / INL, \emph{ICSNPP Protocol Parsers}, 2023 \textbar{} ASHRAE 135 (BACnet PDU types) \textbar{} Modbus Org., \emph{Modbus Messaging on TCP/IP Implementation Guide} v1.0b, 2006.}
 \note{
-  Operational payoff of the section: given a packet capture, how do you tell what's on the wire without breaking it? Port is necessary but not sufficient (attackers and integrators move services). Combine port with passive byte fingerprint: Modbus MBAP always has \texttt{00 00} for protocol-ID; S7comm rides TPKT/COTP so first 4 bytes are \texttt{03 00 02 f0}; DNP3 has sync \texttt{05 64}; BACnet APDU 0x10 = Who-Is. IT analogue: OT equivalent of nmap service-detection signatures. For passive analysis in production --- the only safe mode in OT --- Zeek + ICSNPP (open-source, CISA/INL, Modbus, DNP3, S7comm, EtherNet/IP, BACnet, OPC UA, BSAP, Genisys). Active nmap NSE on test rig only --- malformed Modbus packets have crashed first-gen Schneider PLCs. Rule: ``measure first, segment second, encrypt third.''
+  Operational payoff of the section: given a packet capture, how do you tell what's on the wire without breaking it? Port is necessary but not sufficient (attackers and integrators move services). Combine port with passive byte fingerprint: Modbus MBAP always has \texttt{00 00} for protocol-ID; S7comm rides TPKT/COTP so first 4 bytes are \texttt{03 00 02 f0}; DNP3 has sync \texttt{05 64}; BACnet Who-Is is an Unconfirmed-Request PDU (first APDU byte 0x10) with service choice 0x08. IT analogue: OT equivalent of nmap service-detection signatures. For passive analysis in production --- the only safe mode in OT --- Zeek + ICSNPP (open-source, CISA/INL, Modbus, DNP3, S7comm, EtherNet/IP, BACnet, OPC UA, BSAP, Genisys). Active nmap NSE on test rig only --- malformed Modbus packets have crashed first-gen Schneider PLCs. Rule: ``measure first, segment second, encrypt third.''
 }
 \end{frame}
 
@@ -427,7 +448,6 @@ Passive: \textbf{Zeek} + \textbf{ICSNPP} dissectors (CISA / INL, 12+ ICS protoco
 \end{frame}
 
 \referencesframe{
-  \item \emph{Cross-reference (deepened in Master):} Master \S\,03 (\emph{Advanced Protocols}) deepens S7commPlus, GOOSE/SV, OPC UA security, DLMS/COSEM and protocol fuzzing.
   \item Modbus Organization. \emph{Modbus Application Protocol Specification} v1.1b3, 2012.
   \item Modbus Organization. \emph{Modbus/TCP Security}, 2018.
   \item IEEE 1815-2012. \emph{Electric Power Systems Communications -- DNP3}.
@@ -439,6 +459,12 @@ Passive: \textbf{Zeek} + \textbf{ICSNPP} dissectors (CISA / INL, 12+ ICS protoco
   \item ODVA. \emph{The CIP Networks Library, Volume 1-8}, CIP Security spec.
   \item Siemens. \emph{Step7 \& S7 communication protocols} (S7comm, S7commPlus).
   \item Wightman, R. \emph{Project Basecamp -- ICS Vulnerability Catalog}, Digital Bond, 2012.
+  \item Biham, E. et al. \emph{Rogue7: Rogue Engineering-Station Attacks on S7 Simatic PLCs}, Black Hat USA, 2019.
+  \item Dahlmanns, M. et al. \emph{Easing the Conscience with OPC UA: An Internet-Wide Study on Insecure Deployments}, ACM IMC, 2020.
+  \item ASHRAE. \emph{Addendum bj to ANSI/ASHRAE Standard 135-2016 (BACnet Secure Connect)}, Nov 2019.
+\end{itemize}
+\vspace{2pt}\par\noindent{\color{isMute}\emph{Cross-reference (deepened in Master):} Master \S\,03 (\emph{Advanced Protocols}) deepens S7commPlus, GOOSE and OPC UA.}
+\begin{itemize}\item[]
 }
 
 \closingframe

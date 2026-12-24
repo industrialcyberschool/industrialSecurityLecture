@@ -14,7 +14,7 @@
 \learningobjectives{
   \item Translate security requirements into early-design decisions on a greenfield plant.
   \item Apply IEC 62443 zones, conduits and target SLs from the FEED phase.
-  \item Choose vendor-agnostic patterns: data diodes, brokered access, immutable backups.
+  \item Choose vendor-agnostic patterns: data diodes, brokered access, immutable~backups.
   \item Make security trade-offs explicit and defensible to operators and finance.
   \item Build the contractual artefacts (vendor SDL, SBOM, ATPs) that survive procurement.
 }
@@ -24,33 +24,37 @@
 \begin{frame}{Bolt-on vs.\ Built-in}
 \centering
 \begin{tikzpicture}[node distance=10mm]
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=42mm, minimum height=24mm, align=center, font=\small] (b) {\textbf{Bolt-on}\\\scriptsize firewall + agents\\post hoc};
-  \node[isbox, fill=isNet!15, draw=isNet, minimum width=42mm, minimum height=24mm, align=center, font=\small, right=of b] (i) {\textbf{Built-in}\\\scriptsize zones, signed protocols,\\hardened components};
+  \node[isbox, fill=isMute!15, draw=isMute, minimum width=42mm, minimum height=24mm, align=center, font=\small] (b) {\textbf{Bolt-on}\\[0.5mm]{\footnotesize firewall + agents}\\{\footnotesize post hoc}};
+  \node[isbox, fill=isNet!15, draw=isNet, minimum width=42mm, minimum height=24mm, align=center, font=\small, right=of b] (i) {\textbf{Built-in}\\[0.5mm]{\footnotesize zones, signed protocols,}\\{\footnotesize hardened components}};
   \draw[<->, very thick, isMute] (b) -- (i);
 \end{tikzpicture}
 \vspace{2mm}
 \begin{importantbox}{Cost curve}
-Security retrofits in OT typically cost 5--10$\times$ a design-phase decision and take a planned outage. Built-in choices avoid both.
+A security retrofit in OT costs far more than the same decision taken at design time, and usually needs a planned outage. Built-in choices avoid both.
 \end{importantbox}
-\source{INL CCE programme, multiple case studies 2018--2022.}
+\par\vspace{1mm}
+\source{NIST SP 800-160 Vol.\,1 Rev.\,1:2022 \textbar{} A.\ Bochman \& S.\ Freeman, \emph{Countering Cyber Sabotage}, CRC Press, 2021.}
 \end{frame}
 
 \begin{frame}{The Greenfield Window}
 \centering
 \begin{tikzpicture}[x=1.6cm]
   \draw[axisline] (0,0) -- (7.5,0);
-  \foreach \x/\name in {0/{Concept},1/{Pre-FEED},2/{FEED},3/{Detailed design},4/{Procurement},5/{Construction},6/{Commissioning},7/{Operation}}{
+  % labels alternate between two rows so neighbours never touch
+  \foreach \x/\name/\d in {0/{Concept}/1mm,1/{Pre-FEED}/4.5mm,2/{FEED}/1mm,3/{Detailed design}/4.5mm,4/{Procurement}/1mm,5/{Construction}/4.5mm,6/{Commissioning}/1mm,7/{Operation}/4.5mm}{
     \draw[thick] (\x,-1mm) -- (\x,1mm);
-    \node[font=\tiny, below=1mm] at (\x,0) {\name};
+    \node[font=\footnotesize, below=\d] at (\x,0) {\name};
   }
-  \draw[very thick, isNet] (1.7,3mm) -- (4.2,3mm);
-  \node[font=\scriptsize, isNet, above=1mm] at (3,3mm) {best window for security decisions};
+  \draw[very thick, isNet] (1,3mm) -- (4,3mm);
+  \draw[isNet] (1,2mm) -- (1,4mm); \draw[isNet] (4,2mm) -- (4,4mm);
+  \node[font=\footnotesize, isNet, above=1mm] at (2.5,3mm) {best window for security decisions};
 \end{tikzpicture}
 \vspace{1mm}
 \begin{notebox}{FEED phase}
 Front-End Engineering Design is when zones, conduits, SLs become contractually binding. Earlier = cheaper; later = compromised.
 \end{notebox}
-\source{IEC 62443-2-1:2010 (PDCA programme) \textbar{} NIST SP 800-82 Rev.\,3:2023 (OT lifecycle).}
+\par\vspace{1mm}
+\source{IEC 62443-2-1:2024 (PDCA programme) \textbar{} NIST SP 800-82 Rev.\,3:2023 (OT lifecycle).}
 \end{frame}
 
 \section{Pattern Library}
@@ -61,21 +65,22 @@ Front-End Engineering Design is when zones, conduits, SLs become contractually b
   \node[isbox, fill=isIT!12, draw=isIT, minimum width=30mm] (it) {Enterprise L4/5};
   \node[isbox, fill=isAccent!12, draw=isAccent, right=of it, minimum width=30mm] (dmz) {iDMZ L3.5};
   \node[isbox, fill=isOT!12, draw=isOT, right=of dmz, minimum width=30mm] (ot) {Control L0--3};
-  \node[firewall, below=of dmz, minimum width=24mm, font=\scriptsize] (d) {Data diode};
+  \node[firewall, below=of dmz, minimum width=24mm] (d) {Data diode};
   \draw[flow] (ot) -- (dmz); \draw[flow] (dmz) -- (it);
   \draw[flow, dashed] (ot.south) |- (d.east);
   \draw[flow, dashed] (d.west) -| (it.south);
 \end{tikzpicture}
 \vspace{2mm}
 \begin{notebox}{When it earns its cost}
-SIS-adjacent zones; export of safety telemetry to the corporate side; regulatory reporting feeds.
+SIS-adjacent zones; export of safety telemetry to the corporate side; regulatory reporting~feeds.
 \end{notebox}
-\source{T.\,J.\ Williams, \emph{The Purdue Enterprise Reference Architecture}, 1989 \textbar{} IEC 62443-3-2:2020 (zones \& conduits) \textbar{} Owl Cyber Defense / Waterfall Security data-diode design notes.}
+\par\vspace{1mm}
+\source{T.\,J.\ Williams, \emph{The Purdue Enterprise Reference Architecture}, Instrument Society of America, 1992 \textbar{} IEC 62443-3-2:2020 (zones \& conduits) \textbar{} Owl Cyber Defense / Waterfall Security data-diode design notes.}
 \end{frame}
 
 \begin{frame}{Pattern 2 -- Hub-and-Spoke iDMZ}
 \centering
-\begin{tikzpicture}[node distance=8mm]
+\begin{tikzpicture}[node distance=6mm]
   \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=42mm, font=\small] (idmz) {iDMZ broker};
   \node[plc, above left=of idmz, minimum width=24mm] (plc1) {Plant A};
   \node[plc, above=of idmz, minimum width=24mm] (plc2) {Plant B};
@@ -84,59 +89,65 @@ SIS-adjacent zones; export of safety telemetry to the corporate side; regulatory
   \foreach \n in {plc1,plc2,plc3}{\draw[flow] (\n) -- (idmz);}
   \draw[flow] (idmz) -- (it);
 \end{tikzpicture}
-\vspace{2mm}
+\vspace{1mm}
 \begin{notebox}{Multi-site benefit}
 Single point of policy enforcement for vendor remote access, historian replication, software updates -- across all plants.
 \end{notebox}
+\par\vspace{1mm}
 \source{NIST SP 800-82 Rev.\,3:2023 (iDMZ guidance) \textbar{} IEC 62443-3-2:2020 (zones \& conduits) \textbar{} ANSSI, \emph{Cybers\'ecurit\'e des syst\`emes industriels}, 2014; BSI ICS-Security-Kompendium, 2013.}
 \end{frame}
 
 \begin{frame}{Pattern 3 -- Identity Brokered Remote Access}
 \centering
-\begin{tikzpicture}[node distance=6mm]
+\begin{tikzpicture}[node distance=6mm, isbox/.append style={inner xsep=2mm, minimum height=11mm}, plc/.append style={minimum height=11mm}]
   \node[isbox, fill=isMute!15, draw=isMute] (vend) {Vendor};
-  \node[inetnode, fill=isLight, right=of vend] (inet) {Internet};
+  \node[inetnode, fill=isLight, font=\small, right=of vend] (inet) {Internet};
   \node[isbox, fill=isAccent!15, draw=isAccent, right=of inet, font=\small, align=center] (broker) {SSO + MFA\\portal};
-  \node[isbox, fill=isAttack!15, draw=isAttack, right=of broker, font=\small, align=center] (jump) {Jump host\\(time-boxed)};
+  \node[isbox, fill=isNet!15, draw=isNet, right=of broker, font=\small, align=center] (jump) {Jump host\\(time-boxed)};
   \node[plc, right=of jump] (plc) {PLC};
-  \node[isbox, fill=isPLC!12, draw=isPLC, below=12mm of broker, font=\scriptsize, minimum width=42mm] (rec) {Session recording};
-  \node[isbox, fill=isOT!12, draw=isOT, below=12mm of jump, font=\scriptsize, minimum width=42mm, xshift=10mm] (op) {Operator approval};
-  \draw[flow] (vend) -- (inet) -- (broker) -- (jump) -- (plc);
+  \node[isbox, fill=isPLC!12, draw=isPLC, below=20mm of broker, minimum width=32mm, xshift=-6mm] (rec) {Session recording};
+  \node[isbox, fill=isOT!12, draw=isOT, below=20mm of jump, minimum width=32mm, xshift=6mm] (op) {Operator approval};
+  \draw[flow] (vend) -- (inet); \draw[flow] (inet) -- (broker);
+  \draw[flow] (broker) -- (jump); \draw[flow] (jump) -- (plc);
   \draw[flow, dashed] (broker) -- (rec);
   \draw[flow, dashed] (jump) -- (op);
 \end{tikzpicture}
-\source{Cyolo / Claroty xDome Secure Access / Dispel design patterns, 2020--2024.}
+\par\vspace{1.5mm}
+\source{IEC 62443-3-3:2013 SR\,1.13 (access via untrusted networks) \textbar{} NIST SP 800-82 Rev.\,3:2023 (remote access to OT).}
 \end{frame}
 
 \begin{frame}{Pattern 4 -- Crypto-Agile Protocol Stack}
 \centering
 \begin{tikzpicture}[node distance=1mm]
-  \node[isbox, fill=isOT!10, draw=isOT, minimum width=70mm, minimum height=6mm, font=\scriptsize] (eth) {Ethernet};
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=70mm, minimum height=6mm, font=\scriptsize, above=of eth] (ip) {IP + 802.1X};
-  \node[isbox, fill=isOT!20, draw=isOT, minimum width=70mm, minimum height=6mm, font=\scriptsize, above=of ip] (tls) {TLS 1.3 (modern only)};
-  \node[isbox, fill=isPLC!20, draw=isPLC, minimum width=70mm, minimum height=6mm, font=\scriptsize, above=of tls] (ua) {OPC UA SignAndEncrypt};
-  \node[isbox, fill=isPLC!30, draw=isPLC, minimum width=70mm, minimum height=6mm, font=\scriptsize, above=of ua] (app) {Application (process variables)};
+  \node[isbox, fill=isOT!10, draw=isOT, minimum width=70mm, minimum height=6mm, font=\footnotesize] (eth) {Ethernet};
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=70mm, minimum height=6mm, font=\footnotesize, above=of eth] (ip) {IP + 802.1X};
+  \node[isbox, fill=isOT!20, draw=isOT, minimum width=70mm, minimum height=6mm, font=\footnotesize, above=of ip] (tls) {TLS 1.3 (modern only)};
+  \node[isbox, fill=isPLC!20, draw=isPLC, minimum width=70mm, minimum height=6mm, font=\footnotesize, above=of tls] (ua) {OPC UA SignAndEncrypt};
+  \node[isbox, fill=isPLC!30, draw=isPLC, minimum width=70mm, minimum height=6mm, font=\footnotesize, above=of ua] (app) {Application (process variables)};
 \end{tikzpicture}
 \vspace{2mm}
 \begin{notebox}{Future-proofing}
 Specify in procurement: TLS 1.3+, modern cipher suites, support for cert rotation, and an explicit upgrade-path commitment from the vendor.
 \end{notebox}
+\par\vspace{1mm}
 \source{IEC 62351 series (power-systems comms security) \textbar{} OPC UA Part 2 (Security Model) \& Part 4 (Services), OPC Foundation.}
 \end{frame}
 
 \begin{frame}{Pattern 5 -- Immutable Backup Triad}
 \centering
-\begin{tikzpicture}[node distance=10mm]
+\begin{tikzpicture}[node distance=10mm, server/.append style={inner xsep=3mm, minimum height=14mm, minimum width=22mm}]
   \node[server] (prod) {Production};
   \node[server, fill=isPLC!10, right=of prod] (b1) {Hot backup};
   \node[server, fill=isAccent!15, draw=isAccent, right=of b1] (b2) {Off-site};
-  \node[server, fill=isAttack!15, draw=isAttack, right=of b2, font=\small, align=center] (b3) {Immutable\\(WORM)};
+  \node[server, fill=isNet!15, draw=isNet, right=of b2, font=\small, align=center] (b3) {Immutable\\(WORM)};
   \draw[flow] (prod) -- (b1); \draw[flow] (b1) -- (b2); \draw[flow] (b2) -- (b3);
 \end{tikzpicture}
 \vspace{2mm}
-\begin{importantbox}{Test restore quarterly}
+\vspace{3mm}
+\begin{tipbox}{Test restore quarterly}
 Backups that have never been restored are not backups.
-\end{importantbox}
+\end{tipbox}
+\par\vspace{1mm}
 \source{NIST SP 800-184:2016 (Guide for Cybersecurity Event Recovery) \textbar{} P.\ Krogh, \emph{The DAM Book}, O'Reilly, 2009 (origin of the 3-2-1 backup rule).}
 \end{frame}
 
@@ -153,6 +164,7 @@ Backups that have never been restored are not backups.
 \begin{tipbox}{Contractual leverage}
 Bake these into the purchase order. Vendors that cannot deliver an SBOM today should not be on a 20-year capital-investment list.
 \end{tipbox}
+\par\vspace{1mm}
 \source{IEC 62443-4-1:2018 \textbar{} ISO/IEC 30111:2019 \textbar{} OWASP CycloneDX, SPDX.}
 \end{frame}
 
@@ -165,6 +177,7 @@ Bake these into the purchase order. Vendors that cannot deliver an SBOM today sh
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small, below=of c] (d) {4.\ Vuln scan (vendor-approved tool, results delivered with system)};
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small, below=of d] (e) {5.\ Backup/restore drill before go-live};
 \end{tikzpicture}
+\par\vspace{1.5mm}
 \source{IEC 62443-4-1:2018 (SDL practice SVV: security verification \& validation testing) \textbar{} ANSI/ISA-99.02.01:2009 (historical ATP roots).}
 \end{frame}
 
@@ -186,6 +199,7 @@ Application allow-list & malware execution blocked    & change control overhead 
 Data diode             & one-way egress only           & no remote control at all \\
 \hline
 \end{tabular}
+\par\vspace{1.5mm}
 \source{IEC TS 62443-1-1:2009 (IACS terminology, AIC priority) \textbar{} E.\ Knapp \& J.\ Langill, \emph{Industrial Network Security}, 2nd ed., Syngress, 2014.}
 \end{frame}
 
@@ -194,11 +208,12 @@ Data diode             & one-way egress only           & no remote control at al
   \item Frame as: ``If we do X, residual risk is Y, cost is Z.''
   \item Pair every accepted residual with a review date.
   \item Capture in a register countersigned by safety + operations + executive.
-  \item Re-open whenever the threat picture changes (new APT advisory, new sector incident).
+  \item Re-open whenever the threat picture changes (new APT advisory, new sector~incident).
 \end{itemize}
 \begin{warnbox}
 ``We accept the risk'' without paper is no acceptance at all. Auditors and post-incident lawyers both want the paper.
 \end{warnbox}
+\par\vspace{1mm}
 \source{IEC 62443-3-2:2020 (zone/conduit risk assessment, residual risk register) \textbar{} NIST SP 800-39:2011 (Managing Information Security Risk).}
 \end{frame}
 
@@ -207,16 +222,17 @@ Data diode             & one-way egress only           & no remote control at al
 \begin{frame}{Brownfield Reality Check}
 \centering
 \begin{tikzpicture}[node distance=2mm]
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=110mm, font=\footnotesize, minimum height=5mm] (a) {25-year-old PLC, vendor out of business};
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=110mm, font=\footnotesize, minimum height=5mm, below=of a] (b) {Engineering WS on Windows XP / 7};
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=110mm, font=\footnotesize, minimum height=5mm, below=of b] (c) {Serial-only DCS network; flat L2};
+  \node[isbox, fill=isMute!15, draw=isMute, minimum width=110mm, font=\footnotesize, minimum height=5mm] (a) {25-year-old PLC, vendor out of business};
+  \node[isbox, fill=isMute!15, draw=isMute, minimum width=110mm, font=\footnotesize, minimum height=5mm, below=of a] (b) {Engineering WS on Windows XP / 7};
+  \node[isbox, fill=isMute!15, draw=isMute, minimum width=110mm, font=\footnotesize, minimum height=5mm, below=of b] (c) {Serial-only DCS network; flat L2};
   \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=110mm, font=\footnotesize, minimum height=5mm, below=6mm of c] (d) {Possible: wrapper appliances, network-layer compensations};
 \end{tikzpicture}
 \vspace{1mm}
 \begin{notebox}{Realistic horizon}
 Most secure-by-design wins arrive in the next capital project. Brownfield gets compensating controls and a roadmap.
 \end{notebox}
-\source{IEC 62443-2-1:2010 (asset-owner programme) \textbar{} ISA TR84.00.09:2017 (cybersecurity for SIS lifecycle) \textbar{} Dragos, \emph{ICS/OT Cybersecurity Year in Review}, 2022--2024.}
+\par\vspace{1mm}
+\source{IEC 62443-2-1:2024 (asset-owner programme) \textbar{} ISA-TR84.00.09-2024 Part\,1 (cybersecurity in the safety lifecycle) \textbar{} Dragos, \emph{ICS/OT Cybersecurity Year in Review}, 2022--2024.}
 \end{frame}
 
 \begin{frame}{Migration Roadmap (sketch)}
@@ -224,39 +240,42 @@ Most secure-by-design wins arrive in the next capital project. Brownfield gets c
 \begin{tikzpicture}[x=2.7cm]
   \foreach \i/\name/\col in {
     0/{Y1: visibility}/isOT,
-    1/{Y2: segment + MFA}/isPLC,
+    1/{Y2: segment\\+ MFA}/isPLC,
     2/{Y3: vendor exit}/isAccent,
-    3/{Y4: greenfield core}/isNet,
-    4/{Y5: legacy retired}/isMute}{
-    \node[isbox, fill=\col!15, draw=\col, font=\scriptsize, align=center, minimum width=23mm, minimum height=14mm]
-      at (\i,0) {\name};
+    3/{Y4: greenfield\\core}/isNet,
+    4/{Y5: legacy\\retired}/isMute}{
+    \node[isbox, fill=\col!15, draw=\col, font=\footnotesize, align=center, minimum width=21mm, minimum height=14mm]
+      (y\i) at (\i,0) {\name};
   }
+  \foreach \a/\b in {0/1,1/2,2/3,3/4}{\draw[flow] (y\a.east) -- (y\b.west);}
 \end{tikzpicture}
 \vspace{2mm}
 \begin{tipbox}{Sequence matters}
-You cannot segment what you have not inventoried. You cannot retire what you have not replaced.
+You cannot segment what you have not inventoried. You cannot retire what you have not~replaced.
 \end{tipbox}
-\source{IEC 62443-2-1:2010 (CSMS plan/establish/operate) \textbar{} NIST Cybersecurity Framework v2.0:2024 (current/target profile transitions).}
+\par\vspace{1mm}
+\source{IEC 62443-2-1:2024 (CSMS plan/establish/operate) \textbar{} NIST Cybersecurity Framework v2.0:2024 (current/target profile transitions).}
 \end{frame}
 
 %% Frame 1: IEC 62443 design spine -- the full secure-by-design chain
 \begin{frame}{The 62443 Design Spine -- Risk to Component}
 \centering
-\begin{tikzpicture}[node distance=2.2mm, scale=0.85, transform shape]
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=118mm, minimum height=9mm, font=\small, align=left, text width=112mm] (a)
+\begin{tikzpicture}[node distance=4mm, scale=0.85, transform shape]
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=118mm, minimum height=8mm, font=\small, align=left, text width=112mm] (a)
     {\textbf{62443-3-2} \ Risk assessment $\rightarrow$ partition into \emph{zones \& conduits} $\rightarrow$ assign \textbf{SL-T} per zone};
-  \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=118mm, minimum height=9mm, font=\small, align=left, below=of a, text width=112mm] (b)
+  \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=118mm, minimum height=8mm, font=\small, align=left, below=of a, text width=112mm] (b)
     {\textbf{62443-3-3} \ System security requirements: 7 foundational requirements \textbf{FR\,1--7} $\rightarrow$ SR per SL};
-  \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=118mm, minimum height=9mm, font=\small, align=left, below=of b, text width=112mm] (c)
+  \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=118mm, minimum height=8mm, font=\small, align=left, below=of b, text width=112mm] (c)
     {\textbf{62443-4-1} \ Vendor \emph{secure development lifecycle} (SDL): how the product was built securely};
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=118mm, minimum height=9mm, font=\small, align=left, below=of c, text width=112mm] (d)
+  \node[isbox, fill=isIT!12, draw=isIT, minimum width=118mm, minimum height=8mm, font=\small, align=left, below=of c, text width=112mm] (d)
     {\textbf{62443-4-2} \ Component requirements $\rightarrow$ each device (or compensating control) delivers \textbf{SL-C $\ge$ SL-T} per conduit};
   \draw[flow] (a.south) -- (b.north);
   \draw[flow] (b.south) -- (c.north);
   \draw[flow] (c.south) -- (d.north);
 \end{tikzpicture}
 \par\vspace{1.5mm}
-{\footnotesize FR\,1--7 = identification/auth control, use control, system integrity, data confidentiality, restricted data flow, timely response, resource availability. \quad \textbf{SL-T} (target) is owner-set per zone; \textbf{SL-C} (capability) is what a procured component can deliver; the design closes when every conduit's components satisfy $\text{SL-C}\ge\text{SL-T}$.}
+{\scriptsize\raggedright FR\,1--7 = identification/auth control, use control, system integrity, data confidentiality, restricted data flow, timely response, resource availability.\par\vspace{0.8mm}\textbf{SL-T} (target) is owner-set per zone; \textbf{SL-C} (capability) is what a procured component can deliver; the design closes when every conduit's components satisfy $\text{SL-C}\ge\text{SL-T}$.\par}
+\vspace{1.5mm}
 \source{IEC 62443-3-2:2020 \textbar{} IEC 62443-3-3:2013 (FR\,1--7) \textbar{} IEC 62443-4-1:2018 \textbar{} IEC 62443-4-2:2019.}
 \note{
   This is the load-bearing slide for the whole section: the four parts of 62443 form one chain, not four silos. Walk it top to bottom. 3-2 is the \emph{process} that turns a risk assessment into zones, conduits and a target SL per zone (SL-T) -- it is the only part that produces SL-T. 3-3 is the \emph{system} answer: the seven foundational requirements, and the system requirements (SRs) that each FR expands into at SL\,1--4. 4-1 is about the \emph{vendor's process} (SDL) -- distinct from the product itself. 4-2 is the \emph{component} answer: the device's capability level SL-C. The design only closes when, for every zone, the components you can buy (SL-C) meet or exceed what the risk assessment demanded (SL-T). Hammer the SL-T vs SL-C distinction now -- the next slide derives it on a worked plant. Common student error: conflating SL-T (a design target) with SL-C (a vendor datasheet number) and with SL-A (achieved, measured post-commissioning). Transition: ``Let us actually derive SL-T for a small plant.''
@@ -266,10 +285,10 @@ You cannot segment what you have not inventoried. You cannot retire what you hav
 %% Frame 2: Worked SL-T derivation + matching SL-C procurement
 \begin{frame}{Worked SL-T Derivation -- a Small Batch Plant}
 \centering
-\renewcommand{\arraystretch}{1.1}
+\renewcommand{\arraystretch}{1.25}
 \setlength{\tabcolsep}{4pt}
 \scriptsize
-\begin{tabular}{|p{2.7cm}|p{2.3cm}|p{2.4cm}|>{\centering\arraybackslash}p{0.7cm}|p{2.7cm}|}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}p{2.9cm}|>{\raggedright\arraybackslash}p{2.3cm}|>{\centering\arraybackslash}p{0.7cm}|>{\raggedright\arraybackslash}p{2.9cm}|}
 \hline
 \rowcolor{slidePanel}
 \textbf{Zone} & \textbf{Worst consequence} & \textbf{Threat actor} & \textbf{SL-T} & \textbf{SL-C to procure} \\
@@ -277,10 +296,10 @@ You cannot segment what you have not inventoried. You cannot retire what you hav
 Field / SIS (L0--1)      & loss of safety function, harm to people & skilled, resourced (APT) & \textbf{3} & SIS, sensors, final elements at SL-C\,3 \\
 Process control (L2)     & batch loss, equipment damage & skilled, moderate resources & \textbf{2} & PLC/DCS controllers at SL-C\,2+ \\
 Supervisory / Ops (L3)   & production stop, recipe theft & generic, low effort & \textbf{2} & historian, EWS, HMI at SL-C\,2 \\
-Site DMZ / remote (3.5)  & pivot into control & opportunistic + insider & \textbf{2} & broker, jump host at SL-C\,2 \\
+Site DMZ / remote (3.5)  & pivot into control & opportunistic + insider & \textbf{2} & broker, jump host at SL-C\,2 \\[1pt]
 \hline
 \end{tabular}
-\par\vspace{1mm}
+\par\vspace{2mm}
 \begin{notebox}{The derivation rule}
 SL-T rises with both \emph{consequence severity} and \emph{threat-actor capability} (62443-3-2). Procure components whose datasheet \textbf{SL-C $\ge$ SL-T}; a conduit is sized to the higher of the two zones it joins.
 \end{notebox}
@@ -293,23 +312,24 @@ SL-T rises with both \emph{consequence severity} and \emph{threat-actor capabili
 %% Frame 3: Consequence-driven Cyber-Informed Engineering (CCE)
 \begin{frame}{Consequence-Driven Cyber-Informed Engineering}
 \centering
-\begin{tikzpicture}[scale=0.6, transform shape, node distance=20mm]
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=42mm, minimum height=14mm, align=center, font=\small] (p1)
+\begin{tikzpicture}[node distance=3mm, cce/.style={isbox, minimum height=17mm, text width=27mm, inner xsep=2mm, align=center, font=\footnotesize}]
+  \node[cce, fill=isOT!12, draw=isOT] (p1)
     {\textbf{1. Consequence}\\\textbf{prioritisation}\\\scriptsize what would end the business?};
-  \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=42mm, minimum height=14mm, align=center, font=\small, right=40mm of p1] (p2)
+  \node[cce, fill=isAccent!15, draw=isAccent, right=of p1] (p2)
     {\textbf{2. System-of-}\\\textbf{systems analysis}\\\scriptsize map every path to it};
-  \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=42mm, minimum height=14mm, align=center, font=\small, below=24mm of p2] (p3)
+  \node[cce, fill=isPLC!15, draw=isPLC, right=of p2] (p3)
     {\textbf{3. Consequence-}\\\textbf{based targeting}\\\scriptsize how would an expert do it?};
-  \node[isbox, fill=isNet!15, draw=isNet, minimum width=42mm, minimum height=14mm, align=center, font=\small, below=24mm of p1] (p4)
+  \node[cce, fill=isNet!15, draw=isNet, right=of p3] (p4)
     {\textbf{4. Mitigations \&}\\\textbf{protections}\\\scriptsize engineer the path out};
-  \draw[flow] (p1) to[bend left=15] (p2);
-  \draw[flow] (p2) to[bend left=15] (p3);
-  \draw[flow] (p3) to[bend left=15] (p4);
+  \draw[flow] (p1) -- (p2);
+  \draw[flow] (p2) -- (p3);
+  \draw[flow] (p3) -- (p4);
 \end{tikzpicture}
 \par\vspace{1.5mm}
 \begin{importantbox}{Engineer out the worst case}
 CCE assumes a determined, capable adversary \emph{will} get in. Instead of stacking detection, it removes the engineering path to the worst consequence -- e.g.\ a hardwired interlock or mechanical relief that no software compromise can defeat.
 \end{importantbox}
+\par\vspace{1mm}
 \source{A.\ Bochman \& S.\ Freeman, \emph{Countering Cyber Sabotage: Introducing CCE}, INL / CRC Press, 2021.}
 \note{
   CCE is INL's methodology and the philosophical counterpoint to ``add more controls''. The premise is uncomfortable but honest: assume the sophisticated adversary defeats your IT and OT defences, then ask what is the single worst physical outcome and how do we make it \emph{engineering-impossible} rather than merely hard. Walk the four phases as a cycle. Phase 1 (consequence prioritisation) is a board-level question -- the few events that would actually destroy the company or kill people, not a CVE list. Phase 2 maps the system-of-systems: every digital and human path that could reach that consequence, including the trusted ones. Phase 3 (consequence-based targeting) is red-teaming from the adversary's seat -- how would a capable expert actually cause it. Phase 4 designs the mitigation, and the prized mitigations are non-digital: analog interlocks, mechanical pressure relief, manual valves, physical limits that firmware cannot override. Contrast with 62443: 62443 raises the floor everywhere with SLs; CCE concentrates effort on the handful of catastrophic outcomes and engineers them out. They are complementary, not rivals. Transition: ``Both still assume zones. Zero Trust questions the zone itself.''
@@ -319,20 +339,20 @@ CCE assumes a determined, capable adversary \emph{will} get in. Instead of stack
 %% Frame 4: Zero Trust for OT
 \begin{frame}{Zero Trust on the Plant Floor}
 \centering
-\begin{tikzpicture}[node distance=6mm, scale=0.82, transform shape]
+\begin{tikzpicture}[node distance=6mm, scale=0.8, transform shape, isbox/.append style={inner xsep=2mm}, plc/.append style={inner xsep=2mm}]
   \node[isbox, fill=isMute!15, draw=isMute, font=\small, align=center] (eng) {Engineer\\or asset};
   \node[isbox, fill=isAccent!15, draw=isAccent, right=of eng, font=\small, align=center, minimum width=30mm] (pep) {Policy enforcement\\(per request)};
   \node[plc, right=16mm of pep, font=\small] (plc) {PLC / asset};
-  \node[isbox, fill=isPLC!12, draw=isPLC, above=8mm of pep, font=\scriptsize, align=center, minimum width=30mm] (pdp) {Policy decision\\identity + posture + protocol};
+  \node[isbox, fill=isPLC!12, draw=isPLC, above=4mm of pep, align=center, minimum width=30mm] (pdp) {Policy decision\\identity + posture + protocol};
   \draw[flow] (eng) -- (pep);
-  \draw[flow] (pep) -- (plc) node[midway, above, font=\scriptsize] {allow/deny};
+  \draw[flow] (pep) -- (plc) node[midway, above, font=\scriptsize, yshift=0.5mm] {allow/deny};
   \draw[flow, dashed] (pep) -- (pdp);
 \end{tikzpicture}
-\par\vspace{1mm}
+\par\vspace{0.5mm}
 {\footnotesize NIST 800-207: \textbf{no implicit trust by network location}. Each request is authorised on identity, device posture, and protocol/function -- ``inside the zone'' grants nothing.}
 \par
 \begin{notebox}{The realistic OT ceiling}
-ZTA fits engineering access, remote vendors, and IT-class assets well. It cannot wrap legacy controllers with no auth, must not add latency to deterministic Level\,0--1 loops, and a PEP cannot inspect fieldbus it does not parse. So ZTA lives \emph{north of the cell}: enforce per-asset/per-protocol at L3/L3.5; keep hard real-time loops as protected enclaves.
+ZTA fits engineering access, remote vendors, and IT-class assets well. It cannot wrap legacy controllers with no auth, must not add latency to deterministic Level\,0--1 loops, and a PEP cannot inspect fieldbus it does not parse. So ZTA lives \emph{north of the cell}: enforce per-asset/per-protocol at L3/L3.5; keep hard real-time loops as protected~enclaves.
 \end{notebox}
 \source{NIST SP 800-207:2020 (Zero Trust Architecture) \textbar{} CISA Zero Trust Maturity Model v2, 2023.}
 \note{
@@ -353,33 +373,33 @@ ZTA fits engineering access, remote vendors, and IT-class assets well. It cannot
 \end{takeawaybox}
 \end{frame}
 
-\referencesframe{
+\referencesframe{%
   \item \emph{Cross-reference (prerequisites):} Bachelor \S\,03 (\emph{Network Architecture}) introduces the Purdue model; Bachelor \S\,08 (\emph{Defense in Depth}) and \S\,09 (\emph{Standards}) introduce IEC 62443 -- here we apply them.
   \item IEC TS 62443-1-1:2009. \emph{Terminology, concepts and models} (AIC priority).
-  \item IEC 62443-2-1:2010 + Amd.\,2019. \emph{IACS asset owner programme}.
+  \item IEC 62443-2-1:2024. \emph{IACS asset owner programme}.
   \item IEC 62443-3-2:2020. \emph{Security risk assessment for system design}.
   \item IEC 62443-3-3:2013. \emph{System security requirements and security levels}.
   \item IEC 62443-4-1:2018. \emph{Secure product development lifecycle (SDL)}.
   \item IEC 62443-4-2:2019. \emph{Technical security requirements for IACS components}.
   \item IEC 62351 series. \emph{Power systems management -- data and communications security}.
   \item ANSI/ISA-99.02.01:2009. \emph{Establishing an IACS security programme} (historical ATP roots).
-  \item ISA TR84.00.09:2017. \emph{Cybersecurity related to the SIS lifecycle}.
+  \item ISA-TR84.00.09-2024, Part\,1. \emph{Cybersecurity Related to the Safety Lifecycle}, ISA, 1 Jul 2024.
   \item INL. \emph{Consequence-Driven Cyber-Informed Engineering (CCE)}, Bochman \& Freeman, CRC Press, 2021.
   \item NIST SP 800-39:2011. \emph{Managing Information Security Risk}.
+  \framebreak
   \item NIST SP 800-82 Rev.\,3:2023. \emph{Guide to Operational Technology (OT) Security}.
   \item NIST SP 800-160 Vol.\,1 Rev.\,1:2022. \emph{Engineering Trustworthy Secure Systems}.
   \item NIST SP 800-184:2016. \emph{Guide for Cybersecurity Event Recovery}.
   \item NIST SP 800-207:2020. \emph{Zero Trust Architecture}; CISA \emph{Zero Trust Maturity Model} v2, 2023.
   \item NIST Cybersecurity Framework v2.0:2024. \emph{Current/target profile transitions}.
-  \item T.\,J.\ Williams. \emph{The Purdue Enterprise Reference Architecture}, 1989.
+  \item T.\,J.\ Williams. \emph{The Purdue Enterprise Reference Architecture}, Instrument Society of America, 1992.
   \item OPC Foundation. \emph{OPC UA Specification}, Parts 6 \& 12.
   \item ANSSI. \emph{Cybers\'ecurit\'e des syst\`emes industriels}, 2014; BSI. \emph{ICS-Security-Kompendium}, 2013.
   \item E.\ Knapp \& J.\ Langill. \emph{Industrial Network Security}, 2nd ed., Syngress, 2014.
   \item Dragos. \emph{ICS/OT Cybersecurity Year in Review}, 2022--2024.
-  \item ENISA. \emph{Good practices for IACS}, 2020 onwards.
+  \item ENISA. \emph{Good Practices for Security of IoT in the context of Smart Manufacturing}, Nov 2018.
   \item OWASP. \emph{CycloneDX Specification} for SBOMs; SPDX, \emph{Software Package Data Exchange}.
   \item Owl Cyber Defense, Waterfall Security: data-diode product literature for typical patterns.
-  \item Cyolo / Dispel / Claroty xDome Secure Access: brokered remote-access design notes.
 }
 
 \closingframe

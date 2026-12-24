@@ -32,18 +32,25 @@
 \begin{notebox}{All three matter}
 A SOC that only consumes IOCs misses why the adversary is here in the first place. A board that only reads strategic reports misses the live campaigns this week.
 \end{notebox}
-\source{Bianco, D., \emph{The Pyramid of Pain}, 2013 \textbar{} Cyber Threat Intelligence Maturity Model (Sergio Caltagirone et al.).}
+\par\vspace{1mm}
+\source{D.\ Chismon \& M.\ Ruks, \emph{Threat Intelligence: Collecting, Analysing, Evaluating}, MWR InfoSecurity / CPNI / CERT-UK, 2015 \textbar{} Bianco, D., \emph{The Pyramid of Pain}, 2013.}
 \end{frame}
 
 \begin{frame}{Strategic Threat Actors Today}
 \centering
-\begin{tikzpicture}[node distance=3mm]
-  \node[isbox, fill=isAttack!20, draw=isAttack, minimum width=110mm, font=\small] (a) {\textbf{Sandworm (RU/GRU)} -- Ukraine grid 2015/16, NotPetya 2017, Industroyer2};
-  \node[isbox, fill=isAttack!20, draw=isAttack, minimum width=110mm, font=\small, below=of a] (b) {\textbf{Volt Typhoon (PRC)} -- living-off-the-land in US critical infrastructure};
-  \node[isbox, fill=isAttack!20, draw=isAttack, minimum width=110mm, font=\small, below=of b] (c) {\textbf{CHERNOVITE (?)} -- PIPEDREAM toolkit, multi-vendor};
-  \node[isbox, fill=isAttack!20, draw=isAttack, minimum width=110mm, font=\small, below=of c] (d) {\textbf{CyberAv3ngers (IR/IRGC-affiliated)} -- Unitronics PLC defacements};
-  \node[isbox, fill=isAttack!20, draw=isAttack, minimum width=110mm, font=\small, below=of d] (e) {\textbf{Predatory Sparrow (?)} -- Iran steel mill 2022, Khuzestan railway};
+\begin{tikzpicture}[node distance=1.2mm, isbox/.append style={inner xsep=2mm, inner ysep=1mm, minimum height=5.5mm}]
+  \node[isbox, fill=isAttack!20, draw=isAttack, minimum width=118mm, font=\footnotesize] (a) {\textbf{Sandworm (RU/GRU)} -- Ukraine grid 2015/16, NotPetya 2017, Industroyer2};
+  \node[isbox, fill=isAttack!20, draw=isAttack, minimum width=118mm, font=\footnotesize, below=of a] (b) {\textbf{Volt Typhoon (PRC)} -- living-off-the-land in US critical infrastructure};
+  \node[isbox, fill=isAttack!20, draw=isAttack, minimum width=118mm, font=\footnotesize, below=of b] (c) {\textbf{CHERNOVITE}\textsuperscript{\textdagger} -- PIPEDREAM toolkit, multi-vendor};
+  \node[isbox, fill=isAttack!20, draw=isAttack, minimum width=118mm, font=\footnotesize, below=of c] (d) {\textbf{CyberAv3ngers (IR/IRGC-affiliated)} -- Unitronics PLC defacements};
+  \node[isbox, fill=isAttack!20, draw=isAttack, minimum width=118mm, font=\footnotesize, below=of d] (e) {\textbf{Predatory Sparrow}\textsuperscript{\textdagger} -- Iran: railways 2021, fuel stations 2021/23, steel 2022};
 \end{tikzpicture}
+\par\vspace{1mm}
+{\scriptsize\color{slideMuted}\textsuperscript{\textdagger}\,Attribution unconfirmed: no government has publicly attributed this group to a state sponsor.\par}
+\vspace{1mm}
+\begin{tipbox}{Defender's use of the list}
+Map each group's documented techniques to ATT\&CK for ICS; check which ones you detect~today.
+\end{tipbox}
 \source{Dragos \emph{Year in Review} reports 2020--2024 \textbar{} CISA advisories \textbar{} Mandiant M-Trends.}
 \end{frame}
 
@@ -51,14 +58,15 @@ A SOC that only consumes IOCs misses why the adversary is here in the first plac
 
 \begin{frame}{The Source Stack}
 \centering
-\begin{tikzpicture}[node distance=4mm]
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=46mm, font=\small] (a) {\textbf{Open} CISA, vendor PSIRTs};
-  \node[isbox, fill=isAccent!15, draw=isAccent, right=of a, minimum width=46mm, font=\small] (b) {\textbf{Sector ISACs} E-ISAC, WaterISAC, Auto-ISAC};
-  \node[isbox, fill=isPLC!15, draw=isPLC, below=of a, minimum width=46mm, font=\small] (c) {\textbf{Commercial} Dragos, Mandiant, Forescout};
-  \node[isbox, fill=isHMI!15, draw=isHMI, right=of c, minimum width=46mm, font=\small] (d) {\textbf{Government} BSI, NCSC, CCCS};
-  \node[isbox, fill=isMute!15, draw=isMute, below=of c, minimum width=46mm, font=\small] (e) {\textbf{Honeypots} Conpot, Snare, sectoral};
-  \node[isbox, fill=isAttack!15, draw=isAttack, right=of e, minimum width=46mm, font=\small] (f) {\textbf{Underground} criminal forums (with care)};
+\begin{tikzpicture}[src/.style={isbox, text width=50mm, minimum height=14mm, align=center, font=\small, inner xsep=2mm}]
+  \node[src, fill=isOT!15, draw=isOT] (a) at (0,0) {\textbf{Open}\\CISA, vendor PSIRTs};
+  \node[src, fill=isAccent!15, draw=isAccent] (b) at (6,0) {\textbf{Sector ISACs}\\E-ISAC, WaterISAC, Auto-ISAC};
+  \node[src, fill=isPLC!15, draw=isPLC] (c) at (0,-1.9) {\textbf{Commercial}\\Dragos, Mandiant, Forescout};
+  \node[src, fill=isIT!15, draw=isIT] (d) at (6,-1.9) {\textbf{Government}\\BSI, NCSC, CCCS};
+  \node[src, fill=isHMI!15, draw=isHMI] (e) at (0,-3.8) {\textbf{Honeypots}\\Conpot, Snare, sectoral};
+  \node[src, fill=isMute!15, draw=isMute] (f) at (6,-3.8) {\textbf{Underground}\\criminal forums (with care)};
 \end{tikzpicture}
+\par\vspace{1.5mm}
 \source{Various; quality and timeliness varies sharply -- triangulate.}
 \end{frame}
 
@@ -73,6 +81,7 @@ A SOC that only consumes IOCs misses why the adversary is here in the first plac
 \begin{warnbox}
 Treat any single source as a hypothesis. Confirm a campaign with at least two independent sources before acting on its scope.
 \end{warnbox}
+\par\vspace{1mm}
 \source{Threat-intel methodology: Caltagirone, S. et al., \emph{Diamond Model}, 2013.}
 \end{frame}
 
@@ -82,44 +91,47 @@ Treat any single source as a hypothesis. Confirm a campaign with at least two in
 \centering
 \begin{tikzpicture}[node distance=1.5mm]
   \foreach \i/\name in {0/{Initial Access},1/{Execution},2/{Persistence},3/{Priv.\ Esc.},4/{Evasion},5/{Discovery},6/{Lateral},7/{Collection},8/{C2},9/{Inhibit Resp.},10/{Impair Proc.},11/{Impact}}{
-    \node[isbox, fill=isOT!12, draw=isOT, minimum width=20mm, minimum height=8mm, font=\tiny] at ({mod(\i,6)*2.1cm}, {-floor(\i/6)*1.2cm}) {\name};
+    \node[isbox, fill=isOT!12, draw=isOT, minimum width=21mm, minimum height=8mm, inner xsep=1mm, text height=1.6ex, text depth=0.45ex, font=\footnotesize] at ({mod(\i,6)*2.35cm}, {-floor(\i/6)*1.2cm}) {\name};
   }
 \end{tikzpicture}
 \vspace{2mm}
 \begin{notebox}{Use it for both directions}
 Adversary side: which techniques did campaign X use? Defender side: what do I detect today, and where are my gaps?
 \end{notebox}
+\par\vspace{1mm}
 \source{MITRE, \emph{ATT\&CK for ICS}, \url{https://attack.mitre.org/matrices/ics/}.}
 \end{frame}
 
 \begin{frame}{Pyramid of Pain}
 \centering
-\begin{tikzpicture}[scale=0.8, transform shape]
-  \draw[thick, fill=isAttack!15] (0,0) -- (10,0) -- (5,5) -- cycle;
-  \node[font=\scriptsize, align=center] at (5, 0.4) {Hashes (trivial to change)};
-  \node[font=\scriptsize, align=center] at (5, 1.2) {IP addresses};
-  \node[font=\scriptsize, align=center] at (5, 2.0) {Domain names};
-  \node[font=\scriptsize, align=center] at (5, 2.8) {Network/host artefacts};
-  \node[font=\scriptsize, align=center] at (5, 3.6) {Tools};
-  \node[font=\scriptsize, align=center] at (5, 4.0) {TTPs};
+\begin{tikzpicture}[x=11mm, y=7.5mm]
+  \fill[isNet!12] (0,0) -- (10,0) -- (5,5) -- cycle;
+  % tier lines; the left side is x = y, the right side x = 10 - y; the apex tier is taller so its label clears the sides
+  \foreach \yy in {0.8,1.6,2.4,3.2,3.9}{\draw[isNet!60] (\yy,\yy) -- ({10-\yy},\yy);}
+  \draw[thick, isNet] (0,0) -- (10,0) -- (5,5) -- cycle;
+  \foreach \yy/\name in {0.4/{Hashes (trivial to change)},1.2/{IP addresses},2.0/{Domain names},2.8/{Network/host artefacts},3.55/{Tools}}{
+    \node[font=\footnotesize] at (5, \yy) {\name};
+  }
+  \node[font=\footnotesize\bfseries] at (5, 4.3) {TTPs};
 \end{tikzpicture}
 \vspace{1mm}
 \begin{notebox}{Detect higher = hurt the adversary more}
 A signature on a hash dies in hours. Detection on a TTP forces the adversary to rebuild their playbook.
 \end{notebox}
+\par\vspace{1mm}
 \source{Bianco, D., ``The Pyramid of Pain'', 2013.}
 \end{frame}
 
 \begin{frame}{Diamond Model for ICS Intrusions}
 \centering
-\begin{tikzpicture}[scale=0.7, transform shape]
+\begin{tikzpicture}[x=5.6mm, y=5.6mm]
   \draw[thick, fill=isOT!10] (0,2.5) -- (2.5,5) -- (5,2.5) -- (2.5,0) -- cycle;
   \node[font=\small\bfseries, above=2pt] at (2.5, 5) {Adversary};
   \node[font=\small\bfseries, right=2pt] at (5.0, 2.5) {Capability};
   \node[font=\small\bfseries, below=2pt] at (2.5, 0) {Victim};
   \node[font=\small\bfseries, left=2pt] at (0.0, 2.5) {Infrastructure};
 \end{tikzpicture}
-\vspace{1mm}
+\vspace{0.5mm}
 \begin{notebox}{Asking the right four questions}
 Who, what, on what, against whom. Filling all four corners gives you a hypothesis that survives the next data point.
 \end{notebox}
@@ -130,11 +142,11 @@ Who, what, on what, against whom. Filling all four corners gives you a hypothesi
 
 \begin{frame}{Intel-Driven Hunt}
 \centering
-\begin{tikzpicture}[node distance=4mm]
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=28mm, font=\small] (a) {Hypothesis};
-  \node[isbox, fill=isAccent!15, draw=isAccent, right=of a, minimum width=28mm, font=\small] (b) {Query telemetry};
-  \node[isbox, fill=isPLC!15, draw=isPLC, right=of b, minimum width=28mm, font=\small] (c) {Triage results};
-  \node[isbox, fill=isAttack!15, draw=isAttack, right=of c, minimum width=28mm, font=\small] (d) {Document / refine};
+\begin{tikzpicture}[node distance=8mm, isbox/.append style={inner xsep=2mm}]
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=24mm, font=\small] (a) {Hypothesis};
+  \node[isbox, fill=isAccent!15, draw=isAccent, right=of a, minimum width=24mm, font=\small] (b) {Query telemetry};
+  \node[isbox, fill=isPLC!15, draw=isPLC, right=of b, minimum width=24mm, font=\small] (c) {Triage results};
+  \node[isbox, fill=isNet!15, draw=isNet, right=of c, minimum width=24mm, font=\small] (d) {Document / refine};
   \foreach \s/\e in {a/b, b/c, c/d}{\draw[flow] (\s) -- (\e);}
   \draw[flow] (d.south) to[bend left=30] (a.south);
 \end{tikzpicture}
@@ -142,32 +154,52 @@ Who, what, on what, against whom. Filling all four corners gives you a hypothesi
 \begin{notebox}{Example hypothesis}
 ``Volt Typhoon uses living-off-the-land via wmic and netsh. Do we see scripted wmic from non-admin hosts in the last 30 days?''
 \end{notebox}
-\source{SANS \emph{Threat Hunting Maturity Model}; Sqrrl/Splunk hunting playbooks.}
+\par\vspace{1mm}
+\source{D.\ Bianco, \emph{Hunting Maturity Model (HMM)}, Sqrrl, 2015.}
 \end{frame}
 
 \begin{frame}{IOC Lifecycle}
 \centering
-\begin{tikzpicture}[x=2.6cm]
-  \node[isbox, fill=isOT!15, draw=isOT, font=\scriptsize, minimum width=22mm, minimum height=12mm, align=center] at (0,0) {Ingest};
-  \node[isbox, fill=isAccent!15, draw=isAccent, font=\scriptsize, minimum width=22mm, minimum height=12mm, align=center] at (1,0) {Enrich};
-  \node[isbox, fill=isPLC!15, draw=isPLC, font=\scriptsize, minimum width=22mm, minimum height=12mm, align=center] at (2,0) {Deploy};
-  \node[isbox, fill=isHMI!15, draw=isHMI, font=\scriptsize, minimum width=22mm, minimum height=12mm, align=center] at (3,0) {Detect};
-  \node[isbox, fill=isAttack!15, draw=isAttack, font=\scriptsize, minimum width=22mm, minimum height=12mm, align=center] at (4,0) {Retire};
+\begin{tikzpicture}[x=2.7cm, ioc/.style={isbox, font=\small, minimum width=20mm, minimum height=12mm, text height=1.7ex, text depth=0.45ex, align=center}]
+  \node[ioc, fill=isOT!15, draw=isOT] (s0) at (0,0) {Ingest};
+  \node[ioc, fill=isAccent!15, draw=isAccent] (s1) at (1,0) {Enrich};
+  \node[ioc, fill=isPLC!15, draw=isPLC] (s2) at (2,0) {Deploy};
+  \node[ioc, fill=isHMI!15, draw=isHMI] (s3) at (3,0) {Detect};
+  \node[ioc, fill=isMute!15, draw=isMute] (s4) at (4,0) {Retire};
+  \foreach \a/\b in {s0/s1, s1/s2, s2/s3, s3/s4}{\draw[flow] (\a.east) -- (\b.west);}
 \end{tikzpicture}
 \vspace{2mm}
 \begin{tipbox}{Half-life}
 Network-side IOCs (IP, domain) decay in days. Host-side IOCs (file hash) decay in weeks. Behavioural rules persist for years.
 \end{tipbox}
+\par\vspace{1mm}
 \source{NIST SP 800-150, \emph{Guide to Cyber Threat Information Sharing}, 2016 \textbar{} Bianco, D., \emph{Pyramid of Pain}, 2013.}
 \end{frame}
 
-\begin{frame}{STIX / TAXII -- Sharing Format}
-\begin{itemize}
+\begin{frame}[fragile]{STIX / TAXII -- Sharing Format}
+\begin{itemize}\small
   \item \textbf{STIX 2.1}: structured representation of threat intel.
   \item \textbf{TAXII 2.1}: transport API for sharing STIX over HTTPS.
   \item Wide vendor support; many ISACs deliver this way.
   \item Caveat: huge volume of low-signal indicators; filter aggressively.
 \end{itemize}
+\vspace{1mm}
+{\scriptsize\color{slideMuted}A minimal STIX 2.1 \texttt{indicator} (illustrative; the IP is from a documentation range):\par}
+\vspace{0.5mm}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize, numbers=none, xleftmargin=0.6em, framexleftmargin=0.4em, breaklines=false]
+{
+  "type": "indicator",
+  "spec_version": "2.1",
+  "id": "indicator--8e2e2d2b-17d4-4cbf-938f-98ee46b3cd3f",
+  "created": "2022-04-12T08:00:00.000Z",
+  "modified": "2022-04-12T08:00:00.000Z",
+  "name": "C2 address seen in OT segment",
+  "indicator_types": ["malicious-activity"],
+  "pattern": "[ipv4-addr:value = '203.0.113.7']",
+  "pattern_type": "stix",
+  "valid_from": "2022-04-12T08:00:00Z"
+}
+\end{lstlisting}
 \source{OASIS \emph{STIX 2.1} and \emph{TAXII 2.1} specifications, 2021.}
 \end{frame}
 
@@ -182,7 +214,8 @@ Network-side IOCs (IP, domain) decay in days. Host-side IOCs (file hash) decay i
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small, below=of c] (d) {Hunt cadence (weekly, monthly) and tracking};
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small, below=of d] (e) {Feedback loop into SOC detections};
 \end{tikzpicture}
-\source{SANS ICS \emph{CTI Survey}, 2022--2024 \textbar{} Dragos \emph{Year in Review} 2020--2024 \textbar{} FIRST Threat Intelligence SIG.}
+\par\vspace{1.5mm}
+\source{SANS, \emph{State of ICS/OT Cybersecurity} survey, 2024 \textbar{} Dragos \emph{Year in Review} 2020--2024 \textbar{} FIRST Threat Intelligence SIG.}
 \end{frame}
 
 \begin{frame}{Common Failure Modes}
@@ -196,16 +229,17 @@ Network-side IOCs (IP, domain) decay in days. Host-side IOCs (file hash) decay i
 \begin{warnbox}
 A CTI team without a tight feedback loop into detection engineering is decoration. Measure the time from \emph{intel published} to \emph{rule deployed}.
 \end{warnbox}
-\source{SANS ICS \emph{CTI Survey} 2022--2024 \textbar{} Dragos \emph{Year in Review} \textbar{} Mandiant \emph{M-Trends} \textbar{} Bianco, D., \emph{Pyramid of Pain}, 2013.}
+\par\vspace{1mm}
+\source{SANS, \emph{State of ICS/OT Cybersecurity} survey, 2024 \textbar{} Dragos \emph{Year in Review} \textbar{} Mandiant \emph{M-Trends} \textbar{} Bianco, D., \emph{Pyramid of Pain}, 2013.}
 \end{frame}
 
 \begin{frame}{Sharing Responsibilities}
 \centering
-\begin{tikzpicture}[node distance=6mm]
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=28mm, font=\small] (you) {Your team};
-  \node[isbox, fill=isAccent!15, draw=isAccent, right=of you, minimum width=28mm, font=\small] (isac) {Sector ISAC};
-  \node[isbox, fill=isPLC!15, draw=isPLC, right=of isac, minimum width=28mm, font=\small] (cert) {National CERT};
-  \node[isbox, fill=isHMI!15, draw=isHMI, right=of cert, minimum width=28mm, font=\small] (vend) {Affected vendor};
+\begin{tikzpicture}[node distance=8mm, isbox/.append style={inner xsep=2mm}]
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=24mm, font=\small] (you) {Your team};
+  \node[isbox, fill=isAccent!15, draw=isAccent, right=of you, minimum width=24mm, font=\small] (isac) {Sector ISAC};
+  \node[isbox, fill=isPLC!15, draw=isPLC, right=of isac, minimum width=24mm, font=\small] (cert) {National CERT};
+  \node[isbox, fill=isHMI!15, draw=isHMI, right=of cert, minimum width=24mm, font=\small] (vend) {Affected vendor};
   \draw[<->, thick, isMute] (you) -- (isac);
   \draw[<->, thick, isMute] (isac) -- (cert);
   \draw[<->, thick, isMute] (cert) -- (vend);
@@ -214,24 +248,26 @@ A CTI team without a tight feedback loop into detection engineering is decoratio
 \begin{notebox}{Reciprocity}
 You get what you give. ISACs work because members share, even when it is uncomfortable. Have an internal pre-approval list of what you can share without delay.
 \end{notebox}
+\par\vspace{1mm}
 \source{NIST SP 800-150, 2016 \textbar{} FIRST \emph{TLP 2.0}, 2022 \textbar{} Directive (EU) 2022/2555 (NIS2), Art.\ 29.}
 \end{frame}
 
 %% Frame 1: Framework anchor -- ATT&CK for ICS / Diamond Model / STIX 2.1 + TAXII
-\begin{frame}{Framework anchor for this section}
+\begin{frame}{Framework Anchor for This Section}
 \centering
-\begin{tikzpicture}[node distance=2mm, scale=0.85, transform shape]
+\begin{tikzpicture}[node distance=2mm, scale=0.85, transform shape, isbox/.append style={inner xsep=2mm}]
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small] (a)
     {\textbf{ATT\&CK for ICS} \ TTP taxonomy --- 12 tactic columns, technique IDs (T08xx) you map both ways};
   \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=110mm, font=\small, below=of a] (b)
     {\textbf{Diamond Model} \ one intrusion event = adversary / capability / infrastructure / victim + meta-features};
   \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=110mm, font=\small, below=of b] (c)
     {\textbf{STIX 2.1} \ object graph: \texttt{attack-pattern}, \texttt{indicator}, \texttt{malware}, \texttt{intrusion-set}, relationships};
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=110mm, font=\small, below=of c] (d)
+  \node[isbox, fill=isIT!15, draw=isIT, minimum width=110mm, font=\small, below=of c] (d)
     {\textbf{TAXII 2.1} \ HTTPS collections + channels --- the transport that moves STIX between peers};
 \end{tikzpicture}
 \par\vspace{2mm}
 {\footnotesize ATT\&CK names the \emph{behaviour}; the Diamond Model frames a single \emph{event}; STIX/TAXII make both \emph{machine-readable and shareable}.}
+\par\vspace{1mm}
 \source{MITRE, \emph{ATT\&CK for ICS} \textbar{} Caltagirone, Pendergast, Betz, \emph{The Diamond Model}, 2013 \textbar{} OASIS \emph{STIX 2.1} / \emph{TAXII 2.1}, 2021.}
 \note{
   Anchor frame: the three frameworks are complementary, not competing. ATT\&CK is the verb list --- when an analyst writes ``T0859 Valid Accounts'' every reader in the field knows exactly what was done. The Diamond Model is the atom of analysis: one event ties four corners together, and pivoting from any one corner (e.g.\ a C2 IP) to the others is the core analytic move. STIX 2.1 is the data model that encodes both --- an \texttt{attack-pattern} object can carry an external reference straight to an ATT\&CK technique ID, and \texttt{relationship} objects wire the Diamond corners together. TAXII is just the pipe. Pre-empt the misconception that STIX = IOC dumps: STIX expresses TTPs, campaigns and intrusion-sets, not only hashes. Transition: ``Let us walk one real campaign around the Diamond.''
@@ -239,25 +275,28 @@ You get what you give. ISACs work because members share, even when it is uncomfo
 \end{frame}
 
 %% Frame 2: The Diamond Model on a real OT incident (Industroyer2 / ELECTRUM)
-\begin{frame}{Diamond Model worked: Industroyer2 / ELECTRUM}
+\begin{frame}{Diamond Model Worked: Industroyer2 / ELECTRUM}
 \centering
-\begin{tikzpicture}[scale=0.85, transform shape]
+\begin{tikzpicture}[isbox/.append style={inner xsep=2mm}]
   % Diamond vertices
-  \node[isbox, fill=isAttack!18, draw=isAttack, font=\small\bfseries, align=center, minimum width=34mm] (adv) at (0,3.2) {ELECTRUM\\\scriptsize (overlaps Sandworm/GRU)};
-  \node[isbox, fill=isAccent!18, draw=isAccent, font=\small\bfseries, align=center, minimum width=34mm] (cap) at (5.2,1.6) {Capability\\\scriptsize CaddyWiper + Industroyer2 IEC-104};
+  \node[isbox, fill=isAttack!18, draw=isAttack, font=\small\bfseries, align=center, minimum width=34mm] (adv) at (0,3.0) {ELECTRUM\\\scriptsize (overlaps Sandworm/GRU)};
+  \node[isbox, fill=isAccent!18, draw=isAccent, font=\small\bfseries, align=center, minimum width=34mm] (cap) at (4.3,1.5) {Capability\\\scriptsize CaddyWiper +\\\scriptsize Industroyer2 IEC-104};
   \node[isbox, fill=isOT!15, draw=isOT, font=\small\bfseries, align=center, minimum width=34mm] (vic) at (0,0) {Victim\\\scriptsize Ukrainian HV substation};
-  \node[isbox, fill=isPLC!15, draw=isPLC, font=\small\bfseries, align=center, minimum width=34mm] (inf) at (-5.2,1.6) {Infrastructure\\\scriptsize hijacked IT host $\to$ OT segment};
+  \node[isbox, fill=isPLC!15, draw=isPLC, font=\small\bfseries, align=center, minimum width=34mm] (inf) at (-4.3,1.5) {Infrastructure\\\scriptsize hijacked IT host\\\scriptsize $\to$ OT segment};
   % Diamond edges
   \draw[isMute, thick] (adv) -- (cap);
   \draw[isMute, thick] (cap) -- (vic);
   \draw[isMute, thick] (vic) -- (inf);
   \draw[isMute, thick] (inf) -- (adv);
   % Stage split annotations
-  \node[font=\scriptsize, align=center, text=isPLC] at (-4.1,3.3) {\textbf{Stage 1}\\IT foothold, lateral move};
-  \node[font=\scriptsize, align=center, text=isAttack] at (4.1,3.3) {\textbf{Stage 2}\\OT-native protocol attack};
+  \node[font=\scriptsize, align=center, text=isPLC] at (-4.0,3.3) {\textbf{Stage 1}\\IT foothold, lateral move};
+  \node[font=\scriptsize, align=center, text=isAttack] at (4.0,3.3) {\textbf{Stage 2}\\OT-native protocol attack};
+  % defender pairing
+  \node[isbox, fill=isNet!12, draw=isNet, font=\scriptsize, align=center, minimum width=34mm] (def) at (4.6,-0.35) {\textbf{Defend:} CERT-UA + ESET\\disrupted it before the\\scheduled execution};
 \end{tikzpicture}
 \par\vspace{1mm}
 {\footnotesize \textbf{Meta-features:} timestamp 2022-04-08; methodology = bespoke wiper + protocol abuse; result = breaker-open command via IEC-104; phase = Stage-1 access $\to$ Stage-2 ICS Impact.}
+\par\vspace{1mm}
 \source{ESET \& CERT-UA, \emph{Industroyer2}, Apr 2022 \textbar{} Dragos \emph{ELECTRUM} profile \textbar{} Diamond Model: Caltagirone et al., 2013.}
 \note{
   This is the analytic payoff of Frame~1. Industroyer2 is the cleanest public Stage-1/Stage-2 example: ELECTRUM (Dragos name; capability and infrastructure overlap heavily with Sandworm/GRU Unit 74455) first established an IT foothold and moved laterally (Stage~1 --- generic intrusion tradecraft, mappable to ATT\&CK Enterprise), then pivoted into the OT segment to deploy Industroyer2, a purpose-built binary speaking IEC~60870-5-104 to issue breaker-open commands, paired with CaddyWiper to destroy the recovery path (Stage~2 --- ATT\&CK for ICS, Impact). Walk the diamond: from the victim substation pivot along the edge to infrastructure (the hijacked host), then to capability (the wiper + protocol module), then to adversary. Emphasise that the Stage-2 capability was hard-coded to the specific substation's configuration --- this was a tailored, not opportunistic, attack. Note CERT-UA + ESET assess the attack was contained before the scheduled detonation. Transition: ``ELECTRUM is one of a small named set --- here is the wider landscape.''
@@ -265,7 +304,7 @@ You get what you give. ISACs work because members share, even when it is uncomfo
 \end{frame}
 
 %% Frame 3: OT threat-group landscape (Dragos activity groups)
-\begin{frame}{OT threat-group landscape}
+\begin{frame}{OT Threat-Group Landscape}
 \centering
 \renewcommand{\arraystretch}{1.25}
 \scriptsize
@@ -281,7 +320,8 @@ You get what you give. ISACs work because members share, even when it is uncomfo
 \bottomrule
 \end{tabular}
 \par\vspace{2mm}
-{\footnotesize Distinct groups specialise: \emph{access} (KAMACITE), \emph{effects} (ELECTRUM), \emph{tooling} (CHERNOVITE), \emph{safety} (XENOTIME).}
+{\footnotesize Distinct groups specialise: \emph{access} (KAMACITE), \emph{effects} (ELECTRUM), \emph{tooling} (CHERNOVITE), \emph{safety}~(XENOTIME).}
+\par\vspace{1mm}
 \source{Dragos, \emph{Year in Review} 2022--2024 and activity-group profiles \textbar{} Microsoft, Volt Typhoon, 2023.}
 \note{
   Master-level point: these are \emph{activity groups} defined by clustered behaviour and infrastructure, deliberately decoupled from geopolitical attribution --- Dragos tracks what the cluster does, not who signs its paycheck, though overlaps are well known (ELECTRUM~$\approx$~Sandworm; VOLTZITE~$\approx$~Volt Typhoon). Stress the division of labour: KAMACITE runs access operations and is assessed to hand off to ELECTRUM for the actual ICS effect --- a real-world adversary supply chain. CHERNOVITE matters because PIPEDREAM is the first cross-vendor, reusable ICS attack framework (not bespoke like Industroyer), lowering the bar for future operations. XENOTIME's TRISIS is the only known malware to deliberately target a safety-instrumented system, crossing the line from disruption to potential physical harm. The deck already named Sandworm, Volt Typhoon and CHERNOVITE strategically (Frame ``Strategic Threat Actors''); this table is the operational-tier complement --- target sector + capability per group, the form an analyst actually queries. Transition: ``Knowing the groups, how do we decide what to collect on? Consequence-driven PIRs.''
@@ -289,9 +329,9 @@ You get what you give. ISACs work because members share, even when it is uncomfo
 \end{frame}
 
 %% Frame 4: Consequence-driven intelligence requirements (PIRs)
-\begin{frame}{Consequence-driven intelligence requirements}
+\begin{frame}{Consequence-Driven Intelligence Requirements}
 \centering
-\begin{tikzpicture}[node distance=3mm, scale=0.85, transform shape]
+\begin{tikzpicture}[node distance=5mm, scale=0.8, transform shape, isbox/.append style={inner xsep=2mm}]
   \node[isbox, fill=isSafety!12, draw=isSafety, minimum width=120mm, font=\small] (a)
     {\textbf{Crown-jewel consequence} \ ``loss of the boiler-feed pump trips the unit''};
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=120mm, font=\small, below=of a] (b)
@@ -300,14 +340,16 @@ You get what you give. ISACs work because members share, even when it is uncomfo
     {\textbf{Collection} \ Dragos/E-ISAC feeds, vendor PSIRT, honeypot telemetry tagged to that consequence};
   \node[isbox, fill=isPLC!15, draw=isPLC, minimum width=120mm, font=\small, below=of c] (d)
     {\textbf{Analysis $\to$ dissemination} \ finished assessment to SOC + plant ops, with a deadline};
+  \foreach \u/\v in {a/b, b/c, c/d}{\draw[flow] (\u.south) -- (\v.north);}
 \end{tikzpicture}
-\par\vspace{1.5mm}
+\par\vspace{0.5mm}
 \begin{notebox}{Drive collection from consequence, not from feeds}
-A PIR is answerable, time-bound and owned by a decision-maker. TLP governs who sees it: \textbf{RED} named-recipient only, \textbf{AMBER+STRICT} org-internal, \textbf{GREEN} community, \textbf{CLEAR} public. Tag every artefact at ingest --- mislabelled sharing is the program-ending mistake.
+A PIR is answerable, time-bound and owned by a decision-maker. TLP governs who sees it: \textbf{RED} named-recipient only, \textbf{AMBER+STRICT} org-internal, \textbf{GREEN} community, \textbf{CLEAR} public. Tag at ingest --- mislabelled sharing is the programme-ending mistake.
 \end{notebox}
+\par\vspace{1mm}
 \source{CISA \emph{Cyber-Informed Engineering} / consequence-driven CCE (INL) \textbar{} FIRST \emph{TLP 2.0} \textbar{} U.S.\ ICD~204 PIR practice.}
 \note{
-  The closing analytic discipline of the section. Reverse the usual flow: most teams collect feeds and then look for relevance; a mature OT program starts from the crown-jewel consequence (here, an INL/CCE-style ``loss of the boiler-feed pump trips the unit'') and derives Priority Intelligence Requirements from it. A good PIR is answerable, time-bound, and has a named consumer who will \emph{act} on the answer --- contrast with the ``intel nobody reads'' failure mode named later in the deck. Walk the cycle top-to-bottom: consequence $\to$ PIR $\to$ targeted collection (note collection is now scoped, cutting the low-signal STIX volume problem from the existing STIX frame) $\to$ analysis $\to$ dissemination with a deadline. TLP 2.0 handling is non-negotiable in ISAC sharing: RED is named-eyes-only, AMBER+STRICT restricts to the recipient org, GREEN is community-wide, CLEAR is public --- and the fatal mistake is mis-tagging on ingest, which either leaks a source or buries actionable intel. Tie back: this is how the threat-group table (Frame~3) becomes a collection plan rather than trivia. Transition into the existing programme-building frames.
+  The closing analytic discipline of the section. Reverse the usual flow: most teams collect feeds and then look for relevance; a mature OT programme starts from the crown-jewel consequence (here, an INL/CCE-style ``loss of the boiler-feed pump trips the unit'') and derives Priority Intelligence Requirements from it. A good PIR is answerable, time-bound, and has a named consumer who will \emph{act} on the answer --- contrast with the ``intel nobody reads'' failure mode named later in the deck. Walk the cycle top-to-bottom: consequence $\to$ PIR $\to$ targeted collection (note collection is now scoped, cutting the low-signal STIX volume problem from the existing STIX frame) $\to$ analysis $\to$ dissemination with a deadline. TLP 2.0 handling is non-negotiable in ISAC sharing: RED is named-eyes-only, AMBER+STRICT restricts to the recipient org, GREEN is community-wide, CLEAR is public --- and the fatal mistake is mis-tagging on ingest, which either leaks a source or buries actionable intel. Tie back: this is how the threat-group table (Frame~3) becomes a collection plan rather than trivia. Transition into the existing programme-building frames.
 }
 \end{frame}
 
@@ -324,7 +366,7 @@ A PIR is answerable, time-bound and owned by a decision-maker. TLP governs who s
 \end{takeawaybox}
 \end{frame}
 
-\referencesframe{
+\referencesframe{\setlength{\itemsep}{0pt}% tighter than the list default: keeps the last entry clear of the footer
   \item \emph{Cross-reference (prerequisites):} Bachelor \S\,05 (\emph{Threats}) covers OT actors and incidents; Bachelor \S\,10 (\emph{Incident Response}) introduces the IR lifecycle this section feeds into.
   \item Caltagirone, S., Pendergast, A., Betz, C. \emph{The Diamond Model of Intrusion Analysis}, 2013.
   \item Bianco, D. ``The Pyramid of Pain'' blog post and presentations, 2013--2014.
@@ -337,7 +379,9 @@ A PIR is answerable, time-bound and owned by a decision-maker. TLP governs who s
   \item BSI. \emph{Lagebericht der IT-Sicherheit in Deutschland}, annual.
   \item NCSC-UK. ICS guidance and threat reports.
   \item OASIS. \emph{STIX 2.1} and \emph{TAXII 2.1} specifications, 2021.
-  \item SANS Institute. \emph{Threat Hunting Maturity Model}; SANS ICS \emph{CTI Survey} 2022--2024.
+  \item Bianco, D. \emph{Hunting Maturity Model (HMM)}, Sqrrl, 2015.
+  \item SANS Institute. \emph{State of ICS/OT Cybersecurity} survey, 2024.
+  \item Chismon, D., Ruks, M. \emph{Threat Intelligence: Collecting, Analysing, Evaluating}, MWR InfoSecurity / CPNI / CERT-UK, 2015.
   \item NIST SP 800-150, \emph{Guide to Cyber Threat Information Sharing}, 2016.
   \item FIRST. \emph{Traffic Light Protocol (TLP) 2.0}, 2022; FIRST Threat Intelligence SIG.
   \item Directive (EU) 2022/2555 (NIS2), information-sharing provisions (Art.\ 29).

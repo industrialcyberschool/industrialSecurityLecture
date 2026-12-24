@@ -23,28 +23,30 @@
 \begin{frame}{Authorised vs.\ Unauthorised}
 \centering
 \begin{tikzpicture}[node distance=4mm]
-  \node[isbox, fill=isNet!15, draw=isNet, minimum width=38mm, font=\scriptsize, align=center] (auth) {Authorised\\penetration test};
-  \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=38mm, font=\scriptsize, align=center, right=of auth] (red) {Authorised red team\\(internal-blind)};
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=38mm, font=\scriptsize, align=center, right=of red] (unauth) {Unauthorised access\\(criminal)};
+  \node[isbox, fill=isNet!15, draw=isNet, minimum width=40mm, font=\small, align=center] (auth) {Authorised\\penetration test};
+  \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=40mm, font=\small, align=center, right=of auth] (red) {Authorised red team\\(internal-blind)};
+  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=40mm, font=\small, align=center, right=of red] (unauth) {Unauthorised access\\(criminal)};
 \end{tikzpicture}
 \vspace{2mm}
 \begin{importantbox}{Paper, not handshake}
-``Verbal'' permission is no permission. A signed Rules of Engagement document with named approvers, scope, timing, kill-switch, and reporting path is the gating artefact for any engagement.
+``Verbal'' permission is no permission. A signed Rules of Engagement document with named approvers, scope, timing, kill-switch, and reporting path is the gating artefact for~any~engagement.
 \end{importantbox}
+\par\vspace{1mm}
 \source{NIST SP 800-115 \emph{Technical Guide to Information Security Testing}; PTES Technical Guidelines.}
 \end{frame}
 
 \begin{frame}{Legal Surface (EU/DE/US -- partial)}
 \begin{itemize}
   \item \textbf{Germany:} \S 202a / 202c StGB criminalise unauthorised access and \emph{preparation tools}; commercial pentesting needs written authorisation.
-  \item \textbf{EU CRA (2024/2847):} research safe-harbour for vulnerability disclosure under coordinated terms.
+  \item \textbf{EU CRA (2024/2847):} recital 75 only \emph{encourages} non-prosecution of good-faith researchers --- no binding safe harbour.
   \item \textbf{US CFAA \& DMCA \S1201:} authorisation contracts grant access; safe-harbour for security research since 2015 rulemaking.
   \item \textbf{ISO/IEC 29147 \& 30111:} normative guidance for coordinated disclosure.
 \end{itemize}
 \begin{warnbox}
 Cross-border engagements need both legal opinions. A US-headquartered firm testing a German plant follows the strictest applicable law.
 \end{warnbox}
-\source{StGB \S 202a, \S 202c; Directive (EU) 2022/2555; Regulation (EU) 2024/2847; ISO/IEC 29147:2018, 30111:2019.}
+\par\vspace{1mm}
+\source{StGB \S 202a, \S 202c; Regulation (EU) 2024/2847; ISO/IEC 29147:2018, 30111:2019.}
 \end{frame}
 
 \section{The Lab}
@@ -53,28 +55,29 @@ Cross-border engagements need both legal opinions. A US-headquartered firm testi
 \centering
 \begin{tikzpicture}[node distance=6mm]
   \node[plc] (plc) {Spare PLC};
-  \node[hmi, right=of plc] (hmi) {HMI VM};
+  \node[hmi, fill=isMute!15, draw=isMute, right=of plc] (hmi) {HMI VM};
   \node[server, right=of hmi, fill=isAccent!15, draw=isAccent] (eng) {Eng WS};
-  \node[switch, below=10mm of hmi] (sw) {Lab switch};
-  \node[isbox, fill=isAttack!15, draw=isAttack, below=10mm of sw, minimum width=46mm, font=\small, align=center] (att) {Attacker laptop\\(Kali / Caldera)};
-  \node[isbox, fill=isOT!12, draw=isOT, left=10mm of sw, minimum width=30mm, font=\scriptsize, align=center] (cap) {Mirror port\\$\to$ Zeek};
-  \foreach \n in {plc,hmi,eng}{\draw[netline] (\n) -- (sw);}
+  \node[switch, below=8mm of hmi, font=\small, minimum height=7mm] (sw) {Lab switch};
+  \node[isbox, fill=isAttack!15, draw=isAttack, below=7mm of sw, minimum width=46mm, font=\small, align=center] (att) {Attacker laptop\\(Kali / Caldera)};
+  \node[isbox, fill=isNet!15, draw=isNet, left=14mm of sw, minimum width=30mm, font=\small, align=center] (cap) {Mirror port $\to$ Zeek};
+  \foreach \n in {plc,hmi,eng}{\draw[netline] (\n) -- (sw.north);}
   \draw[netline] (sw) -- (att);
   \draw[netline, dashed] (sw) -- (cap);
 \end{tikzpicture}
 \vspace{1mm}
 \begin{tipbox}{Air-gapped, recorded}
-No Internet, no host bridge, full PCAP. Every action is later auditable to a wall-clock minute.
+No Internet, no host bridge, full PCAP: every action is auditable to the~minute.
 \end{tipbox}
-\source{NIST SP 800-82 r3, 2023, \S 6 (isolated test environments) \textbar{} MITRE ATT\&CK for ICS, Reconnaissance / Discovery tactics.}
+\par\vspace{1mm}
+\source{NIST SP 800-82 r3, \emph{Guide to OT Security}, Sept 2023 \textbar{} MITRE ATT\&CK for ICS, Reconnaissance / Discovery tactics.}
 \end{frame}
 
 \begin{frame}{Lab Equipment Choices}
 \centering
 \renewcommand{\arraystretch}{1.3}
 \footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{|p{3.0cm}|p{4.8cm}|p{4.4cm}|}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{4.8cm}|>{\raggedright\arraybackslash}p{4.4cm}|}
 \hline
 \rowcolor{slidePanel}
 \textbf{Tier} & \textbf{Examples} & \textbf{Best for} \\
@@ -88,6 +91,7 @@ Production-grade & Vendor demo kits, donated equipment & vendor-specific exploit
 \begin{notebox}{Donations}
 Many vendors donate retired equipment to academic and CERT labs in exchange for confidentiality on findings. Always worth asking.
 \end{notebox}
+\par\vspace{1mm}
 \source{OpenPLC Project (Alves, T.), \texttt{openplcproject.com} \textbar{} ScadaBR; open62541; Siemens S7-1200 / Schneider Modicon M580 product documentation.}
 \end{frame}
 
@@ -103,48 +107,53 @@ Many vendors donate retired equipment to academic and CERT labs in exchange for 
 \begin{warnbox}{Active scans on the bench}
 Nmap with \texttt{--max-rate} and only NSE scripts known safe for the target. Run once, capture, then decide if a deeper probe is worth the risk.
 \end{warnbox}
+\par\vspace{1mm}
 \source{ICS-CERT (CISA) recommended practices; Dragos \emph{ICS Knowledge Pack}.}
 \end{frame}
 
 \begin{frame}{Protocol Abuse Patterns}
 \centering
-\begin{tikzpicture}[node distance=4mm]
-  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=110mm, font=\small] (a) {Modbus -- write to coils / holding regs without auth};
-  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=110mm, font=\small, below=of a] (b) {S7comm -- start/stop CPU, upload OB, download poisoned OB};
-  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=110mm, font=\small, below=of b] (c) {DNP3 -- spoof control message, exploit unauthenticated read};
-  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=110mm, font=\small, below=of c] (d) {GOOSE -- spoof higher stNum to inject false trip};
-  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=110mm, font=\small, below=of d] (e) {OPC UA -- enumerate anonymous endpoints, abuse weak user policies};
+\begin{tikzpicture}[node distance=2mm, isbox/.append style={inner xsep=2mm}]
+  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=116mm, font=\small] (a) {Modbus -- write to coils / holding regs without auth};
+  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=116mm, font=\small, below=of a] (b) {S7comm -- start/stop CPU, upload OB, download poisoned OB};
+  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=116mm, font=\small, below=of b] (c) {DNP3 -- spoof control message, exploit unauthenticated read};
+  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=116mm, font=\small, below=of c] (d) {GOOSE -- spoof higher stNum to inject false trip};
+  \node[isbox, fill=isAttack!10, draw=isAttack, minimum width=116mm, font=\small, below=of d] (e) {OPC UA -- enumerate anonymous endpoints, abuse weak user policies};
+  \node[isbox, fill=isNet!15, draw=isNet, minimum width=116mm, font=\small, below=of e] (f) {Detect: OT-IDS flags writes, mode changes, stNum jumps, new sessions};
 \end{tikzpicture}
+\par\vspace{1.5mm}
 \source{MITRE ATT\&CK for ICS: T0855 Unauthorized Command Message; T0858 Change Operating Mode; T0856 Spoof Reporting Message; T0846 Remote System Discovery; T0848 Rogue Master.}
 \end{frame}
 
 \begin{frame}{Logic Injection Workflow}
 \centering
-\begin{tikzpicture}[node distance=6mm]
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=30mm, font=\small] (read) {Read project};
-  \node[isbox, fill=isAccent!15, draw=isAccent, right=of read, minimum width=30mm, font=\small] (mod) {Modify OB};
-  \node[isbox, fill=isAttack!15, draw=isAttack, right=of mod, minimum width=30mm, font=\small] (down) {Download};
-  \node[isbox, fill=isPLC!15, draw=isPLC, right=of down, minimum width=30mm, font=\small] (mon) {Monitor effect};
+\begin{tikzpicture}[node distance=8mm, isbox/.append style={inner xsep=2mm}]
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=24mm, font=\small] (read) {Read project};
+  \node[isbox, fill=isAccent!15, draw=isAccent, right=of read, minimum width=24mm, font=\small] (mod) {Modify OB};
+  \node[isbox, fill=isAttack!15, draw=isAttack, right=of mod, minimum width=24mm, font=\small] (down) {Download};
+  \node[isbox, fill=isNet!15, draw=isNet, right=of down, minimum width=24mm, font=\small] (mon) {Monitor effect};
   \foreach \s/\e in {read/mod, mod/down, down/mon}{\draw[flow] (\s) -- (\e);}
 \end{tikzpicture}
 \vspace{2mm}
 \begin{importantbox}{Reversibility}
 Always take a verified backup of the original program first, and test the rollback before injecting. ``Oops'' on production hardware is career-ending.
 \end{importantbox}
-\source{Lab pattern adapted from Klick, J., Lau, S. et al., ``Internet-facing PLCs as a Network Backdoor'', BlackHat USA, 2015.}
+\par\vspace{1mm}
+\source{Lab pattern adapted from J.\ Klick, S.\ Lau, D.\ Marzin, J.-O.\ Malchow, V.\ Roth, ``Internet-Facing PLCs -- A New Back Orifice'', Black Hat USA, 2015.}
 \end{frame}
 
 \begin{frame}{Tooling Survey}
 \centering
-\begin{tikzpicture}[node distance=3mm]
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=44mm, font=\scriptsize] (a) {Metasploit (modbus, modicon\_stux)};
-  \node[isbox, fill=isOT!15, draw=isOT, right=of a, minimum width=44mm, font=\scriptsize] (b) {Caldera + ATT\&CK ICS};
-  \node[isbox, fill=isAccent!15, draw=isAccent, below=of a, minimum width=44mm, font=\scriptsize] (c) {Smod (Modbus framework)};
-  \node[isbox, fill=isAccent!15, draw=isAccent, right=of c, minimum width=44mm, font=\scriptsize] (d) {plcscan, pymodbus, snap7};
-  \node[isbox, fill=isPLC!15, draw=isPLC, below=of c, minimum width=44mm, font=\scriptsize] (e) {ISF};
-  \node[isbox, fill=isPLC!15, draw=isPLC, right=of e, minimum width=44mm, font=\scriptsize] (f) {OpenVAS / Greenbone};
+\begin{tikzpicture}[node distance=3mm, isbox/.append style={inner xsep=2mm, minimum width=54mm, text height=1.6ex, text depth=.4ex, font=\footnotesize}]
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=54mm, font=\scriptsize] (a) {Metasploit (modbus, modicon\_stux)};
+  \node[isbox, fill=isOT!15, draw=isOT, right=of a, minimum width=54mm, font=\scriptsize] (b) {Caldera + ATT\&CK ICS};
+  \node[isbox, fill=isIT!15, draw=isIT, below=of a, minimum width=54mm, font=\scriptsize] (c) {Smod (Modbus framework)};
+  \node[isbox, fill=isIT!15, draw=isIT, right=of c, minimum width=54mm, font=\scriptsize] (d) {plcscan, pymodbus, snap7};
+  \node[isbox, fill=isPLC!15, draw=isPLC, below=of c, minimum width=54mm, font=\scriptsize] (e) {ISF};
+  \node[isbox, fill=isPLC!15, draw=isPLC, right=of e, minimum width=54mm, font=\scriptsize] (f) {OpenVAS / Greenbone};
 \end{tikzpicture}
-\source{Tool repos: Rapid7 Metasploit; MITRE Caldera; \texttt{theralfbrown/smod}; \texttt{dark-lbp/isf}; Greenbone Networks.}
+\par\vspace{2mm}
+\source{Tool repos: Rapid7 Metasploit; MITRE Caldera; \texttt{enddo/smod} (original repo offline; forks survive); \texttt{dark-lbp/isf}; Greenbone Networks.}
 \end{frame}
 
 \section{Reporting}
@@ -154,7 +163,7 @@ Always take a verified backup of the original program first, and test the rollba
 \begin{tikzpicture}[node distance=1mm]
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\footnotesize, minimum height=5mm] (a) {1.\ Executive summary -- 1 page, plain language};
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\footnotesize, minimum height=5mm, below=of a] (b) {2.\ Scope, ROE, attestations};
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\footnotesize, minimum height=5mm, below=of b] (c) {3.\ Findings, each: title, CVSS-E, evidence, repro};
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\footnotesize, minimum height=5mm, below=of b] (c) {3.\ Findings, each: title, CVSS v4.0 (incl.\ threat metrics), evidence, repro};
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\footnotesize, minimum height=5mm, below=of c] (d) {4.\ Recommendations, sized this-quarter / this-year};
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\footnotesize, minimum height=5mm, below=of d] (e) {5.\ Appendix: PCAPs, configs, raw logs};
 \end{tikzpicture}
@@ -162,7 +171,8 @@ Always take a verified backup of the original program first, and test the rollba
 \begin{tipbox}{Reproducibility}
 A finding without a step-by-step repro is theatre. If the asset owner cannot reproduce it after a week, they will not trust the rest of the report.
 \end{tipbox}
-\source{NIST SP 800-115, \S 8 \emph{Reporting}, 2008 \textbar{} PTES \emph{Reporting} section; OWASP Web Security Testing Guide v4, \emph{Reporting} chapter.}
+\par\vspace{1mm}
+\source{NIST SP 800-115, \S 8.2 \emph{Reporting}, 2008 \textbar{} PTES \emph{Reporting} section; OWASP Web Security Testing Guide v4, \emph{Reporting} chapter.}
 \end{frame}
 
 \begin{frame}{Common Reporting Pitfalls}
@@ -176,7 +186,8 @@ A finding without a step-by-step repro is theatre. If the asset owner cannot rep
 \begin{warnbox}
 The asset owner's safety engineers should be able to read the report and say whether the test \emph{could have} caused a process upset. If not, your scope was wrong.
 \end{warnbox}
-\source{NIST SP 800-115, \S 8 (reporting pitfalls), 2008 \textbar{} PTES Technical Guidelines, \emph{Reporting}.}
+\par\vspace{1mm}
+\source{NIST SP 800-115, \S 8.2 (reporting), 2008 \textbar{} PTES Technical Guidelines, \emph{Reporting}.}
 \end{frame}
 
 %% Frame 1: Framework anchor -- MITRE ATT&CK for ICS + ICS Cyber Kill Chain
@@ -184,28 +195,28 @@ The asset owner's safety engineers should be able to read the report and say whe
 \centering
 \begin{tikzpicture}[node distance=2mm, scale=0.85, transform shape]
   \node[isbox, fill=isIT!15, draw=isIT, minimum width=120mm, font=\footnotesize, align=left, text width=114mm] (a)
-    {\textbf{Recon \& Initial Access} \ ATT\&CK \emph{Initial Access} (T0817 Drive-by, T0866 Remote Services) $\;\equiv\;$ Kill Chain \textbf{Stage 1}};
+    {\textbf{Recon \& Initial Access} \ ATT\&CK \emph{Initial Access} (T0817 Drive-by Compromise, T0886 Remote Services) $\to$ Kill Chain \textbf{Stage 1}};
   \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=120mm, font=\footnotesize, align=left, below=of a, text width=114mm] (b)
-    {\textbf{Pivot \& Cross iDMZ} \ ATT\&CK \emph{Lateral Movement} (T0859 Valid Accounts, T0818 Eng.\ Workstation Compromise) $\;\equiv\;$ end of \textbf{Stage 1}};
+    {\textbf{Pivot \& Cross iDMZ} \ ATT\&CK \emph{Lateral Movement} (T0859 Valid Accounts, T0866 Exploitation of Remote Services) $\to$ end of \textbf{Stage 1}};
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=120mm, font=\footnotesize, align=left, below=of b, text width=114mm] (c)
-    {\textbf{Logic \& Command} \ ATT\&CK \emph{Impair Process Control} (T0836 Mod.\ Param., T0843 Program Download) $\;\equiv\;$ \textbf{Stage 2}};
+    {\textbf{Logic \& Command} \ ATT\&CK \emph{Impair Process Control} (T0836 Modify Parameter, T0855 Unauth.\ Command Message) $\to$ \textbf{Stage 2}};
   \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=120mm, font=\footnotesize, align=left, below=of c, text width=114mm] (d)
-    {\textbf{Disable Safety \& Effect} \ ATT\&CK \emph{Inhibit Response} (T0881 Service Stop) \& \emph{Impact} (T0827 Loss of Control, T0880 Loss of Safety) $\;\equiv\;$ \textbf{Stage 2}};
+    {\textbf{Disable Safety \& Effect} \ ATT\&CK \emph{Inhibit Response} (T0881 Service Stop) \& \emph{Impact} (T0827 Loss of Control, T0880 Loss of Safety) $\to$ \textbf{Stage 2}};
 \end{tikzpicture}
-\par\vspace{2mm}
+\par\vspace{0.5mm}
 \begin{notebox}{Two lenses, one engagement}
 ATT\&CK for ICS names \emph{techniques}; the Assante/Lee kill chain names \emph{stages}. Map every authorised action to both: the technique tells the blue team what to detect, the stage tells them where they still have leverage.
 \end{notebox}
 \source{MITRE ATT\&CK for ICS, \texttt{attack.mitre.org/matrices/ics/} \textbar{} M.\ Assante \& R.\ Lee, \emph{The ICS Cyber Kill Chain}, SANS, 2015.}
 \note{
-  This is the anchor frame for the offensive section: two complementary frameworks the rest of the deck maps onto. Read the four rows top-down as the attacker's arc and stress that each row carries both an ATT\&CK technique ID and a kill-chain stage. ATT\&CK for ICS is the technique taxonomy (the matrix runs Initial Access $\to$ Execution $\to$ Persistence $\to$ Privilege Escalation $\to$ Evasion $\to$ Discovery $\to$ Lateral Movement $\to$ Collection $\to$ Command \& Control, then the three ICS-distinctive tactics: \emph{Inhibit Response Function}, \emph{Impair Process Control}, and \emph{Impact}). The Assante/Lee chain is the staged model: Stage 1 is the IT intrusion (recon, weaponise, deliver, exploit, install, C2, act) and Stage 2 is the ICS attack-development-and-execution stage (develop, test, deliver, install/modify, execute the cyber-physical effect). The pedagogical point for the room: an authorised tester reports findings in ATT\&CK technique IDs because that is the language the asset owner's detection engineering team already speaks, while the kill-chain stage tells you which control layer should have caught it. Tie every later frame in this section back here.
+  This is the anchor frame for the offensive section: two complementary frameworks the rest of the deck maps onto. Read the four rows top-down as the attacker's arc and stress that each row carries both an ATT\&CK technique ID and a kill-chain stage. Tactic trap: T0843 Program Download is \emph{Lateral Movement}, not Impair Process Control; T0818 is deprecated. ATT\&CK for ICS is the technique taxonomy (the matrix runs Initial Access $\to$ Execution $\to$ Persistence $\to$ Privilege Escalation $\to$ Evasion $\to$ Discovery $\to$ Lateral Movement $\to$ Collection $\to$ Command \& Control, then the three ICS-distinctive tactics: \emph{Inhibit Response Function}, \emph{Impair Process Control}, and \emph{Impact}). The Assante/Lee chain is the staged model: Stage 1 is the IT intrusion (recon, weaponise, deliver, exploit, install, C2, act) and Stage 2 is the ICS attack-development-and-execution stage (develop, test, deliver, install/modify, execute the cyber-physical effect). Point for the room: report in ATT\&CK technique IDs (the detection team's language); the kill-chain stage tells you which control layer should have caught it. Tie every later frame in this section back here.
 }
 \end{frame}
 
 %% Frame 2: The two-stage ICS kill chain -- TikZ chain with detection break points
 \begin{frame}{The Two-Stage ICS Kill Chain -- where detection breaks it}
 \centering
-\begin{tikzpicture}[node distance=2mm, every node/.style={font=\scriptsize}, scale=0.82, transform shape]
+\begin{tikzpicture}[node distance=4mm, every node/.style={font=\footnotesize}, scale=0.9, transform shape]
   \node[isbox, fill=isIT!15, draw=isIT, minimum width=18mm, minimum height=13mm, align=center] (a) {1. Phish /\\stolen creds};
   \node[isbox, fill=isIT!15, draw=isIT, right=of a, minimum width=18mm, minimum height=13mm, align=center] (b) {2. Pivot\\IT LAN};
   \node[isbox, fill=isAccent!15, draw=isAccent, right=of b, minimum width=18mm, minimum height=13mm, align=center] (c) {3. Cross\\iDMZ / jump};
@@ -213,56 +224,61 @@ ATT\&CK for ICS names \emph{techniques}; the Assante/Lee kill chain names \emph{
   \node[isbox, fill=isPLC!15, draw=isPLC, right=of d, minimum width=18mm, minimum height=13mm, align=center] (e) {5. PLC /\\logic push};
   \node[isbox, fill=isAttack!15, draw=isAttack, right=of e, minimum width=18mm, minimum height=13mm, align=center] (f) {6. Process /\\physical};
   \foreach \x/\y in {a/b, b/c, c/d, d/e, e/f}{\draw[attack] (\x) -- (\y);}
-  % stage brackets
-  \node[font=\tiny\bfseries, text=isIT, below=5mm of a.south, align=left] {Stage 1\\(IT intrusion)};
-  \node[font=\tiny\bfseries, text=isOT, below=5mm of e.south, align=left] {Stage 2\\(eng.\,$\to$\,PLC\,$\to$\,process)};
+  % stage braces under the chain: Stage 1 = nodes 1--3, Stage 2 = nodes 4--6
+  \draw[brace, isOT, thick] (c.south east) -- node[below=3mm, font=\footnotesize\bfseries, text=isOT] {Stage 1 (IT intrusion)} (a.south west);
+  \draw[brace, isOT, thick] (f.south east) -- node[below=3mm, font=\footnotesize\bfseries, text=isOT] {Stage 2 (eng.\,$\to$\,PLC\,$\to$\,process)} (d.south west);
   % detection break markers above the chain
-  \node[font=\tiny, text=isNet, above=4mm of c.north, align=center, fill=isNet!12, draw=isNet, inner sep=1pt] (dx1) {EDR / NetFlow\\breaks here};
-  \node[font=\tiny, text=isNet, above=4mm of e.north, align=center, fill=isNet!12, draw=isNet, inner sep=1pt] (dx2) {OT-IDS\\breaks here};
+  \node[font=\footnotesize, text=isNet, above=4mm of c.north, align=center, fill=isNet!12, draw=isNet, inner sep=2pt] (dx1) {EDR / NetFlow\\breaks here};
+  \node[font=\footnotesize, text=isNet, above=4mm of e.north, align=center, fill=isNet!12, draw=isNet, inner sep=2pt] (dx2) {OT-IDS\\breaks here};
   \draw[->, isNet, thick] (dx1.south) -- (c.north);
   \draw[->, isNet, thick] (dx2.south) -- (e.north);
 \end{tikzpicture}
 \par\vspace{3mm}
-\begin{importantbox}{Authorised testing earns its keep at the breaks}
+\begin{tipbox}{Authorised testing earns its keep at the breaks}
 Detection \emph{anywhere} severs the chain. An authorised engagement is most valuable when it proves the asset owner can break it at the iDMZ (Stage 1$\to$2) and again on the OT wire (Stage 2) -- not when it merely reaches the process.
-\end{importantbox}
+\end{tipbox}
+\par\vspace{1mm}
 \source{Adapted from M.\ Assante \& R.\ Lee, \emph{The ICS Cyber Kill Chain}, SANS, 2015 \textbar{} MITRE ATT\&CK for ICS.}
 \note{
-  Walk the chain left-to-right. Stages 1--2 are bog-standard IT attack work (phishing, credential theft, lateral movement) and IT defences still apply; this is where EDR and NetFlow anomaly detection have a chance. Stage 3 is the iDMZ crossing -- the single highest-leverage detection point because it is a chokepoint the asset owner controls and monitors. Once the attacker lands on the engineering workstation (Stage 4) and pushes logic to the PLC (Stage 5), only OT-aware controls -- a protocol-aware OT-IDS watching for S7 program-download or Modbus writes -- can see it. The two green markers are the message of the slide: a good authorised test does not just demonstrate it can reach Stage 6, it demonstrates exactly where the blue team's existing controls do and do not sever the chain. Reinforce the strict authorised-use frame: you only run this against a contained lab or a scoped, signed engagement. Tie Stage 5 detection forward to Frame 4 (offense tied to detection). The leverage point for the room: the defender does not have to win at every stage -- breaking it once defeats the attack.
+  Walk the chain left-to-right. Steps 1--2 are bog-standard IT attack work (phishing, credential theft, lateral movement) and IT defences still apply; this is where EDR and NetFlow anomaly detection have a chance. Step 3 is the iDMZ crossing -- the single highest-leverage detection point because it is a chokepoint the asset owner controls and monitors. Once the attacker lands on the engineering workstation (step 4) and pushes logic to the PLC (step 5), only OT-aware controls -- a protocol-aware OT-IDS watching for S7 program-download or Modbus writes -- can see it. The two teal markers are the message of the slide: a good authorised test does not just demonstrate it can reach step 6, it demonstrates exactly where the blue team's existing controls do and do not sever the chain. Reinforce the strict authorised-use frame: you only run this against a contained lab or a scoped, signed engagement. Tie step-5 detection forward to Frame 4 (offense tied to detection). The leverage point for the room: the defender does not have to win at every stage -- breaking it once defeats the attack.
 }
 \end{frame}
 
 %% Frame 3: PIPEDREAM / INCONTROLLER as a capability (the framework, not the bug)
 \begin{frame}{PIPEDREAM / INCONTROLLER -- the framework \emph{is} the threat}
 \centering
-\begin{tikzpicture}[node distance=7mm, scale=0.85, transform shape]
+\begin{tikzpicture}[node distance=7mm, scale=0.95, transform shape]
   \node[attacker, minimum width=22mm, font=\scriptsize\bfseries, align=center] (core) {Core +\\launcher};
-  \node[plc, fill=isAttack!15, draw=isAttack, above right=3mm and 16mm of core, minimum width=30mm, font=\scriptsize, align=center] (sch) {Schneider M580/M340\\(\textsc{evilscholar})};
+  \node[plc, fill=isAttack!15, draw=isAttack, above right=3mm and 16mm of core, minimum width=30mm, font=\scriptsize, align=center] (sch) {Schneider Modicon /\\Nano (\textsc{evilscholar})};
   \node[plc, fill=isAttack!15, draw=isAttack, below right=3mm and 16mm of core, minimum width=30mm, font=\scriptsize, align=center] (om) {Omron NX/NJ\\(\textsc{badomen})};
   \node[scada, fill=isSCADA!15, draw=isSCADA, right=20mm of core, minimum width=30mm, font=\scriptsize, align=center] (opc) {OPC UA pivot\\(\textsc{mousehole})};
-  \node[plc, fill=isAttack!12, draw=isAttack, right=14mm of opc, minimum width=26mm, font=\scriptsize, align=center] (any) {Any OPC UA\\server / vendor};
+  \node[plc, fill=isAttack!12, draw=isAttack, right=24mm of opc, minimum width=26mm, font=\scriptsize, align=center] (any) {Any OPC UA\\server / vendor};
   \draw[attack] (core) -- (sch);
   \draw[attack] (core) -- (om);
   \draw[attack] (core) -- (opc);
-  \draw[attack] (opc) -- node[above, font=\tiny, yshift=0.5mm, fill=white, inner sep=1pt]{vendor-agnostic} (any);
+  \draw[attack] (opc) -- node[above, font=\scriptsize, yshift=1mm, fill=slideBg, inner sep=1pt]{vendor-agnostic} (any);
+  \node[isbox, fill=isNet!15, draw=isNet, below=4mm of any, minimum width=26mm, font=\scriptsize, align=center] (ids) {OT-IDS: AA22-103A\\detections};
+  \draw[->, isNet, thick] (ids.north) -- (any.south);
 \end{tikzpicture}
 \par\vspace{2mm}
 \begin{importantbox}{The framework, not the bug -- caught pre-deployment}
-PIPEDREAM is modular: per-vendor modules plus an OPC UA pivot that is vendor-agnostic \emph{by construction}. Patching one CVE does not blunt it -- the capability outlives any single bug. It is the first ICS attack framework discovered \emph{before} any victim impact.
+PIPEDREAM is modular: per-vendor modules plus an OPC UA pivot that is vendor-agnostic \emph{by construction}. Patching one CVE does not blunt it -- the capability outlives any single bug. First ICS attack framework found \emph{before} victim impact.
 \end{importantbox}
+\par\vspace{1mm}
 \source{CISA \emph{AA22-103A}, ``APT Cyber Tools Targeting ICS/SCADA Devices'', 13 Apr 2022 \textbar{} Dragos, \emph{PIPEDREAM/CHERNOVITE}, Apr 2022 \textbar{} Mandiant, \emph{INCONTROLLER}, Apr 2022.}
 \note{
-  PIPEDREAM (Dragos's toolkit name; CHERNOVITE the actor) and INCONTROLLER (Mandiant's name) are the same modular framework, wrapped by joint advisory CISA AA22-103A. Architecture is the lesson: a core/launcher orchestrates vendor-specific modules --- \textsc{evilscholar} for Schneider M580/M340, \textsc{badomen} for Omron NX/NJ --- plus \textsc{mousehole}, an OPC UA module that pivots between devices regardless of vendor because OPC UA is the lingua franca of modern ICS. Drive the ``framework, not the bug'' point: CVE-chasing students want a patch, but a framework that abuses legitimate engineering functions does not depend on any one CVE --- close a module's bug, the architecture survives. Same modular lineage as Industroyer and TRITON, only broader and caught earlier --- the first time we got ahead of an ICS capability before deployment. For the authorised tester: emulating \emph{framework behaviour} (multi-vendor dispatch, OPC UA pivoting) tests detection better than reproducing one exploit.
+  PIPEDREAM (Dragos's toolkit name; CHERNOVITE the actor) and INCONTROLLER (Mandiant's name) are the same modular framework, wrapped by joint advisory CISA AA22-103A. Architecture is the lesson: a core/launcher orchestrates vendor-specific modules --- \textsc{evilscholar} for Schneider Modicon and Modicon Nano PLCs (CISA lists TM251, TM241, M258, M238, LMC058, LMC078), \textsc{badomen} for Omron NX/NJ --- plus \textsc{mousehole}, an OPC UA module that pivots between devices regardless of vendor because OPC UA is the lingua franca of modern ICS. Drive the ``framework, not the bug'' point: CVE-chasing students want a patch, but a framework that abuses legitimate engineering functions does not depend on any one CVE --- close a module's bug, the architecture survives. Same modular lineage as Industroyer and TRITON, only broader and caught earlier --- the first time we got ahead of an ICS capability before deployment. For the authorised tester: emulating \emph{framework behaviour} (multi-vendor dispatch, OPC UA pivoting) tests detection better than reproducing one exploit.
 }
 \end{frame}
 
 %% Frame 4: Offense tied to detection -- techniques vs what an OT-IDS sees
 \begin{frame}{Offense Tied to Detection -- what the OT-IDS sees}
 \centering
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\extrarowheight}{1pt}
 \scriptsize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{|p{30mm}|p{16mm}|p{60mm}|}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{36mm}<{\rule[-1.5pt]{0pt}{0pt}}|>{\raggedright\arraybackslash}p{11mm}<{\rule[-1.5pt]{0pt}{0pt}}|>{\raggedright\arraybackslash}p{74mm}<{\rule[-1.5pt]{0pt}{0pt}}|}
 \hline
 \rowcolor{slidePanel}
 \textbf{Offensive technique} & \textbf{ATT\&CK} & \textbf{Zeek / ICSNPP visibility} \\
@@ -278,10 +294,11 @@ OPC UA over TLS (encrypted) & T0869 & \textbf{Blind} -- payload encrypted; only 
 Spoof reporting / HMI replay & T0856 & \textbf{Partial} -- needs process-baseline model, not parsing alone \\
 \hline
 \end{tabular}
-\par\vspace{2mm}
-\begin{importantbox}{Build detection \emph{from} offense}
-Every authorised technique you run is a detection-engineering test case. Map it to its ATT\&CK ID, capture the PCAP, and hand the blue team the exact Zeek signature it should -- or could not -- have produced.
-\end{importantbox}
+\par\vspace{1mm}
+\begin{tipbox}{Build detection \emph{from} offense}
+Every authorised technique you run is a detection-engineering test case. Map it to its ATT\&CK ID, capture the PCAP, and hand the blue team the exact Zeek signature it should~-- or could not -- have produced.
+\end{tipbox}
+\par\vspace{1mm}
 \source{MITRE ATT\&CK for ICS (T0846/T0855/T0843/T0869/T0856) \textbar{} Zeek + ICSNPP protocol analysers, \texttt{github.com/cisagov/icsnpp}.}
 \note{
   Closes the offensive section by tying every technique back to the defender's instrument. Walk each row and stress the \textbf{Sees / Blind / Partial} verdict. Scanning (T0846) is loud --- Zeek logs the connection fan-out and ICSNPP flags the function-code sweep. Modbus writes (T0855) and S7 program downloads (T0843) are fully visible: ICSNPP analysers parse \texttt{modbus.log} and \texttt{s7comm.log} down to the function code and download-block job; the tester should produce those log lines and confirm an alert fires. Two hard cases are the lesson: OPC UA over TLS (T0869) is a \emph{blind spot} --- only endpoint metadata visible, which is why the PIPEDREAM \textsc{mousehole} pivot is dangerous; mitigations are endpoint logging or a sanctioned TLS-inspection point. HMI replay (T0856 --- the Stuxnet trick) is only \emph{partially} detectable from the wire: protocol parsing alone cannot tell a replayed-but-valid value from a real one, so you need a process-behaviour baseline. Land the importantbox: every authorised technique becomes a labelled detection test case --- run it, capture the PCAP, hand over the Zeek/ICSNPP signature that should have caught it (or document the gap).
@@ -301,7 +318,7 @@ Every authorised technique you run is a detection-engineering test case. Map it 
 \end{takeawaybox}
 \end{frame}
 
-\referencesframe{
+\referencesframe{\setlength{\itemsep}{0pt}% tighter than the list default: keeps the last entry clear of the footer
   \item \emph{Cross-reference (prerequisites):} Bachelor \S\,05 (\emph{Threats}) and \S\,06 (\emph{Vulnerabilities}) provide the threat taxonomy and CVE workflow these labs operate within.
   \item NIST SP 800-115. \emph{Technical Guide to Information Security Testing and Assessment}, 2008.
   \item NIST SP 800-82 r3. \emph{Guide to Operational Technology (OT) Security}, 2023.
@@ -309,7 +326,7 @@ Every authorised technique you run is a detection-engineering test case. Map it 
   \item OWASP. \emph{Web Security Testing Guide} v4, reporting chapter.
   \item ISO/IEC 29147:2018. \emph{Vulnerability disclosure}.
   \item ISO/IEC 30111:2019. \emph{Vulnerability handling processes}.
-  \item Klick, J., Lau, S., Marzin, D., Malchow, J.-O., Roth, V. ``Internet-facing PLCs as a Network Backdoor'', BlackHat USA, 2015.
+  \item Klick, J., Lau, S., Marzin, D., Malchow, J.-O., Roth, V. ``Internet-Facing PLCs -- A New Back Orifice'', Black Hat USA, 2015.
   \item MITRE. \emph{ATT\&CK for ICS}, knowledge base, current.
   \item MITRE. \emph{Caldera} adversary emulation, with ICS plug-in.
   \item Rapid7. Metasploit Framework, modbus and ICS modules.

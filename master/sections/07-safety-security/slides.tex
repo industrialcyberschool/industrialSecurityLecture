@@ -12,7 +12,7 @@
 \sectionoverviewframe
 
 \learningobjectives{
-  \item Articulate the historical separation between functional safety and cyber security teams.
+  \item Articulate the historical separation between functional safety and cyber security~teams.
   \item Map IEC 61508/61511 (safety) onto IEC 62443 (security) on a shared lifecycle.
   \item Conduct a combined Cyber-HAZOP / SECOP workshop.
   \item Use SIS-aware threat modelling (TRITON case study).
@@ -24,45 +24,49 @@
 \begin{frame}{The Historical Split}
 \centering
 \begin{tikzpicture}[node distance=8mm]
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=44mm, minimum height=20mm, align=center, font=\small] (sa) {\textbf{Safety}\\\scriptsize random + systematic faults};
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=44mm, minimum height=20mm, align=center, font=\small, right=of sa] (se) {\textbf{Security}\\\scriptsize intentional adversary};
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=44mm, minimum height=17mm, align=center, font=\small] (sa) {\textbf{Safety}\\[0.5mm]{\footnotesize random + systematic faults}};
+  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=44mm, minimum height=17mm, align=center, font=\small, right=of sa] (se) {\textbf{Security}\\[0.5mm]{\footnotesize intentional adversary}};
   \draw[<->, very thick, isMute] (sa) -- (se);
 \end{tikzpicture}
 \vspace{2mm}
 \begin{importantbox}{Where they overlap}
 Both protect the same physical process. A successful attack on the SIS is, by definition, a safety event. Treating them in separate org silos guarantees blind spots.
 \end{importantbox}
-\source{ISA-99 \& IEC working group joint statements, 2014--2018.}
+\par\vspace{1mm}
+\source{IEC TR 63069:2019 (framework for the common application of IEC 61508 and IEC 62443).}
 \end{frame}
 
 \begin{frame}{Lifecycle Mapping}
 \centering
-\begin{tikzpicture}[node distance=2mm]
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small] (a) {Concept \& scope -- safety: HAZID + IEC 61511; security: IEC 62443-3-2 zones};
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small, below=of a] (b) {Hazard / risk analysis -- HAZOP $\rightarrow$ Cyber-HAZOP joint};
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small, below=of b] (c) {Overall safety / security requirements};
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small, below=of c] (d) {Allocation -- SIF + SL-T per zone};
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small, below=of d] (e) {Verification, validation, operation, modification};
+\begin{tikzpicture}[node distance=2mm, isbox/.append style={inner xsep=2mm}]
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=120mm, font=\small] (a) {Concept \& scope -- safety: HAZID + IEC 61511; security: IEC 62443-3-2 zones};
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=120mm, font=\small, below=of a] (b) {Hazard / risk analysis -- HAZOP $\rightarrow$ Cyber-HAZOP joint};
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=120mm, font=\small, below=of b] (c) {Overall safety / security requirements};
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=120mm, font=\small, below=of c] (d) {Allocation -- SIF + SL-T per zone};
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=120mm, font=\small, below=of d] (e) {Verification, validation, operation, modification};
 \end{tikzpicture}
-\source{ISA TR84.00.09:2017 explicitly aligns the lifecycles.}
+\par\vspace{1.5mm}
+\source{ISA-TR84.00.09-2024 Part\,1, \emph{Cybersecurity Related to the Safety Lifecycle} (built on the IEC 61511 lifecycle) \textbar{} IEC 62443-3-2:2020.}
 \end{frame}
 
 \section{Joint Workshops}
 
 \begin{frame}{Combined Cyber-HAZOP / SECOP}
 \centering
-\begin{tikzpicture}[node distance=2mm]
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=22mm, font=\scriptsize] (n) {Node};
-  \node[isbox, fill=isAccent!15, draw=isAccent, right=of n, minimum width=22mm, font=\scriptsize] (g) {Guide word};
-  \node[isbox, fill=isPLC!15, draw=isPLC, right=of g, minimum width=22mm, font=\scriptsize] (d) {Deviation};
-  \node[isbox, fill=isAttack!15, draw=isAttack, right=of d, minimum width=22mm, font=\scriptsize] (c) {Cause (cyber)};
-  \node[isbox, fill=isHMI!15, draw=isHMI, right=of c, minimum width=22mm, font=\scriptsize] (s) {Safeguard};
+\begin{tikzpicture}[node distance=7mm, hz/.style={isbox, text width=17mm, minimum height=14mm, align=center, font=\small}]
+  \node[hz, fill=isOT!15, draw=isOT] (n) {Node};
+  \node[hz, fill=isAccent!15, draw=isAccent, right=of n] (g) {Guide\\word};
+  \node[hz, fill=isPLC!15, draw=isPLC, right=of g] (d) {Deviation};
+  \node[hz, fill=isAttack!15, draw=isAttack, right=of d] (c) {Cause\\(cyber)};
+  \node[hz, fill=isHMI!15, draw=isHMI, right=of c] (s) {Safeguard};
+  \foreach \a/\b in {n/g, g/d, d/c, c/s}{\draw[flow] (\a.east) -- (\b.west);}
 \end{tikzpicture}
 \vspace{2mm}
 \begin{notebox}{Cross-disciplinary team}
 Process safety engineer + control engineer + cyber-security architect + (when SIS in scope) functional safety engineer. Operations sits in the room.
 \end{notebox}
-\source{IEC 61882:2016 (HAZOP) \textbar{} ISA TR84.00.09 \textbar{} CCPS \emph{Guidelines for Engineering Design for Process Safety}, 2012.}
+\par\vspace{1mm}
+\source{IEC 61882:2016 (HAZOP) \textbar{} ISA-TR84.00.09-2024 Part\,1 \textbar{} CCPS \emph{Guidelines for Engineering Design for Process Safety}, 2012.}
 \end{frame}
 
 \begin{frame}{Worked Example -- Heat Exchanger Node}
@@ -70,48 +74,53 @@ Process safety engineer + control engineer + cyber-security architect + (when SI
 \renewcommand{\arraystretch}{1.3}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{|p{1.4cm}|p{1.4cm}|p{3cm}|p{3cm}|p{2.6cm}|}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{1.4cm}|>{\raggedright\arraybackslash}p{1.4cm}|>{\raggedright\arraybackslash}p{3cm}|>{\raggedright\arraybackslash}p{3cm}|>{\raggedright\arraybackslash}p{2.6cm}|}
 \hline
 \rowcolor{slidePanel}
 \textbf{Guide} & \textbf{Param} & \textbf{Cyber cause} & \textbf{Safeguard} & \textbf{Gap} \\
 \hline
-More & Flow & HMI compromise raises setpoint & High-flow alarm; SIS @ 1.3$\times$ & No write allow-list \\
+More & Flow & HMI compromise raises setpoint & High-flow alarm; SIS~@~1.3\texttimes{} & No write allow-list \\
 No   & Cool & Attacker stops fan PLC (S7comm) & Operator alarm; thermal SIS trip & No CPU mode-change alert \\
-Less & Press. & Attacker disables relief valve sol. & Mechanical relief, second SIS & No PLC code integrity check \\
+Less & Press. & Attacker disables relief-valve solenoid & Mechanical relief, second SIS & No PLC code integrity check \\
 \hline
 \end{tabular}
+\par\vspace{1.5mm}
 \source{IEC 61511-1:2016 \S\,9 (SIF allocation example) \textbar{} CCPS, \emph{Layer of Protection Analysis}, 2001.}
 \end{frame}
 
 \begin{frame}{From Findings to Actions}
 \begin{itemize}
   \item Each gap gets an owner (safety, security, operations).
-  \item Each gap is sized: control change vs.\ engineering change vs.\ procurement change.
+  \item Each gap is sized: control change vs.\ engineering change vs.\ procurement~change.
   \item Each gap has a deadline tied to the next plant turnaround.
   \item Findings are tracked alongside the SIL verification record.
 \end{itemize}
 \begin{tipbox}{Common artefact}
 A single \emph{Process Hazard \& Cyber-Hazard Register} -- one row per hazard, with both safety and security mitigations -- is far more useful than two parallel registers.
 \end{tipbox}
-\source{IEC 61511-1:2016 \S\S\,11--12 (verification, V\&V, modification) \textbar{} IEC 62443-2-1:2010 (corrective-action lifecycle).}
+\par\vspace{1mm}
+\source{IEC 61511-1:2016 \S\,7 (verification), \S\,15 (SIS safety validation), \S\,17 (SIS modification) \textbar{} IEC 62443-2-1:2024 (corrective-action lifecycle).}
 \end{frame}
 
 \section{SIS as Target}
 
 \begin{frame}{Why the SIS Becomes the Target}
 \centering
-\begin{tikzpicture}[node distance=8mm]
+\begin{tikzpicture}[node distance=6mm]
   \node[process] (proc) {Process};
   \node[plc, above left=of proc] (bpcs) {BPCS};
   \node[plc, above right=of proc, fill=isAttack!20, draw=isAttack] (sis) {SIS};
-  \node[attacker, above=10mm of sis] (atk) {Attacker};
+  \node[attacker, font=\small, above=9.5mm of sis] (atk) {Attacker};
+  \node[firewall, font=\footnotesize, align=center, right=14mm of sis] (mon) {Logic checksum\\+ key-switch watch};
   \draw[flow] (bpcs) -- (proc); \draw[flow] (sis) -- (proc);
-  \draw[attack] (atk) -- node[right=3pt, font=\tiny, align=center, fill=white, inner sep=1pt]{logic\\change} (sis);
+  \draw[attack] (atk.south) -- node[right=2mm, font=\scriptsize, inner sep=1pt]{logic change} (sis.north);
+  \draw[flow, isNet, dashed] (mon.west) -- node[below, font=\scriptsize, text=isNet, yshift=-1mm]{detect} (sis.east);
 \end{tikzpicture}
 \vspace{1mm}
 \begin{importantbox}{TRITON 2017 was the proof}
-The attackers reached the Triconex SIS via TriStation. A bug tripped the plant on install; without it the SIS would have stayed in attacker-controlled state, ready for a follow-on attack.
+The attackers reached the Triconex SIS via TriStation. A bug tripped the plant on install; without it the SIS would have stayed attacker-controlled, ready for a follow-on attack.
 \end{importantbox}
+\par\vspace{1mm}
 \source{Dragos \emph{TRISIS Malware Analysis}, 2017 \textbar{} Mandiant/FireEye TRITON report, 2017.}
 \end{frame}
 
@@ -126,18 +135,20 @@ The attackers reached the Triconex SIS via TriStation. A bug tripped the plant o
 \begin{warnbox}
 Any answer that ends with ``vendor tool tells us'' is not a control. Vendor tools can be spoofed.
 \end{warnbox}
-\source{ISA TR84.00.09-2017 (Cyber-PHA / SECURE workflow) \textbar{} MITRE ATT\&CK for ICS, Impact tactic (TA0105).}
+\par\vspace{1mm}
+\source{ISA-TR84.00.09-2024 Part\,1 (cyber risk assessment in the safety lifecycle) \textbar{} MITRE ATT\&CK for ICS, Impact tactic (TA0105).}
 \end{frame}
 
 \begin{frame}{Compensating Controls for Legacy SIS}
 \centering
 \begin{tikzpicture}[node distance=4mm]
-  \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=110mm, font=\small] (a) {Physical key-switch in RUN, key under dual control};
-  \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=110mm, font=\small, below=of a] (b) {Dedicated engineering WS, no Internet, no shared logins};
-  \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=110mm, font=\small, below=of b] (c) {Continuous SIS code-checksum monitoring (vendor or third-party)};
-  \node[isbox, fill=isAccent!15, draw=isAccent, minimum width=110mm, font=\small, below=of c] (d) {Physical inspection schedule for proof tests};
+  \node[isbox, fill=isNet!15, draw=isNet, minimum width=110mm, font=\small] (a) {Physical key-switch in RUN, key under dual control};
+  \node[isbox, fill=isNet!15, draw=isNet, minimum width=110mm, font=\small, below=of a] (b) {Dedicated engineering WS, no Internet, no shared logins};
+  \node[isbox, fill=isNet!15, draw=isNet, minimum width=110mm, font=\small, below=of b] (c) {Continuous SIS code-checksum monitoring (vendor or third-party)};
+  \node[isbox, fill=isNet!15, draw=isNet, minimum width=110mm, font=\small, below=of c] (d) {Physical inspection schedule for proof tests};
 \end{tikzpicture}
-\source{IEC 62443-2-4:2015+AMD1:2017 (service-provider requirements) \textbar{} Dragos, \emph{ICS/OT Cybersecurity Year in Review}, 2022--2023 (legacy-SIS findings).}
+\par\vspace{1.5mm}
+\source{IEC 62443-2-4:2023 (service-provider requirements) \textbar{} Dragos, \emph{ICS/OT Cybersecurity Year in Review}, 2022--2023 (legacy-SIS findings).}
 \end{frame}
 
 \section{Regulatory Alignment}
@@ -146,7 +157,7 @@ Any answer that ends with ``vendor tool tells us'' is not a control. Vendor tool
 \centering
 \renewcommand{\arraystretch}{1.3}
 \footnotesize
-\begin{tabular}{|p{3.5cm}|p{4.5cm}|p{4.5cm}|}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.5cm}|>{\raggedright\arraybackslash}p{4.5cm}|>{\raggedright\arraybackslash}p{4.5cm}|}
 \hline
 \rowcolor{slidePanel}
  & \textbf{Safety} & \textbf{Security} \\
@@ -161,7 +172,8 @@ Frequency & 1--3 years & annual + on-incident \\
 \begin{notebox}{Calendar trick}
 Schedule cyber-relevant safety reviews and security audits in the same window. One outage, two regulators happy.
 \end{notebox}
-\source{IEC 61511-1:2016 \S\,5 (FSM) \textbar{} IEC 62443-2-4:2015 \textbar{} ISO/IEC 17021-1:2015 (audit competence).}
+\par\vspace{1mm}
+\source{IEC 61511-1:2016 \S\,5 (FSM) \textbar{} IEC 62443-2-4:2023 \textbar{} ISO/IEC 17021-1:2015 (audit competence).}
 \end{frame}
 
 \begin{frame}{The Co-Engineering Programme}
@@ -173,7 +185,8 @@ Schedule cyber-relevant safety reviews and security audits in the same window. O
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small, below=of c] (d) {Common metrics: incidents, near-misses, gap closure};
   \node[isbox, fill=isOT!15, draw=isOT, minimum width=110mm, font=\small, below=of d] (e) {Coordinated tabletop exercises};
 \end{tikzpicture}
-\source{ISA TR84.00.09-2017 \textbar{} IEC 62443-2-1:2010 (IACS security management programme).}
+\par\vspace{1.5mm}
+\source{ISA-TR84.00.09-2024 Part\,1 \textbar{} IEC 62443-2-1:2024 (IACS security management programme).}
 \end{frame}
 
 \begin{frame}{Cultural Barriers}
@@ -186,52 +199,55 @@ Schedule cyber-relevant safety reviews and security audits in the same window. O
 \begin{tipbox}{Bridge person}
 A single named individual with both safety and security training is worth a binder of policy. Hire or grow one.
 \end{tipbox}
-\source{ENISA, \emph{Good Practices for the Security of IACS}, 2019 \textbar{} Dragos, \emph{ICS/OT Cybersecurity Year in Review}, 2023.}
+\par\vspace{1mm}
+\source{ENISA, \emph{Good Practices for Security of IoT in the context of Smart Manufacturing} (security for safety), Nov 2018 \textbar{} Dragos, \emph{ICS/OT Cybersecurity Year in Review}, 2023.}
 \end{frame}
 
 %% Frame 1: Standards anchor -- the safety<->security standards stack
-\begin{frame}{Standards anchor -- four standards, one safety case}
+\begin{frame}{Standards Anchor -- Four Standards, One Safety Case}
 \centering
 \begin{tikzpicture}[node distance=2.2mm, scale=0.85, transform shape]
-  \node[isbox, fill=isSafety!12, draw=isSafety, minimum width=120mm, font=\small, align=left, text width=114mm] (a)
+  \node[isbox, fill=isMute!15, draw=isMute, minimum width=120mm, font=\small, align=left, text width=110mm] (a)
     {\textbf{IEC 61508} \ Generic E/E/PE functional safety --- the SIL machinery (PFD\textsubscript{avg}, HFT, SFF) every sector inherits};
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=120mm, font=\small, align=left, below=of a, text width=114mm] (b)
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=120mm, font=\small, align=left, below=of a, text width=110mm] (b)
     {\textbf{IEC 61511} \ Process-sector application of 61508 --- the SIS lifecycle, SIF allocation, proof testing};
-  \node[isbox, fill=isAccent!18, draw=isAccent, minimum width=120mm, font=\small, align=left, below=of b, text width=114mm] (c)
-    {\textbf{ISA TR84.00.09} \ The bridge --- Cyber-PHA / SECURE inserts the adversary as a demand source into 61511};
-  \node[isbox, fill=isAttack!15, draw=isAttack, minimum width=120mm, font=\small, align=left, below=of c, text width=114mm] (d)
+  \node[isbox, fill=isAccent!18, draw=isAccent, minimum width=120mm, font=\small, align=left, below=of b, text width=110mm] (c)
+    {\textbf{ISA-TR84.00.09} \ The bridge --- folds cyber risk assessment and countermeasures into the 61511 lifecycle};
+  \node[isbox, fill=isIT!12, draw=isIT, minimum width=120mm, font=\small, align=left, below=of c, text width=110mm] (d)
     {\textbf{IEC 62443} \ Security for IACS --- zones/conduits, SL-T, hardening that keeps the SIS an \emph{independent} layer};
 \end{tikzpicture}
 \par\vspace{2mm}
-{\footnotesize Read top-down: 61508 defines \emph{how safe}, 61511 \emph{how to engineer it}, TR84.00.09 \emph{how the adversary breaks the assumption}, 62443 \emph{how to keep it valid}.}
-\source{IEC 61508-1:2010 \textbar{} IEC 61511-1:2016 \textbar{} ISA TR84.00.09-2017 (rev.\,2024) \textbar{} IEC 62443-3-2:2020 / -3-3:2013.}
+{\footnotesize Read top-down: 61508 defines \emph{how safe}, 61511 \emph{how to engineer it},\\ TR84.00.09 \emph{how the adversary breaks the assumption}, 62443 \emph{how to keep it valid}.}
+\par\vspace{1mm}
+\source{IEC 61508-1:2010 \textbar{} IEC 61511-1:2016 \textbar{} ISA-TR84.00.09-2024 Part\,1 \textbar{} IEC 62443-3-2:2020 / -3-3:2013.}
 \note{
-  This is the spine of the section: students must hold all four in mind at once. 61508 is the parent standard --- it owns the SIL definition, the PFD\textsubscript{avg} bands, the architectural-constraint tables (HFT, SFF, route 1H/2H). 61511 is the daughter for process industries: you almost never apply 61508 directly on a refinery, you apply 61511, which calls 61508 for the maths. TR84.00.09 is the only standard that formally connects the two worlds --- its Cyber-PHA / "SECURE" workflow treats a cyber-induced deviation as just another demand on the SIF, so it slots straight into the existing 61511 risk assessment. 62443 then supplies the controls that justify the residual-frequency credit you claimed in LOPA. Pre-empt the misconception that these compete: they nest. Transition: "If 61508 owns the SIL maths, let us refresh exactly what a SIL number budgets."
+  This is the spine of the section: students must hold all four in mind at once. 61508 is the parent standard --- it owns the SIL definition, the PFD\textsubscript{avg} bands, the architectural-constraint tables (HFT, SFF, route 1H/2H). 61511 is the daughter for process industries: you almost never apply 61508 directly on a refinery, you apply 61511, which calls 61508 for the maths. TR84.00.09 (2024 edition, Part\,1) is the process-sector bridge --- it builds cybersecurity into the 61511 safety lifecycle, so a cyber-induced deviation is assessed as another cause in the existing hazard and risk assessment rather than in a separate silo (IEC TR 63069 does the same job at the generic 61508/62443 level). 62443 then supplies the controls that justify the residual-frequency credit you claimed in LOPA. Pre-empt the misconception that these compete: they nest. Transition: ``If 61508 owns the SIL maths, let us refresh exactly what a SIL number budgets.''
 }
 \end{frame}
 
 %% Frame 2: SIL & PFDavg refresher (advanced) -- ladder + architecture factors
-\begin{frame}{SIL refresher -- PFD\textsubscript{avg}, RRF, and architecture}
+\begin{frame}{SIL Refresher -- PFD\textsubscript{avg}, RRF, and Architecture}
 \centering
 \begin{tikzpicture}[x=1.05cm, y=0.76cm]
   \foreach \sl/\pfd/\rrf/\col in {
-    1/{$10^{-2}$--$10^{-1}$}/{10--100}/isOT,
-    2/{$10^{-3}$--$10^{-2}$}/{100--1\,000}/isPLC,
-    3/{$10^{-4}$--$10^{-3}$}/{1\,000--10\,000}/isAccent,
-    4/{$10^{-5}$--$10^{-4}$}/{10\,000--100\,000}/isAttack}{
-    \pgfmathsetmacro{\w}{1.5 + (\sl-1)*0.65}
-    \draw[fill=\col!15, draw=\col, thick] (0, -\sl) rectangle (\w, -\sl+0.7);
+    1/{10\textsuperscript{\textminus 2}--10\textsuperscript{\textminus 1}}/{10--100}/8,
+    2/{10\textsuperscript{\textminus 3}--10\textsuperscript{\textminus 2}}/{100--1\,000}/16,
+    3/{10\textsuperscript{\textminus 4}--10\textsuperscript{\textminus 3}}/{1\,000--10\,000}/24,
+    4/{10\textsuperscript{\textminus 5}--10\textsuperscript{\textminus 4}}/{10\,000--100\,000}/32}{
+    \pgfmathsetmacro{\w}{1.2 + (\sl-1)*0.55}
+    \draw[fill=isOT!\col, draw=isOT, thick] (0, -\sl) rectangle (\w, -\sl+0.7);
     \node[font=\scriptsize\bfseries, anchor=center] at (\w/2, -\sl+0.35) {SIL\,\sl};
-    \node[font=\tiny, anchor=west] at (4.4, -\sl+0.5) {PFD\textsubscript{avg}: \pfd};
-    \node[font=\tiny, anchor=west] at (4.4, -\sl+0.18) {RRF $=1/$PFD\textsubscript{avg}: \rrf};
+    \draw[isMute, densely dotted] (\w+0.12, -\sl+0.35) -- (3.62, -\sl+0.35);
+    \node[font=\scriptsize, anchor=west] at (3.7, -\sl+0.35) {PFD\textsubscript{avg}: \pfd\quad RRF = 1/PFD\textsubscript{avg}: \rrf};
   }
 \end{tikzpicture}
-\par\vspace{1mm}
-{\footnotesize Low-demand SIF: $\mathrm{PFD_{avg}}\approx\tfrac{1}{2}\,\lambda_{DU}\,T_{1}$ --- proof-test interval $T_{1}$ and the dangerous-undetected rate $\lambda_{DU}$ dominate.}
+\par\vspace{0.5mm}
+{\footnotesize Low-demand SIF: $\mathrm{PFD_{avg}}\approx\tfrac{1}{2}\,\lambda_{DU}\,T_{1}$ --- proof-test interval $T_{1}$ and the dangerous-undetected rate $\lambda_{DU}$~dominate.}
 \par\vspace{0.5mm}
 \begin{notebox}{Architecture knobs (61508 / 61511)}
 \footnotesize Redundancy \textbf{1oo2} cuts $\lambda_{DU}$ but raises spurious trips; \textbf{2oo3 / TMR} balances both. Common-cause factor $\beta$ caps the gain: $\mathrm{PFD_{avg}}\gtrsim \tfrac{1}{2}\beta\,\lambda_{DU}\,T_{1}$ never falls below the $\beta$-floor, so a shorter $T_{1}$ buys SIL only until $\beta$ dominates.
 \end{notebox}
+\par\vspace{1mm}
 \source{IEC 61508-6:2010 Annex B (PFD\textsubscript{avg} formulae, $\beta$-model) \textbar{} IEC 61508-2:2010 \S\,7.4.4 (HFT/SFF architectural constraints).}
 \note{
   Master-level refresher --- assume they have seen the ladder in the Bachelor standards section, so push the maths. Two points to land. First, RRF is just $1/\mathrm{PFD_{avg}}$; a SIL\,3 SIF buys a risk-reduction factor of 1\,000--10\,000, and that is what LOPA spends. Second, the architecture and the $\beta$ factor are where co-engineering bites: 1oo2 halves dangerous-undetected failure but doubles spurious trips; 2oo3 / TMR (the Triconex topology) is the process favourite because it tolerates one channel failed without tripping. The killer is common cause --- $\beta$ (typically 1--10\%) sets a floor no amount of redundancy or proof testing can beat, because identical channels fail together. Tie this forward: a cyber attack is the ultimate common-cause failure, $\beta\to1$, every redundant channel runs the same compromised logic. Transition: "TRITON is exactly that $\beta\to1$ event --- let us walk the kill chain."
@@ -239,36 +255,39 @@ A single named individual with both safety and security training is worth a bind
 \end{frame}
 
 %% Frame 3: TRITON / TRISIS deep-dive
-\begin{frame}{TRITON / TRISIS -- neutralising the last line of defence}
+\begin{frame}{TRITON / TRISIS -- Neutralising the Last Line of Defence}
 \centering
-\begin{tikzpicture}[node distance=7mm, scale=0.82, transform shape]
-  \node[attacker, minimum width=20mm] (atk) {Attacker};
-  \node[workstation, right=of atk, minimum width=22mm, font=\scriptsize, align=center] (ews) {Engineering\\WS (TriStation)};
-  \node[plc, right=of ews, fill=isAttack!20, draw=isAttack, minimum width=22mm, font=\scriptsize, align=center] (sis) {Triconex\\SIS (2oo3)};
-  \node[process, right=of sis, minimum width=20mm, font=\scriptsize] (proc) {Process};
-  \draw[attack] (atk) -- node[above, font=\tiny, yshift=0.6mm]{IT$\to$OT pivot} (ews);
-  \draw[attack] (ews) -- node[above, font=\tiny, yshift=0.6mm]{TriStation} node[below, font=\tiny, yshift=-0.6mm]{inject logic} (sis);
-  \draw[flow] (sis) -- node[above, font=\tiny, yshift=0.6mm]{trip} (proc);
+\begin{tikzpicture}[node distance=22mm, scale=0.8, transform shape]
+  \node[attacker, minimum width=20mm, font=\footnotesize] (atk) {Attacker};
+  \node[workstation, right=of atk, minimum width=22mm, font=\footnotesize, align=center] (ews) {Engineering\\WS (TriStation)};
+  \node[plc, right=of ews, fill=isAttack!20, draw=isAttack, minimum width=22mm, font=\footnotesize, align=center] (sis) {Triconex\\SIS (2oo3)};
+  \node[process, right=of sis, minimum width=20mm, font=\footnotesize] (proc) {Process};
+  \draw[attack] (atk) -- node[above, font=\footnotesize, yshift=1mm]{IT$\to$OT pivot} (ews);
+  \draw[attack] (ews) -- node[above, font=\footnotesize, yshift=1mm]{TriStation} node[below, font=\footnotesize, yshift=-1mm]{inject logic} (sis);
+  \draw[flow] (sis) -- node[above, font=\footnotesize, yshift=1mm]{trip} (proc);
+  \node[isbox, fill=isNet!12, draw=isNet, font=\footnotesize, align=center, above=7mm of sis] (det) {\textbf{Detect:} key-switch left in PROGRAM;\\logic-download / checksum alert};
+  \draw[flow, isNet, dashed] (det.south) -- (sis.north);
 \end{tikzpicture}
-\par\vspace{1.5mm}
-\begin{columns}[T]
+\par\vspace{0.5mm}
+\begin{columns}[T,onlytextwidth]
 \column{0.5\textwidth}
 \footnotesize
 \textbf{The kill chain}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item Pivot from IT to the SIS engineering workstation.
-  \item Speak the proprietary \emph{TriStation} protocol (UDP/1502) to the controller in PROGRAM mode.
-  \item Inject a backdoor (\texttt{inject.bin} / \texttt{imain.bin}) into the controller's running memory, ready to rewrite safety logic on demand.
+  \item Pivot from IT to the SIS engineering~workstation.
+  \item Speak the proprietary \emph{TriStation} protocol (UDP/1502) to the controller in PROGRAM~mode.
+  \item Inject a backdoor (\texttt{inject.bin} / \texttt{imain.bin}) into the controller's running memory, ready to rewrite safety logic on~demand.
 \end{itemize}
 \column{0.5\textwidth}
 \footnotesize
 \textbf{Intent \& the bug}
 \begin{itemize}\setlength{\itemsep}{1pt}
-  \item Goal was to \emph{disable} the SIS so a \emph{separate} physical attack on the process would not be stopped.
-  \item A flaw in the injected logic failed the 2oo3 validation; the controller fault-tripped to safe state.
+  \item Goal was to \emph{disable} the SIS so a \emph{separate} physical attack on the process would not be~stopped.
+  \item A flaw in the injected logic failed the 2oo3 validation; the controller fault-tripped to safe~state.
   \item That nuisance trip --- not detection --- exposed the campaign.
 \end{itemize}
 \end{columns}
+\vspace{1mm}
 \source{Dragos, \emph{TRISIS Malware Analysis of Safety System Targeted Malware}, 2017 \textbar{} Mandiant/FireEye, \emph{TRITON Attribution \& Analysis}, 2017--2018.}
 \note{
   This goes deeper than the earlier "SIS as target" frame --- here we walk the actual chain. Key teaching points. (1) The SIS was never internet-facing; the attacker reached it by pivoting from compromised IT through to the safety engineering workstation, which legitimately ran TriStation. The single dual-homed workstation collapsed the air gap. (2) TriStation is an undocumented proprietary protocol over UDP 1502 --- the malware reverse-engineered it to talk to the controller while it sat in PROGRAM (key-switch) mode, which is the controllable lesson: had the key been in RUN, the download would have failed. (3) Intent matters for the exam: this was not sabotage-for-its-own-sake, it was \emph{pre-positioning} --- neutralise the safety layer first, then a later physical/process attack proceeds with no automatic protection. That is the nightmare scenario for a process plant. (4) The irony: the operation was discovered only because the injected logic had a bug that failed the 2oo3 redundancy check and tripped the plant. Without that bug it might still be undetected. Transition: "TRITON is a single point of failure crossing every protection layer --- which breaks the core LOPA assumption."
@@ -276,26 +295,26 @@ A single named individual with both safety and security training is worth a bind
 \end{frame}
 
 %% Frame 4: The independence-defeat principle
-\begin{frame}{The independence-defeat principle}
+\begin{frame}{The Independence-Defeat Principle}
 \centering
-\begin{tikzpicture}[node distance=6mm, scale=0.82, transform shape]
-  \node[isbox, fill=isOT!15, draw=isOT, minimum width=26mm, font=\scriptsize, align=center] (bpcs) {BPCS\\control};
-  \node[isbox, fill=isHMI!15, draw=isHMI, minimum width=26mm, font=\scriptsize, align=center, right=of bpcs] (alm) {Operator\\alarm};
-  \node[isbox, fill=isAccent!18, draw=isAccent, minimum width=26mm, font=\scriptsize, align=center, right=of alm] (sis) {SIS\\trip};
-  \node[attacker, below=10mm of alm, minimum width=30mm, font=\scriptsize\bfseries] (cc) {Common cyber compromise};
+\begin{tikzpicture}[node distance=6mm, scale=0.85, transform shape]
+  \node[isbox, fill=isOT!15, draw=isOT, minimum width=26mm, font=\footnotesize, align=center] (bpcs) {BPCS\\control};
+  \node[isbox, fill=isHMI!15, draw=isHMI, minimum width=26mm, font=\footnotesize, align=center, right=of bpcs] (alm) {Operator\\alarm};
+  \node[isbox, fill=isAccent!18, draw=isAccent, minimum width=26mm, font=\footnotesize, align=center, right=of alm] (sis) {SIS\\trip};
+  \node[attacker, below=7mm of alm, minimum width=30mm, font=\footnotesize\bfseries] (cc) {Common cyber compromise};
   \draw[attack] (cc) -- (bpcs.south);
   \draw[attack] (cc) -- (alm.south);
   \draw[attack] (cc) -- (sis.south);
 \end{tikzpicture}
-\par\vspace{1.5mm}
+\par\vspace{1mm}
 {\footnotesize LOPA credit assumes layers fail \emph{independently}: $f_{\text{res}} = f_{\text{init}}\cdot\!\prod_i \mathrm{PFD}_i$. One shared cyber cause makes the PFDs correlated --- the product collapses toward the worst single term.}
 \par\vspace{1mm}
 \begin{importantbox}{Independence is the load-bearing assumption}
-\footnotesize Before: $f_{\text{res}} = 10^{-1}\!\cdot\!10^{-1}_{\text{(BPCS)}}\!\cdot\!10^{-1}_{\text{(alarm)}}\!\cdot\!10^{-2}_{\text{(SIS)}} = 10^{-5}/\text{yr}$. After a common-cause cyber event ($\beta\!\to\!1$): the credited PFDs no longer multiply, so $f_{\text{res}} \to 10^{-1}/\text{yr}$ --- a $10^{4}\times$ jump. TR84.00.09 demands you prove cyber-independence of every IPL before you bank its credit; an unhardened SIS sharing a network with the BPCS is \emph{not} an independent layer.
+\footnotesize Before: $f_{\text{res}} = 10^{-1}\!\cdot\!10^{-1}_{\text{(BPCS)}}\!\cdot\!10^{-1}_{\text{(alarm)}}\!\cdot\!10^{-2}_{\text{(SIS)}} = 10^{-5}/\text{yr}$. After a common-cause cyber event ($\beta\!\to\!1$): the credited PFDs no longer multiply, so $f_{\text{res}} \to 10^{-1}/\text{yr}$ --- a 10\textsuperscript{4}\texttimes{} jump. Do not bank an IPL's credit until you can show it is cyber-independent; an unhardened SIS sharing a network with the BPCS is \emph{not} an independent layer.
 \end{importantbox}
-\source{ISA TR84.00.09-2017 \S\,IPL independence \textbar{} CCPS, \emph{Layer of Protection Analysis}, 2001; \emph{Guidelines for Independent Protection Layers}, 2014.}
+\source{CCPS, \emph{Guidelines for Initiating Events and IPLs in LOPA}, Wiley, 2015 \textbar{} CCPS, \emph{Layer of Protection Analysis}, 2001 \textbar{} ISA-TR84.00.09-2024 Part\,1.}
 \note{
-  This is the conceptual payoff of the whole section. LOPA (Layer of Protection Analysis) works only if each independent protection layer (IPL) fails independently of the initiating event and of every other layer --- that is the only reason you are allowed to multiply the PFDs and claim a tiny residual frequency. The classic stack is BPCS control, then operator response to an alarm, then the SIS trip. A single cyber compromise that reaches all three --- because they share a flat OT network, a common engineering workstation, or a common vendor maintenance path --- makes the failures fully correlated: $\beta\to1$. The arithmetic on the slide is the headline: a credited $10^{-5}$/yr residual frequency collapses to roughly the worst single layer, here $10^{-1}$/yr, a four-order-of-magnitude erosion of the safety case that no proof test or redundancy can recover. The actionable rule from TR84.00.09: you may only bank an IPL's risk-reduction credit if you can demonstrate its cyber-independence --- which is precisely what 62443 zoning, conduits, and SIS hardening exist to provide. Close the loop: this is why safety and security cannot be separate programmes --- the security controls are what make the safety arithmetic true.
+  This is the conceptual payoff of the whole section. LOPA (Layer of Protection Analysis) works only if each independent protection layer (IPL) fails independently of the initiating event and of every other layer --- that is the only reason you are allowed to multiply the PFDs and claim a tiny residual frequency. The classic stack is BPCS control, then operator response to an alarm, then the SIS trip. A single cyber compromise that reaches all three --- because they share a flat OT network, a common engineering workstation, or a common vendor maintenance path --- makes the failures fully correlated: $\beta\to1$. The arithmetic on the slide is the headline: a credited $10^{-5}$/yr residual frequency collapses to roughly the worst single layer, here $10^{-1}$/yr, a four-order-of-magnitude erosion of the safety case that no proof test or redundancy can recover. The actionable rule (CCPS IPL criteria read through TR84.00.09): you may only bank an IPL's risk-reduction credit if you can demonstrate its cyber-independence --- which is precisely what 62443 zoning, conduits, and SIS hardening exist to provide. Close the loop: this is why safety and security cannot be separate programmes --- the security controls are what make the safety arithmetic true.
 }
 \end{frame}
 
@@ -312,26 +331,25 @@ A single named individual with both safety and security training is worth a bind
 \end{takeawaybox}
 \end{frame}
 
-\referencesframe{
+\referencesframe{\setlength{\itemsep}{0pt}% tighter than the list default: keeps the last entry clear of the footer
   \item \emph{Cross-reference (prerequisites):} Bachelor \S\,07 (\emph{Risk Management}) introduces risk methods; Bachelor \S\,09 (\emph{Standards}) introduces IEC 61508/61511 and 62443 at the survey level.
-  \item IEC 61508 (ed.\,2.0, 2010). \emph{Functional safety of E/E/PE safety-related systems}; Part\,6 Annex\,B (PFD\textsubscript{avg}, $\beta$-model).
-  \item IEC 61511 (ed.\,2.0, 2016/17). \emph{Functional safety -- SIS for process industry}; \S\,5 (FSM), \S\,9 (SIF allocation), \S\S\,11--12 (V\&V, modification).
-  \item IEC 62443-2-1:2010. \emph{IACS security management programme}.
-  \item IEC 62443-2-4:2015 + AMD1:2017. \emph{Service-provider security requirements}.
+  \item IEC 61508 (ed.\,2.0, 2010). \emph{Functional safety of E/E/PE safety-related systems}; Part\,6 Annex\,B (PFD\textsubscript{avg}, beta-factor model).
+  \item IEC 61511 (ed.\,2.0, 2016/17). \emph{Functional safety -- SIS for process industry}; \S\,5 (FSM), \S\,7 (verification), \S\,9 (SIF allocation), \S\,15 (SIS safety validation), \S\,17 (SIS modification).
+  \item IEC 62443-2-1:2024. \emph{IACS security management programme}.
+  \item IEC 62443-2-4:2023. \emph{Service-provider security requirements}.
   \item IEC 62443-3-2:2020. \emph{Security risk assessment for system design}.
-  \item ISA TR84.00.09:2017 (rev.\,2024). \emph{Cybersecurity related to the Functional Safety Lifecycle} (Cyber-PHA / SECURE).
+  \item ISA-TR84.00.09-2024, Part\,1. \emph{Cybersecurity Related to the Safety Lifecycle}, ISA, 1 Jul 2024.
   \item IEC 61882:2016. \emph{HAZOP studies -- Application guide}.
   \item ISO/IEC 17021-1:2015. \emph{Requirements for bodies providing audit and certification}.
   \item CCPS. \emph{Layer of Protection Analysis: Simplified Process Risk Assessment}, 2001.
-  \item CCPS. \emph{Guidelines for Independent Protection Layers and Initiating Events}, 2014.
+  \item CCPS. \emph{Guidelines for Initiating Events and Independent Protection Layers in Layer of Protection Analysis}, Wiley, 2015.
   \item CCPS. \emph{Guidelines for Engineering Design for Process Safety}, 2012.
   \item Dragos. \emph{TRISIS Malware Analysis of Safety System Targeted Malware}, 2017.
   \item Dragos. \emph{ICS/OT Cybersecurity Year in Review}, 2022/2023.
   \item Mandiant/FireEye. \emph{Attackers Deploy New ICS Attack Framework ``TRITON''}, 2017--2018.
   \item MITRE. \emph{ATT\&CK for ICS} -- Impact tactic (TA0105).
-  \item ENISA. \emph{Good Practices for the Security of IACS}, 2019.
-  \item Schneider Electric. \emph{Triconex Top Model 3008 -- TRITON Lessons Learned}, 2018.
-  \item Stoll, P. \emph{Integrating Functional Safety and Cybersecurity in the Process Industries}, 2020.
+  \item ENISA. \emph{Good Practices for Security of IoT in the context of Smart Manufacturing}, Nov 2018.
+  \item IEC TR 63069:2019. \emph{Framework for functional safety and security} (common application of IEC 61508 and IEC 62443).
 }
 
 \closingframe
