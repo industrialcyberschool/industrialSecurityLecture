@@ -54,6 +54,11 @@ urls() {
 # the proxy config carries the host ports (its Host and Origin checks need them), so it is written at every start
 write_proxy() {
   mkdir -p "$HERE/.run" "$HERE/captures" "$HERE/landing/labs" "$HERE/landing/master-labs"
+  # The course page reads this to link the ports in use (default port -> port in use).
+  printf '{"8082":%s,"8090":%s,"1881":%s,"8080":%s,"8443":%s,"7681":%s,"6081":%s,"6080":%s,"8000":%s}\n' \
+    "${LAB_PORT_LANDING:-8082}" "${LAB_PORT_PLANT:-8090}" "${LAB_PORT_HMI:-1881}" "${LAB_PORT_OPENPLC:-8080}" \
+    "${LAB_PORT_IDS:-8443}" "${LAB_PORT_TERMINAL:-7681}" "${LAB_PORT_KALI:-6081}" "${LAB_PORT_EWS:-6080}" \
+    "${LAB_PORT_COURSE:-8000}" > "$HERE/landing/ports.json"
   sed -e "s/@PORT_LANDING@/${LAB_PORT_LANDING:-8082}/g" -e "s/@PORT_PLANT@/${LAB_PORT_PLANT:-8090}/g" \
       -e "s/@PORT_HMI@/${LAB_PORT_HMI:-1881}/g" -e "s/@PORT_OPENPLC@/${LAB_PORT_OPENPLC:-8080}/g" \
       -e "s/@PORT_IDS@/${LAB_PORT_IDS:-8443}/g" -e "s/@PORT_TERMINAL@/${LAB_PORT_TERMINAL:-7681}/g" \

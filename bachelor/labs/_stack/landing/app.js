@@ -288,25 +288,36 @@
   // are on the same host as this page, on their own ports. Point every
   // a.lab-link at the host this page was opened with (127.0.0.1 or
   // localhost): the lab's proxy refuses cross-site requests, and
-  // 127.0.0.1 and localhost are different sites. Ports are the defaults
-  // (./lab up without LAB_PORT_... overrides).
+  // 127.0.0.1 and localhost are different sites. ./lab writes ports.json
+  // (default port -> port in use, for LAB_PORT_... overrides); without it
+  // the defaults stay.
   // ----------------------------------------------------------------------
+  let labPorts = {};
   function labHost() {
     const h = window.location.hostname;
     return (h === "127.0.0.1" || h === "localhost") ? h : "127.0.0.1";
   }
-  function labUrl(port, path) {
-    return "http://" + labHost() + ":" + port + (path || "/");
+  function labPort(port) {
+    const p = labPorts[String(port)];
+    return Number.isInteger(p) && p > 0 && p < 65536 ? p : port;
   }
-  (function labLinks() {
+  function labUrl(port, path) {
+    return "http://" + labHost() + ":" + labPort(port) + (path || "/");
+  }
+  function labLinks() {
     $$("a.lab-link[data-port]").forEach((a) => {
       const port = a.dataset.port;
       a.href = labUrl(port, a.dataset.path);
       if (/^(127\.0\.0\.1|localhost):\d+$/.test(a.textContent.trim())) {
-        a.textContent = labHost() + ":" + port;
+        a.textContent = labHost() + ":" + labPort(port);
       }
     });
-  })();
+  }
+  labLinks();
+  const labPortsReady = fetch("ports.json", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : {}))
+    .then((j) => { if (j && typeof j === "object") { labPorts = j; labLinks(); } })
+    .catch(() => {});
 
   // ----------------------------------------------------------------------
   // LAB HEALTH — pings this page's server and the plant view every 10s.
@@ -351,9 +362,9 @@
       pill.setAttribute("title",
         "Lab health (10s poll): course page=" + (courseUp ? "up" : "down") +
         ", plant view=" + (plantUp ? "up" : "down") +
-        (plantUp ? "" : " (start the lab with ./lab up; a moved LAB_PORT_PLANT is not seen here)"));
+        (plantUp ? "" : " (start the lab with ./lab up)"));
     }
-    check();
+    labPortsReady.then(check);
     setInterval(check, 10000);
   })();
 

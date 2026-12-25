@@ -44,6 +44,7 @@ notes-private/
 # Mount points of the lab sheets in the course page (./lab creates them; the page itself is mounted read only).
 bachelor/labs/_stack/landing/labs/
 bachelor/labs/_stack/landing/master-labs/
+bachelor/labs/_stack/landing/ports.json
 
 # Lab artefacts captured during runs (PCAPs, Zeek logs).
 # Keep the directories themselves via .gitkeep, not the contents.
