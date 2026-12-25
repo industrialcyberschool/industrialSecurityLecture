@@ -25,6 +25,7 @@
 # Keep the brand-asset PDFs (logos are source, not build output).
 !branding/*.pdf
 !branding/examples/**/*.pdf
+!template/brand/*.pdf
 
 # Editor cruft
 *~
