@@ -6,6 +6,10 @@ CybICS release (v1.2.8, commit `b29e74b`, MIT): the PLC program `software/OpenPL
 **client** of the PLC that every ≈ 20 ms reads coils 0–3 and writes the process values below (one physics tick ≈ 1 s).
 OpenPLC v3 maps `%QX0.n` to coil n and `%MW n` to holding register 1024 + n (FUXA shows HR + 1).
 
+> **Spoiler for CybICS's own CTF.** This page answers the challenges *HMI Project Recon*, *Plant Physics Sandbox*
+> and *Register Map Recon* and comes close to *Packet Anatomy*. If you want to solve them as puzzles, do them on the
+> CybICS landing page (http://127.0.0.1:8082) before you read on or start Lab 01. No flags are given here.
+
 ## The process
 
 Gas pressure control. A supply refills the **gas storage tank (GST)**; a **compressor** moves gas into the
